@@ -1,0 +1,25 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Asistente energético{% endblock %}</title>
+    <meta name="description" content="{% block descripcion %}Asistente energético con cálculos comprobables.{% endblock %}">
+    <link rel="stylesheet" href="{% static 'energia/estilos.css' %}">
+    {% block estilos %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#contenido">Ir al contenido</a>
+
+    {% include "partials/_header.html" %}
+
+    <main id="contenido" class="page-width">
+        {% include "partials/_messages.html" %}
+        {% block contenido %}{% endblock %}
+    </main>
+
+    {% include "partials/_footer.html" %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,29 +1,10 @@
-{% load static %}
-<!doctype html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Encuentra las dos horas consecutivas más baratas dentro de tu horario con precios PVPC de Red Eléctrica.">
-    <title>Asistente energético · Encuentra tu mejor franja</title>
-    <link rel="stylesheet" href="{% static 'energia/estilos.css' %}">
-</head>
-<body>
-    <a class="skip-link" href="#planificador">Ir al planificador</a>
-    <header class="site-header page-width">
-        <a class="brand" href="{% url 'inicio' %}" aria-label="Asistente energético, inicio">
-            <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="m13 3-7 10h5l-1 8 8-11h-6l1-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-            </span>
-            <span>Asistente <strong>energético</strong></span>
-        </a>
-        <div class="header-links">
-            <span class="tariff-label"><span aria-hidden="true"></span>PVPC · España peninsular</span>
-            <a href="#como-funciona">Cómo funciona <span aria-hidden="true">↗</span></a>
-        </div>
-    </header>
+{% extends "base.html" %}
 
-    <main class="page-width">
+{% block titulo %}Asistente energético · Encuentra tu mejor franja{% endblock %}
+
+{% block descripcion %}Encuentra las dos horas consecutivas más baratas dentro de tu horario con precios PVPC de Red Eléctrica.{% endblock %}
+
+{% block contenido %}
         <section class="intro" aria-labelledby="titulo">
             <div>
                 <p class="eyebrow">UN MEJOR MOMENTO PARA TU CONSUMO</p>
@@ -133,8 +114,4 @@
                 <article><span class="method-number">03 /</span><h3>Tú decides cuándo consumir</h3><p>Consulta las horas elegidas y revisa los precios. El coste usa una referencia constante de 1 kW.</p></article>
             </div>
         </section>
-    </main>
-
-    <footer class="site-footer page-width"><p>Asistente energético <span>· Proyecto personal</span></p><a href="https://www.ree.es/es/operacion/sistema-electrico/pvpc">Acerca de los precios PVPC <span aria-hidden="true">↗</span></a></footer>
-</body>
-</html>
+{% endblock %}

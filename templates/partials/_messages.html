@@ -1,0 +1,7 @@
+{% if messages %}
+    <div class="site-messages" role="status">
+        {% for mensaje in messages %}
+            <p>{{ mensaje }}</p>
+        {% endfor %}
+    </div>
+{% endif %}
