@@ -20,13 +20,13 @@ través de `CLAUDE.md`. Las reglas son las mismas para los dos.
 - `_local/TASKS.md`: tareas y registro de avances. Está excluido de Git: no lo
   añadas a commits.
 - `docs/decisiones.md`: decisiones tomadas y sus motivos.
-- `docs/estructura-web.md`: estructura web aprobada, pendiente de implementar.
+- `docs/estructura-web.md`: estructura web aprobada; base y organización en src ya implementadas.
 - `docs/revision-2026-11-20.md`: revisión del proyecto y recomendaciones.
 - `README.md`: qué hace el proyecto, cómo prepararlo y cómo arrancarlo.
 
 ## Reglas de arquitectura
 
-- `energia/servicios/` no importa Django ni hace peticiones HTTP al importarse.
+- `src/energia/servicios/` no importa Django ni hace peticiones HTTP al importarse.
 - Las vistas son finas: validan la entrada, llaman a los servicios y preparan el
   contexto.
 - Precios y costes con `Decimal`. Horas en Europe/Madrid. Unidades explícitas
@@ -46,10 +46,14 @@ uv run python manage.py runserver
 ```
 
 Con DEBUG desactivado (como en CI), las pruebas necesitan `collectstatic` antes.
+`manage.py` sigue en la raíz e incorpora `src/` a la ruta de importación.
+Los ejemplos de módulos se ejecutan con `uv run --directory src python -m ...`.
 
 ## Estilo
 
-- Nombres, docstrings, mensajes y documentación en español.
+- Nombres de archivos nuevos en inglés: `partials`, `_header.html`, `test_runner.py`.
+  Los módulos existentes conservan sus nombres durante esta reorganización.
+- Identificadores propios, docstrings, mensajes y documentación en español.
 - Docstrings en módulos, clases y funciones.
 - Las pruebas no usan la red: simula `httpx`. Cada cambio de comportamiento
   lleva su prueba.

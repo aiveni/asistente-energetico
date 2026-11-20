@@ -3,7 +3,7 @@
 Calcula la franja de dos horas consecutivas más barata sin depender de Django
 ni de internet. El ejemplo se ejecuta solo al lanzar este archivo directamente.
 
-Desde la raíz: python -m energia.servicios.motor.
+Desde la raíz: uv run --directory src python -m energia.servicios.motor.
 """
 
 from decimal import Decimal

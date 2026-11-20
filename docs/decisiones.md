@@ -109,7 +109,7 @@ el archivo local.
 
 ## Motor determinista separado de la web
 
-`energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh
+`src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh
 y un horario [inicio, fin) con horas enteras de un mismo día. Devuelve la hora
 de inicio y el coste mínimo de dos horas consecutivas. En empate conserva la
 primera franja porque solo sustituye el mínimo ante un coste estrictamente menor.
@@ -173,21 +173,22 @@ un paso posterior. La limitación aparece en la página y se prueba desde la web
 
 ## Organización dentro de la app energia
 
-El código que antes estaba en la raíz se agrupa en `energia/servicios/`, y las
-pruebas en `energia/tests/`. Hay una sola aplicación de dominio por ahora; las
+El código se agrupa en `src/energia/servicios/`, y las
+pruebas en `src/energia/tests/`. Hay una sola aplicación de dominio por ahora; las
 subcarpetas permiten encontrar cada pieza sin introducir otra herramienta.
 
 `forms.py` valida la entrada de la web; `views.py` coordina los servicios;
 `templates/energia/` presenta la respuesta. `config/` conserva la configuración
-general de Django. Los paquetes de servicios no importan Django.
+general de Django dentro de `src/`. Los paquetes de servicios no importan Django.
 
-`energia/cache_precios.py` integra la caché de Django por encima de la consulta.
+`src/energia/cache_precios.py` integra la caché de Django por encima de la consulta.
 Así la descarga, la adaptación y el cálculo siguen siendo reutilizables sin
 configuración web. La vista llama a obtener_precios_con_cache y luego al motor.
 
-Los imports y las rutas de patch en las pruebas cambian con los módulos movidos.
-Los ejemplos se ejecutan desde la raíz mediante `python -m energia.servicios.motor`
-y `python -m energia.servicios.consultar_precios`.
+Los módulos se siguen importando como `energia`, y las rutas de patch conservan
+ese nombre. Los ejemplos se ejecutan desde la raíz mediante
+`uv run --directory src python -m energia.servicios.motor` y
+`uv run --directory src python -m energia.servicios.consultar_precios`.
 
 ## Formulario GET
 
@@ -220,7 +221,7 @@ la fecha de última publicación de REData. Referencia:
 La interfaz utiliza plantillas de Django y CSS dentro de la aplicación, con
 tipografías locales y SVG decorativos sencillos. Esto mantiene el arranque con
 las herramientas Python existentes. Los estilos se descubren mediante staticfiles
-en `energia/static/energia/`, con el mismo criterio de nombres que las plantillas.
+en `src/energia/static/energia/`, con el mismo criterio de nombres que las plantillas.
 
 Las horas se muestran como opciones legibles con TypedChoiceField y coerce=int.
 El motor sigue recibiendo enteros; el formulario valida la pertenencia a las
@@ -317,6 +318,29 @@ detalle, el orden de los pasos y sus comprobaciones están en
 La revisión del proyecto de ese mismo día está en
 [revision-2026-11-20.md](revision-2026-11-20.md). Sus recomendaciones, como
 adelantar un chat mínimo sobre el planificador, siguen pendientes de decisión.
+
+## Código en src y punto de entrada en la raíz
+
+El 20-11-2026 Aitor aprueba agrupar `config/` y las apps en `src/`, dejando
+`manage.py` y `templates/` en la raíz. `.env`, SQLite y `staticfiles/` también
+siguen en la raíz. `BASE_DIR` usa `parents[2]` desde `src/config/settings.py`.
+
+`manage.py` añade `src/` a la ruta de importación antes de iniciar Django.
+`src/` es un directorio de código, sin `__init__.py`: los paquetes siguen
+llamándose `config` y `energia`. Se conserva `package = false` y no se añaden
+dependencias de empaquetado.
+
+El descubridor de Django busca por defecto en el directorio de ejecución.
+`config.test_runner.DescubridorPruebas` cambia ese punto de partida a `src/`
+cuando no se indican etiquetas; las etiquetas explícitas se respetan. Así
+`uv run python manage.py test` y CI siguen ejecutando las 64 pruebas desde la
+raíz. Los servidores externos deberán incluir `src/` en su ruta de importación
+o arrancar desde esa carpeta.
+
+Los nuevos nombres de archivo se escriben en inglés; la base usa
+`templates/partials/_header.html`, `_footer.html` y `_messages.html`. Los
+docstrings, la documentación y los textos de la interfaz siguen en español.
+Los nombres de los módulos existentes se conservan en esta reorganización.
 
 ## Documentación y skills
 

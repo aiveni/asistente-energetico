@@ -136,7 +136,7 @@ utilizan respuestas simuladas.
 Ejemplo ficticio, sin conexión:
 
 ```powershell
-uv run python -m energia.servicios.motor
+uv run --directory src python -m energia.servicios.motor
 ```
 
 Para el horario 18:00–22:00, el ejemplo devuelve 19:00–21:00
@@ -145,13 +145,14 @@ con un coste de 0,20 €.
 Ejemplo con consulta real para el 15-11-2026:
 
 ```powershell
-uv run python -m energia.servicios.consultar_precios
+uv run --directory src python -m energia.servicios.consultar_precios
 ```
 
 La muestra revisada para 18:00–22:00 da 20:00–22:00 y 0,44651 € a 1 kW.
 Este comando consulta REData directamente; la caché se incorpora en la capa web.
-Los ejemplos se ejecutan como módulos (`-m`) porque ahora pertenecen al paquete
-`energia.servicios` y utilizan sus imports internos.
+Los ejemplos se ejecutan como módulos (`-m`) desde `src/`, donde está el paquete
+`energia.servicios`. `--directory src` selecciona esa carpeta; uv encuentra el
+`pyproject.toml` y el entorno virtual en la raíz del repositorio.
 
 ## Ejecutar las pruebas
 
@@ -190,19 +191,24 @@ fuera de rango y horarios inválidos.
 ## Estructura
 
 ```text
-config/                        Configuración y rutas generales de Django
-energia/
-    forms.py                   Campos y validaciones del formulario
-    views.py                   Coordinación entre formulario, servicios y plantilla
-    cache_precios.py            Reutilización temporal de precios mediante Django
-    urls.py                    Rutas de la aplicación
-    servicios/
-        motor.py               Cálculo independiente de Django y de la red
-        adaptador_precios.py   Validación y conversión de registros PVPC
-        consultar_precios.py   Consulta HTTP a REData
-    tests/                     Pruebas del motor, adaptador, consulta y web
-    templates/energia/         Plantillas de esta aplicación
-    static/energia/            CSS de la interfaz, sin fuentes ni librerías externas
+src/
+    config/                    Configuración y rutas generales de Django
+        test_runner.py         Descubrimiento de pruebas dentro de src
+    energia/
+        forms.py               Campos y validaciones del formulario
+        views.py               Coordinación entre formulario, servicios y plantilla
+        cache_precios.py        Reutilización temporal de precios mediante Django
+        urls.py                Rutas de la aplicación
+        servicios/
+            motor.py           Cálculo independiente de Django y de la red
+            adaptador_precios.py Validación y conversión de registros PVPC
+            consultar_precios.py Consulta HTTP a REData
+        tests/                 Pruebas del motor, adaptador, consulta y web
+        templates/energia/     Plantillas de esta aplicación
+        static/energia/        CSS de la interfaz
+templates/
+    base.html                  Estructura HTML compartida
+    partials/                  _header.html, _footer.html y _messages.html
 docs/                          Decisiones y contexto técnico
 manage.py                      Entrada para los comandos de Django
 pyproject.toml                 Metadatos y dependencias del proyecto
@@ -213,10 +219,20 @@ Los servicios se pueden importar sin iniciar peticiones HTTP ni cargar Django.
 Las vistas los utilizan y presentan el resultado. Los motivos de esta separación
 están en [docs/decisiones.md](docs/decisiones.md).
 
+`manage.py` incorpora `src/` a la ruta de importación de Python. Los comandos
+Django se ejecutan desde la raíz, como antes. `config.test_runner` busca las
+pruebas en `src/` por defecto y respeta las etiquetas explícitas. CI conserva
+los mismos comandos desde la raíz. Los servidores WSGI o ASGI externos deberán
+incluir `src/` en su ruta de importación o arrancar desde esa carpeta.
+
+Los archivos nuevos se nombran en inglés, como los de `templates/partials/`.
+Los módulos existentes conservan sus nombres durante esta reorganización.
+
 ## Interfaz y comprobación local
 
-`energia/templates/energia/inicio.html` presenta formulario, resultado y tabla.
-`energia/static/energia/estilos.css` contiene los estilos; Django lo sirve con
+`src/energia/templates/energia/inicio.html` extiende `templates/base.html` y
+presenta formulario, resultado y tabla. La base incluye los partials compartidos.
+`src/energia/static/energia/estilos.css` contiene los estilos; Django lo sirve con
 runserver durante el desarrollo. Los selectores muestran horas como 18:00 y el
 formulario ofrece inicialmente la fecha local de hoy, sin consultar precios hasta
 que se envía la búsqueda.
@@ -234,7 +250,7 @@ La preparación y entrega de archivos estáticos se describe a continuación.
 
 ## Archivos estáticos
 
-El CSS fuente se mantiene en `energia/static/energia/`. `collectstatic` reúne
+El CSS fuente se mantiene en `src/energia/static/energia/`. `collectstatic` reúne
 los archivos de las aplicaciones en `staticfiles/`, que está excluido de Git.
 El almacenamiento CompressedManifestStaticFilesStorage genera nombres con una
 huella del contenido y versiones comprimidas. Las plantillas utilizan la
@@ -261,12 +277,12 @@ CI será instalar dependencias, preparar estáticos y ejecutar las pruebas.
 
 ## Caché de precios de la web
 
-`energia/cache_precios.py` guarda días completos con las 24 horas ya validadas.
+`src/energia/cache_precios.py` guarda días completos con las 24 horas ya validadas.
 La clave identifica PVPC, sistema peninsular, zona, formato y fecha. Cambiar el
 horario reutiliza esos precios y ejecuta de nuevo el cálculo de la franja.
 
 La política inicial es de cinco minutos desde la descarga, configurables mediante
-`PRECIOS_CACHE_TIMEOUT` en `config/settings.py`. Leer la copia no renueva el plazo.
+`PRECIOS_CACHE_TIMEOUT` en `src/config/settings.py`. Leer la copia no renueva el plazo.
 Al caducar se vuelve a consultar REData; si falla, la web muestra el error sin
 servir la copia vencida. Los errores y precios incompletos no se guardan. Una
 muestra parcial puede resolver un horario completo, pero la siguiente petición
@@ -306,7 +322,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Definir el contrato del primer CSV de consumo y un ejemplo verificable a mano.
+1. Continuar la estructura web: crear la portada y separar la URL del planificador; la base y la organización en `src/` ya están preparadas.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

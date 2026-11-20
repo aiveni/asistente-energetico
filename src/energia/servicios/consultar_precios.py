@@ -3,7 +3,7 @@
 Importar este módulo no consulta la API. El ejemplo se ejecuta únicamente
 al lanzar el archivo directamente.
 
-Desde la raíz: python -m energia.servicios.consultar_precios.
+Desde la raíz: uv run --directory src python -m energia.servicios.consultar_precios.
 """
 
 import httpx

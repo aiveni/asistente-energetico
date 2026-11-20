@@ -1,14 +1,10 @@
-"""Configuración de desarrollo local: aplicaciones, plantillas y SQLite.
-
-Esta configuración permite ejecutar el planificador en el equipo. La tarea
-de preparar secretos y ajustes de producción sigue pendiente en TASKS.md.
-"""
+"""Configura Django, el entorno local y los recursos de la raíz del repositorio."""
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+# settings.py está en src/config; los recursos compartidos siguen en la raíz.
+BASE_DIR = Path(__file__).resolve().parents[2]
 
 load_dotenv(BASE_DIR / ".env", override=False)
 
@@ -77,6 +73,9 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+
+# Busca las pruebas de las apps en src al ejecutar manage.py test desde la raíz.
+TEST_RUNNER = "config.test_runner.DescubridorPruebas"
 
 
 # Database
