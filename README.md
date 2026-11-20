@@ -1,23 +1,28 @@
 # Asistente energético
 
-Asistente para ayudar a hogares a entender su consumo eléctrico y comparar
-decisiones sobre cuándo consumir, con datos, cálculos y supuestos explícitos.
-Proyecto personal de portfolio con motor Python y web Django en desarrollo local.
-El aprendizaje de datos de energía e IA aplicada forma parte del objetivo.
+Proyecto personal de aprendizaje y portfolio para analizar datos energéticos,
+comparar escenarios de consumo y construir un asistente con Python y Django.
+El objetivo es desarrollar funciones útiles, cálculos verificables y una base
+que permita practicar IA aplicada sobre datos. Actualmente se trabaja en local.
 
 ## Objetivo y entregas previstas
 
-El planificador es la primera entrega. La siguiente ampliación prioritaria será
-analizar consumos reales aportados por el usuario. Después, el chat podrá utilizar
-esos resultados para responder preguntas y comparar escenarios; el autoconsumo
-se incorporará sobre esa base. La simulación de producción solar queda para una
-fase posterior que todavía requiere concretar sus datos y alcance.
+El planificador es la base que ya funciona en local. La siguiente prioridad es
+cerrar un recorrido de análisis de consumos y comparación de escenarios. La
+publicación en Google Cloud se aplaza hasta tener ese hito local comprobado.
+El chat podrá incorporarse después sobre los servicios validados, también en
+local. Autoconsumo y simulación solar quedan para ampliaciones posteriores.
+
+Aitor es quien utiliza y prueba el proyecto durante su desarrollo. El alcance
+se guía por casos prácticos y resultados comprobables. Los usos profesionales
+servirán de referencia para ampliar la utilidad, sin requerir un cliente ni un
+perfil comercial definido para avanzar.
 
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
-| Planificador público | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Funciona en local; publicación pendiente. |
-| Análisis de consumos | Subir un archivo admitido, indicar una tarifa y revisar consumos y costes por intervalos. | Próxima ampliación tras publicar; formato y tarifas admitidas por definir. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Pendiente, después de validar los cálculos que utilizará. |
+| Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Próximo hito local. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Después de validar los cálculos; puede desarrollarse en local. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -27,18 +32,35 @@ el resultado. Los consumos que se puedan desplazar y sus límites deberán
 confirmarse con el usuario. Cada comparación conservará la misma energía y
 explicará qué precios y conceptos de coste utiliza.
 
-## Alcance de la primera entrega
+## Base actual y próximo hito local
 
-La primera publicación ofrecerá un formulario de fecha y horario dentro de un
+La base actual ofrece un formulario de fecha y horario dentro de un
 mismo día, precios PVPC peninsulares, recomendación de dos horas consecutivas,
 tabla para comprobarla y mensajes cuando falten datos o la entrada no sea válida.
 El coste de referencia corresponde a 1 kW constante durante las dos horas.
 La interfaz se adapta a móvil y explica las limitaciones de horario y cálculo.
 
-La entrega se considerará terminada cuando las comprobaciones automáticas sean
-correctas y la búsqueda pueda utilizarse desde una URL pública con configuración
-de producción y HTTPS. La subida de consumos, las duraciones configurables, la
-comparación de aparatos y el chat pertenecen a entregas posteriores.
+El alcance propuesto para el siguiente hito local es:
+
+- Importar un formato CSV definido de consumo horario en kWh, de un solo suministro
+  y con periodos cortos de hasta una semana para la primera versión.
+- Validar fechas, unidades, duplicados y ausencias; explicar los datos no admitidos.
+- Mostrar consumo total, distribución por horas y días y periodos de mayor consumo.
+- Estimar el coste de la energía con precios compatibles con esas fechas; se
+  propone empezar por PVPC peninsular para reutilizar la consulta existente.
+- Comparar un desplazamiento de consumo elegido por el usuario, conservando la
+  energía total y mostrando horarios, restricciones, supuestos y diferencia de coste.
+
+El hito termina cuando Aitor puede completar ese recorrido en la web local,
+contrastar los resultados con un ejemplo verificable a mano y revisar los
+supuestos desde la pantalla; los errores deben ser claros y las nuevas pruebas
+deben pasar en CI. Se empezará con datos ficticios y se contrastará después con
+datos reales anonimizados o públicos cuando estén disponibles.
+
+Los formatos adicionales, la identificación automática de aparatos, la factura
+completa, las duraciones configurables del planificador, RAG y la simulación
+solar quedan fuera de este hito. Tras validarlo se decidirá cuándo publicar y
+se retomará la preparación del servidor y del alojamiento.
 
 ## Qué hace actualmente
 
@@ -284,7 +306,13 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Completar la comprobación de CI en `main` al promover el siguiente avance estable desde `development`. El [flujo de ramas](docs/decisiones.md#flujo-de-ramas-durante-el-arranque) queda documentado.
-2. Revisar los ajustes de producción y publicar el planificador de dos horas.
-3. Definir y validar la primera entrega de análisis de consumos reales y comparación de escenarios.
-4. Conectar el chat a los servicios comprobados y ampliar después hacia autoconsumo.
+1. Definir el contrato del primer CSV de consumo y un ejemplo verificable a mano.
+2. Implementar importación, resúmenes y comparación de un escenario en la web local.
+3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
+4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.
+
+La estructura prevista de la aplicación web está en
+[docs/estructura-web.md](docs/estructura-web.md): plantilla base, menú y las
+secciones Portada, Planificador, Análisis de consumos, Asistente y cuentas.
+La revisión del 20-11-2026, con riesgos y una propuesta de orden, está en
+[docs/revision-2026-11-20.md](docs/revision-2026-11-20.md).

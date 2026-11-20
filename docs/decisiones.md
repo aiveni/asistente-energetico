@@ -1,18 +1,23 @@
 # Decisiones del proyecto
 
-Actualizado: 19-11-2026. Contexto para retomar el trabajo y revisar sus motivos.
+Actualizado: 20-11-2026. Contexto para retomar el trabajo y revisar sus motivos.
 
 ## Producto y ritmo
 
-El objetivo es un asistente energético público para ayudar a hogares a entender
-su consumo y comparar decisiones sobre él, con datos y supuestos comprobables.
-El proyecto sirve también como portfolio y aprendizaje de datos de energía e IA.
+El objetivo es un proyecto personal de aprendizaje y portfolio sobre datos de
+energía e IA aplicada, con un asistente que permita analizar consumos y comparar
+escenarios con datos y supuestos comprobables. Aitor utiliza y prueba el proyecto
+durante su desarrollo. La posible utilidad profesional orienta los casos de
+ejemplo, sin exigir un cliente empresarial ni validar una propuesta comercial
+antes de programar.
 
 El recorrido inicial fue entorno Windows con Git y uv, motor ficticio, datos
-reales y planificador web. El 19-11-2026 se concreta la siguiente prioridad:
-publicar el planificador, incorporar análisis de consumos reales, conectar el
-chat a los servicios validados y ampliar después hacia autoconsumo. La simulación
-solar queda como idea posterior. El asistente del paro sigue aplazado.
+reales y planificador web. El 20-11-2026 Aitor decide aplazar la publicación en
+Google Cloud hasta disponer de un recorrido local de mayor utilidad. La prioridad
+pasa a ser analizar consumos y comparar escenarios, conectar después el chat a
+los servicios validados y ampliar hacia autoconsumo. El chat no depende de haber
+publicado antes. La simulación solar queda como idea posterior y el asistente del
+paro sigue aplazado.
 
 Aitor avanza por pasos y comprende el motivo de cada decisión; los cambios del
 asistente se hacen cuando se solicitan. Los commits solo se crean con autorización
@@ -21,23 +26,32 @@ expresa de Aitor.
 Desde el 20-11-2026 la lista se mantiene en `_local/TASKS.md` y se excluye de
 Git. Se actualiza al avanzar, sin crear commits específicos para registrar cada
 casilla. El objetivo, los motivos técnicos y las instrucciones de uso siguen en
-la documentación versionada. Su retirada del repositorio se incluirá en el
-próximo commit de un avance del proyecto.
+la documentación versionada. La lista ya está retirada del seguimiento de Git.
 
 ## Alcance de producto y criterio de entrega
 
-La primera publicación mantiene el motor actual de dos horas consecutivas dentro
-de un mismo día, con precios PVPC peninsulares y referencia de consumo constante
-de 1 kW. Incluye formulario, resultado verificable, tabla, mensajes de error y una
-interfaz para escritorio y móvil. Termina al comprobar pruebas, configuración de
-producción y acceso desde una URL pública con HTTPS. El alcance se resume también
-en README y el trabajo pendiente se mantiene en `_local/TASKS.md`.
+La base local mantiene el motor actual de dos horas consecutivas dentro de un
+mismo día, con precios PVPC peninsulares y referencia de consumo constante de
+1 kW. Incluye formulario, resultado verificable, tabla, mensajes de error y una
+interfaz para escritorio y móvil. La configuración de entorno, CI y WhiteNoise
+ya comprobadas se conservan. Gunicorn y el despliegue se retomarán cuando se
+decida publicar. El alcance se resume en README y las tareas permanecen en
+`_local/TASKS.md`.
 
-La siguiente entrega prioriza el análisis de archivos de consumo: revisar cuándo
-se consume, calcular costes para una tarifa admitida y comparar cambios definidos
-por el usuario. El primer formato de archivo y el primer tipo de tarifa se
-elegirán antes de implementar la subida. Se comprobará primero con datos
-sintéticos y ejemplos manuales, después con una muestra real anonimizada.
+El próximo hito local propone un formato CSV horario en kWh de un único
+suministro y periodos cortos de hasta una semana. Permitirá revisar consumo
+total y distribución, estimar el coste de la energía con precios de las mismas
+fechas y comparar un desplazamiento elegido por el usuario. Se propone PVPC
+peninsular como primer modelo de precios para reutilizar los servicios actuales.
+El contrato concreto del archivo se definirá antes de implementar la subida.
+
+Se comprobará primero con datos sintéticos y cálculos manuales, después con una
+muestra real anonimizada o pública cuando esté disponible. El criterio de cierre
+es un recorrido local que Aitor pueda completar y verificar, errores comprensibles,
+pruebas de los nuevos servicios correctas en CI y supuestos visibles. La fecha
+de publicación se revisará entonces; no condiciona el desarrollo local del chat.
+Otros formatos, identificación automática de aparatos, factura completa, RAG y
+simulación solar quedan para fases posteriores.
 
 Una curva agregada no identifica por sí sola qué aparatos se pueden desplazar.
 Las simulaciones pedirán energía desplazable, disponibilidad y restricciones al
@@ -46,7 +60,7 @@ deberán corresponder a los precios, fechas e intervalos de esa tarifa; la cober
 de conceptos de factura se documentará en cada versión.
 
 La incorporación de archivos requiere definir validación de formato, unidades,
-zona horaria, intervalos repetidos o ausentes y tratamiento de los datos del hogar.
+zona horaria, intervalos repetidos o ausentes y tratamiento de los datos cargados.
 Se decidirá la retención mínima y se limitarán los datos enviados al modelo a lo
 necesario para responder. Las muestras y registros de prueba usarán datos
 sintéticos o anonimizados.
@@ -57,8 +71,8 @@ RAG se evaluará para preguntas documentales sobre autoconsumo con fuentes
 oficiales. LangChain y LangGraph siguen siendo opciones de aprendizaje y
 evaluación, con una decisión de adopción pendiente.
 
-Antes de ampliar cada entrega se preparará una comprobación con usuarios para
-ver si entienden el resultado, los supuestos y qué decisión les permite tomar.
+Aitor comprobará cada entrega con casos reproducibles antes de ampliarla. La
+opinión de otras personas podrá aportar mejoras, sin ser un requisito de avance.
 
 ## Flujo de ramas durante el arranque
 
@@ -280,6 +294,29 @@ Las pruebas de presentación comprueban que la tabla solo incluye el horario
 pedido y destaca dos intervalos, incluyendo precios negativos y el límite de
 medianoche. Los campos horarios se prueban con límites válidos e inválidos para
 conservar el contrato del motor al usar selectores.
+
+## Estructura de la aplicación web
+
+El 20-11-2026 Aitor aprueba pasar de una única plantilla a una aplicación con
+plantilla base común, menú y las secciones Portada, Planificador, Análisis de
+consumos, Asistente y cuentas de usuario. Cada sección puede llegar ahora o con
+su hito. Las páginas de funciones futuras explicarán qué harán, sin simular
+datos. La implementación la hace Aitor por pasos.
+
+Se mantiene una sola app de dominio, `energia`, para el planificador y los
+consumos. Se añaden tres apps:
+
+- `web`: portada y páginas generales.
+- `asistente`: el chat. No calcula; llama a los servicios de `energia`.
+- `cuentas`: modelo de usuario propio, definido antes de la primera migración.
+
+Las plantillas comunes van en `templates/` y cada app conserva las suyas. El
+detalle, el orden de los pasos y sus comprobaciones están en
+[estructura-web.md](estructura-web.md).
+
+La revisión del proyecto de ese mismo día está en
+[revision-2026-11-20.md](revision-2026-11-20.md). Sus recomendaciones, como
+adelantar un chat mínimo sobre el planificador, siguen pendientes de decisión.
 
 ## Documentación y skills
 
