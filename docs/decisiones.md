@@ -269,8 +269,9 @@ y Django 6.1.3. `.venv`, la base SQLite local y los documentos de `_local/` se
 excluyen de Git. Las tablas incluidas por Django no implican tener modelos
 propios ni almacenamiento de los precios consultados.
 
-Las pruebas se ejecutan con `python manage.py test`. Son 64: motor (6), adaptador
-(22), consulta HTTP (11), web (16), caché (6) y formulario (3). Las llamadas externas se simulan para comprobar
+Las pruebas se ejecutan con `python manage.py test`. Son 68: motor (6), adaptador
+(22), consulta HTTP (11), planificador (16), caché (6), formulario (3) y portada y
+navegación (4). Las llamadas externas se simulan para comprobar
 éxitos y errores sin depender de la disponibilidad de REData. Las pruebas de
 la web utilizan SimpleTestCase porque este recorrido no accede a una base de datos.
 
@@ -315,6 +316,18 @@ Las plantillas comunes van en `templates/` y cada app conserva las suyas. El
 detalle, el orden de los pasos y sus comprobaciones están en
 [estructura-web.md](estructura-web.md).
 
+El paso 2 incorpora `web` con `web:portada` en `/` y el planificador pasa a
+`/planificador/`, con nombre `energia:planificador` y plantilla `planner.html`.
+`app_name` distingue las rutas de cada app. La portada presenta las funciones y
+no consulta precios, incluso si recibe parámetros de una búsqueda antigua.
+El menú compartido enlaza ambas páginas y marca la actual con `aria-current`;
+la etiqueta PVPC y «Cómo funciona» quedan dentro del planificador.
+
+`web/home.css` contiene los estilos propios de la portada. Los estilos comunes
+y del planificador siguen en `energia/estilos.css` hasta separarlos en el paso 3.
+Las cuatro pruebas nuevas verifican la navegación, la separación de la portada
+y el destino del formulario; las pruebas anteriores mantienen cálculo y errores.
+
 La revisión del proyecto de ese mismo día está en
 [revision-2026-11-20.md](revision-2026-11-20.md). Sus recomendaciones, como
 adelantar un chat mínimo sobre el planificador, siguen pendientes de decisión.
@@ -333,7 +346,7 @@ dependencias de empaquetado.
 El descubridor de Django busca por defecto en el directorio de ejecución.
 `config.test_runner.DescubridorPruebas` cambia ese punto de partida a `src/`
 cuando no se indican etiquetas; las etiquetas explícitas se respetan. Así
-`uv run python manage.py test` y CI siguen ejecutando las 64 pruebas desde la
+`uv run python manage.py test` y CI siguen ejecutando todas las pruebas desde la
 raíz. Los servidores externos deberán incluir `src/` en su ruta de importación
 o arrancar desde esa carpeta.
 

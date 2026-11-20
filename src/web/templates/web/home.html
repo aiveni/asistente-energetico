@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Asistente energético · Decide cuándo consumir{% endblock %}
+{% block descripcion %}Planifica tu consumo con precios PVPC y revisa los datos que explican cada recomendación.{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'web/home.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="home-page">
+    <section class="home-hero" aria-labelledby="home-title">
+        <div>
+            <p class="eyebrow">DATOS CLAROS PARA DECIDIR</p>
+            <h1 id="home-title">Un mejor momento<br>para <em>consumir.</em></h1>
+            <p class="home-copy">Compara los precios de la electricidad y encuentra las dos horas consecutivas más baratas dentro de tu disponibilidad.</p>
+            <a class="home-cta" href="{% url 'energia:planificador' %}">Abrir el planificador</a>
+            <p class="home-caption">Precios PVPC · España peninsular</p>
+        </div>
+        <aside class="home-explanation" aria-labelledby="explanation-title">
+            <p class="home-status">Disponible</p>
+            <h2 id="explanation-title">Una recomendación<br>que puedes comprobar.</h2>
+            <ul>
+                <li>Elige un día y tu horario disponible.</li>
+                <li>Consulta las dos horas recomendadas.</li>
+                <li>Revisa los precios que explican el resultado.</li>
+            </ul>
+            <p class="home-note">El coste supone un aparato de 1 kW constante durante dos horas. Representa la energía consumida, no una factura completa.</p>
+        </aside>
+    </section>
+
+    <section class="home-roadmap" aria-labelledby="roadmap-title">
+        <p class="eyebrow">EL SIGUIENTE PASO</p>
+        <h2 id="roadmap-title">Entender tu consumo, con más contexto.</h2>
+        <div class="home-grid">
+            <article class="home-card">
+                <p class="home-status home-status--planned">Previsto</p>
+                <h3>Análisis de consumos</h3>
+                <p>Importar tus consumos, revisar cuándo utilizas más energía y comparar cambios de horario bajo unos supuestos claros.</p>
+            </article>
+            <article class="home-card">
+                <p class="home-status home-status--planned">Previsto</p>
+                <h3>Asistente con chat</h3>
+                <p>Preguntar por tus resultados y solicitar comparaciones a partir de los cálculos de las herramientas.</p>
+            </article>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -16,7 +16,7 @@ from django.urls import reverse
         "LOCATION": "energia-tests-vistas",
     },
 })
-class TestInicio(SimpleTestCase):
+class TestPlanificador(SimpleTestCase):
     """Comprueba búsquedas válidas, validación, fallos de datos y reintentos."""
 
     def setUp(self):
@@ -67,10 +67,10 @@ class TestInicio(SimpleTestCase):
     @patch("energia.views.obtener_precios_con_cache")
     def test_muestra_formulario_sin_consultar_api(self, consulta):
         """Abrir la página muestra la plantilla sin solicitar precios a REData."""
-        respuesta = self.client.get(reverse("inicio"))
+        respuesta = self.client.get(reverse("energia:planificador"))
 
         self.assertEqual(respuesta.status_code, 200)
-        self.assertTemplateUsed(respuesta, "energia/inicio.html")
+        self.assertTemplateUsed(respuesta, "energia/planner.html")
         self.assertFalse(respuesta.context["formulario"].is_bound)
         self.assertEqual(respuesta.context["detalle_precios"], [])
         self.assertNotContains(respuesta, "Precios de tu horario")
@@ -86,7 +86,7 @@ class TestInicio(SimpleTestCase):
             21: Decimal("0.21455"),
         }
 
-        respuesta = self.client.get(reverse("inicio"), self.busqueda)
+        respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self.assertEqual(respuesta.status_code, 200)
         resultado = respuesta.context["resultado"]
@@ -100,7 +100,7 @@ class TestInicio(SimpleTestCase):
         """Un horario de una hora muestra el error antes de consultar precios."""
         self.busqueda["inicio"] = "21"
 
-        respuesta = self.client.get(reverse("inicio"), self.busqueda)
+        respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self.assertContains(
             respuesta,
@@ -127,7 +127,7 @@ class TestInicio(SimpleTestCase):
                 consulta.reset_mock()
                 consulta.side_effect = error
 
-                respuesta = self.client.get(reverse("inicio"), self.busqueda)
+                respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
                 self._comprobar_error_sin_resultado(
                     respuesta,
@@ -140,7 +140,7 @@ class TestInicio(SimpleTestCase):
         """Un fallo de validación del servicio muestra el error general de datos."""
         consulta.side_effect = ValueError("Los precios no pertenecen al día solicitado.")
 
-        respuesta = self.client.get(reverse("inicio"), self.busqueda)
+        respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self._comprobar_error_sin_resultado(
             respuesta,
@@ -165,7 +165,7 @@ class TestInicio(SimpleTestCase):
                 consulta.reset_mock()
                 consulta.return_value = precios
 
-                respuesta = self.client.get(reverse("inicio"), self.busqueda)
+                respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
                 self._comprobar_error_sin_resultado(
                     respuesta,
@@ -194,7 +194,7 @@ class TestInicio(SimpleTestCase):
                     request=httpx.Request("GET", "https://apidatos.ree.es"),
                 )
 
-                respuesta = self.client.get(reverse("inicio"), self.busqueda)
+                respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
                 self._comprobar_error_sin_resultado(
                     respuesta,
@@ -215,13 +215,13 @@ class TestInicio(SimpleTestCase):
             },
         ]
 
-        primera = self.client.get(reverse("inicio"), self.busqueda)
+        primera = self.client.get(reverse("energia:planificador"), self.busqueda)
         self._comprobar_error_sin_resultado(
             primera,
             "No hemos podido consultar los precios. Inténtalo de nuevo.",
         )
 
-        segunda = self.client.get(reverse("inicio"), self.busqueda)
+        segunda = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self.assertContains(segunda, "Franja recomendada")
         self.assertFalse(segunda.context["formulario"].errors)
@@ -260,7 +260,7 @@ class TestInicio(SimpleTestCase):
                     request=httpx.Request("GET", "https://apidatos.ree.es"),
                 )
 
-                respuesta = self.client.get(reverse("inicio"), self.busqueda)
+                respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
                 self._comprobar_error_sin_resultado(
                     respuesta,
@@ -276,7 +276,7 @@ class TestInicio(SimpleTestCase):
             for hora, precio in [(17, 237.62), (18, 240.99), (19, 231.96), (20, 214.55)]
         ])
 
-        respuesta = self.client.get(reverse("inicio"), self.busqueda)
+        respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self.assertContains(respuesta, "Franja recomendada")
         self.assertContains(respuesta, "Europe/Madrid")
@@ -294,7 +294,7 @@ class TestInicio(SimpleTestCase):
             for hora in range(18, 22)
         ])
 
-        respuesta = self.client.get(reverse("inicio"), self.busqueda)
+        respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self._comprobar_error_sin_resultado(
             respuesta, "No hay datos horarios utilizables para esa fecha y horario."
@@ -311,7 +311,7 @@ class TestInicio(SimpleTestCase):
                     for hora in range(16, 21)
                 ])
 
-                respuesta = self.client.get(reverse("inicio"), self.busqueda)
+                respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
                 self._comprobar_error_sin_resultado(
                     respuesta, "No hay datos horarios utilizables para esa fecha y horario."
@@ -323,9 +323,9 @@ class TestInicio(SimpleTestCase):
         """Dos horarios calculan franjas distintas usando una sola descarga diaria."""
         consulta.return_value = self._respuesta_pvpc(self._registros_dia_completo())
 
-        primera = self.client.get(reverse("inicio"), self.busqueda)
+        primera = self.client.get(reverse("energia:planificador"), self.busqueda)
         segunda = self.client.get(
-            reverse("inicio"), {**self.busqueda, "inicio": "10", "fin": "13"}
+            reverse("energia:planificador"), {**self.busqueda, "inicio": "10", "fin": "13"}
         )
 
         self.assertContains(primera, "Franja recomendada")
@@ -346,13 +346,13 @@ class TestInicio(SimpleTestCase):
             self._respuesta_pvpc(registros),
         ]
 
-        primera = self.client.get(reverse("inicio"), self.busqueda)
+        primera = self.client.get(reverse("energia:planificador"), self.busqueda)
         self._comprobar_error_sin_resultado(
             primera, "No hay datos horarios utilizables para esa fecha y horario."
         )
 
-        segunda = self.client.get(reverse("inicio"), self.busqueda)
-        tercera = self.client.get(reverse("inicio"), self.busqueda)
+        segunda = self.client.get(reverse("energia:planificador"), self.busqueda)
+        tercera = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self.assertContains(segunda, "Franja recomendada")
         self.assertEqual(segunda.context["resultado"]["coste"], Decimal("0.44651"))
@@ -372,7 +372,7 @@ class TestInicio(SimpleTestCase):
             22: Decimal("0.01"),
         }
 
-        respuesta = self.client.get(reverse("inicio"), self.busqueda)
+        respuesta = self.client.get(reverse("energia:planificador"), self.busqueda)
 
         self.assertContains(respuesta, "Precios de tu horario")
         self.assertContains(respuesta, "En tu franja", count=2)
@@ -392,7 +392,7 @@ class TestInicio(SimpleTestCase):
         consulta.return_value = {22: Decimal("-0.01"), 23: Decimal("0")}
 
         respuesta = self.client.get(
-            reverse("inicio"), {**self.busqueda, "inicio": "22", "fin": "24"}
+            reverse("energia:planificador"), {**self.busqueda, "inicio": "22", "fin": "24"}
         )
 
         self.assertContains(respuesta, "-0,01000")

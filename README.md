@@ -64,7 +64,8 @@ se retomará la preparación del servidor y del alojamiento.
 
 ## Qué hace actualmente
 
-La página recibe fecha y horas mediante un formulario GET, valida la búsqueda,
+La portada en `/` presenta las herramientas disponibles y enlaza al planificador.
+El planificador en `/planificador/` recibe fecha y horas mediante un formulario GET, valida la búsqueda,
 obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
 
@@ -126,7 +127,8 @@ uv run python manage.py runserver
 en la base SQLite local. Todavía no hay modelos propios de consumo o precios.
 `db.sqlite3` está excluido de Git.
 
-Abre http://127.0.0.1:8000/ y elige una fecha y un horario dentro del mismo día.
+Abre http://127.0.0.1:8000/ para ver la portada. El enlace «Planificador» lleva
+a http://127.0.0.1:8000/planificador/, donde eliges fecha y horario del mismo día.
 Para detener el servidor, pulsa Ctrl+C. Las descargas y actualizaciones necesitan
 internet; una copia vigente permite reutilizar los precios. Las pruebas automáticas
 utilizan respuestas simuladas.
@@ -164,9 +166,9 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 64 pruebas: seis del motor, veintidós del adaptador, once de la
-consulta HTTP simulada, dieciséis del recorrido web, seis de caché y tres del
-formulario. Las pruebas web no usan una
+Actualmente hay 68 pruebas: seis del motor, veintidós del adaptador, once de la
+consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
+formulario y cuatro de portada y navegación. Las pruebas web no usan una
 base de datos. El comando prepara la configuración de Django para ejecutarlas.
 
 GitHub Actions ejecuta la instalación desde `uv.lock` y las pruebas al subir
@@ -194,6 +196,12 @@ fuera de rango y horarios inválidos.
 src/
     config/                    Configuración y rutas generales de Django
         test_runner.py         Descubrimiento de pruebas dentro de src
+    web/
+        views.py               Portada y páginas generales
+        urls.py                Ruta web:portada en /
+        templates/web/home.html Portada con acceso al planificador
+        static/web/home.css    Estilos propios de la portada
+        tests/test_pages.py    Portada, navegación y enlaces del formulario
     energia/
         forms.py               Campos y validaciones del formulario
         views.py               Coordinación entre formulario, servicios y plantilla
@@ -230,12 +238,18 @@ Los módulos existentes conservan sus nombres durante esta reorganización.
 
 ## Interfaz y comprobación local
 
-`src/energia/templates/energia/inicio.html` extiende `templates/base.html` y
+`src/energia/templates/energia/planner.html` extiende `templates/base.html` y
 presenta formulario, resultado y tabla. La base incluye los partials compartidos.
 `src/energia/static/energia/estilos.css` contiene los estilos; Django lo sirve con
 runserver durante el desarrollo. Los selectores muestran horas como 18:00 y el
 formulario ofrece inicialmente la fecha local de hoy, sin consultar precios hasta
 que se envía la búsqueda.
+
+`src/web/templates/web/home.html` presenta la portada con estilos propios en
+`src/web/static/web/home.css`. El menú común indica la página actual mediante
+`aria-current`. `web:portada` y `energia:planificador` permiten generar los
+enlaces con los nombres de sus apps; el formulario apunta a `/planificador/`.
+La portada no consulta precios, aunque reciba parámetros de una búsqueda.
 
 La vista prepara la tabla después de calcular correctamente. Solo incluye el
 horario solicitado y marca los dos intervalos recomendados. Los importes se
@@ -322,7 +336,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Continuar la estructura web: crear la portada y separar la URL del planificador; la base y la organización en `src/` ya están preparadas.
+1. Continuar la estructura web: separar los estilos comunes y del planificador, y preparar las páginas de consumos y chat.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

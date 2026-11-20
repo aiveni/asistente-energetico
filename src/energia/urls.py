@@ -1,9 +1,11 @@
-"""Asocia la entrada de la aplicación con la vista del formulario."""
+"""Agrupa las rutas de energía bajo un espacio de nombres propio."""
 
 from django.urls import path
 
 from . import views
 
+app_name = "energia"
+
 urlpatterns = [
-    path("", views.inicio, name="inicio"),
+    path("planificador/", views.planificador, name="planificador"),
 ]

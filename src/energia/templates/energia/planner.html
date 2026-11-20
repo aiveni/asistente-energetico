@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 
-{% block titulo %}Asistente energético · Encuentra tu mejor franja{% endblock %}
+{% block titulo %}Planificador · Asistente energético{% endblock %}
 
 {% block descripcion %}Encuentra las dos horas consecutivas más baratas dentro de tu horario con precios PVPC de Red Eléctrica.{% endblock %}
 
 {% block contenido %}
+        <div class="planner-context">
+            <span class="tariff-label"><span aria-hidden="true"></span>PVPC · España peninsular</span>
+            <a href="#como-funciona">Cómo funciona</a>
+        </div>
         <section class="intro" aria-labelledby="titulo">
             <div>
                 <p class="eyebrow">UN MEJOR MOMENTO PARA TU CONSUMO</p>
@@ -21,7 +25,7 @@
                 </div>
                 <p class="section-description">¿Cuándo puedes utilizar tu aparato?</p>
 
-                <form method="get" action="{% url 'inicio' %}">
+                <form method="get" action="{% url 'energia:planificador' %}">
                     {% if formulario.non_field_errors %}
                         <div class="form-alert" role="alert">
                             <strong>No hemos podido completar la búsqueda.</strong>

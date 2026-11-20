@@ -37,11 +37,16 @@ p, h1, h2, h3 { margin-top: 0; }
 .brand strong { font-weight: 650; }
 .brand-mark { display: grid; place-items: center; width: 38px; height: 42px; color: var(--lime); background: var(--green-deep); border-radius: 12px 12px 12px 2px; }
 .brand-mark svg { width: 25px; height: 25px; }
-.header-links { display: flex; align-items: center; gap: 28px; font-size: 12px; }
-.header-links > a { text-decoration: none; font-weight: 600; }
-.header-links > a:hover { text-decoration: underline; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.site-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.site-nav a:hover { background: var(--selected); }
+.site-nav a[aria-current="page"] { color: var(--green-deep); background: var(--lime); }
 .tariff-label { display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px; border: 1px solid var(--line); border-radius: 30px; color: var(--muted); }
 .tariff-label > span, .note-dot { width: 6px; height: 6px; border-radius: 50%; background: #71944b; flex: 0 0 auto; }
+.planner-context { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-top: 28px; color: var(--muted); font-size: 14px; }
+.planner-context .tariff-label { max-width: none; font-size: 14px; }
+.planner-context a { font-weight: 600; text-underline-offset: 4px; }
+.planner-context + .intro { padding-top: 24px; }
 .intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding: 55px 0 42px; }
 .eyebrow { margin-bottom: 13px; font-size: 10px; letter-spacing: 1.9px; font-weight: 750; line-height: 1.5; }
 h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 4.4vw, 59px); font-weight: 400; line-height: 1.08; letter-spacing: -2px; }
@@ -153,9 +158,9 @@ tbody th { font-weight: 500; white-space: nowrap; }
 }
 
 @media (max-width: 720px) {
-    .site-header { min-height: 80px; }
+    .site-header { min-height: 80px; flex-wrap: wrap; padding-block: 18px; row-gap: 12px; }
     .brand { font-size: 15px; }
-    .header-links > a { display: none; }
+    .site-nav { flex-basis: 100%; }
     .tariff-label { border: 0; padding: 0; font-size: 10px; }
     .intro { display: block; padding: 35px 0 29px; }
     h1 { font-size: clamp(37px, 7.5vw, 51px); letter-spacing: -1.5px; }

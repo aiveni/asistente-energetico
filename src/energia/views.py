@@ -8,7 +8,7 @@ from .forms import FranjaForm
 from .servicios.motor import buscar_mejor_franja
 
 
-def inicio(request):
+def planificador(request):
     """Muestra el formulario GET y calcula si fecha y horario son válidos.
 
     Reutiliza los precios mediante la caché y calcula cada horario por separado.
@@ -63,7 +63,7 @@ def inicio(request):
 
     return render(
         request,
-        "energia/inicio.html",
+        "energia/planner.html",
         {
             "formulario": formulario,
             "resultado": resultado,
