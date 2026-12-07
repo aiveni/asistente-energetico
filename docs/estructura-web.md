@@ -1,12 +1,12 @@
 # Estructura de la aplicación web
 
-Estado: **pasos 1, 1b, 2, 3 y 4 completados; pasos 5 y 6 pendientes.**
+Estado: **pasos 1, 1b, 2, 3, 4 y 5 completados; paso 6 pendiente.**
 Actualizado el 07-12-2026.
 Aitor aprueba las secciones; cada una puede llegar ahora o con su
 hito. Se avanza por pasos (sección 10), con cambios del asistente cuando Aitor
 los pide y commits únicamente cuando los autorice. La reorganización en `src/`
 está guardada en el commit `e445e7c`, el paso 2 en `be1044d` y el paso 3 en
-`b86a72e`; el paso 4 queda sin commit.
+`b86a72e` y el paso 4 en `f444c97`; el paso 5 queda sin commit.
 
 Este documento explica cómo pasar de una única plantilla a una aplicación web
 con plantilla base, menú y varias secciones, sin cambiar la lógica del
@@ -37,15 +37,19 @@ planificador ni los servicios.
 - Consumos y Asistente muestran «En desarrollo», explican su alcance y enlazan
   al planificador. No hay subida real de CSV, formulario de chat ni llamadas a
   un modelo de IA.
+- Las páginas de error están en `templates/404.html` y `templates/500.html`.
+  La 404 reutiliza la base y `web/errors.css`; la 500 es HTML autónomo con
+  estilos incluidos, para responder aunque falle el contexto de la aplicación.
+  Las gestionan los handlers predeterminados de Django con DEBUG desactivado.
 - `manage.py` sigue en la raíz del repositorio; `config/`, `energia/`, `web/` y
-  `asistente/` están dentro de `src/`. Las 70 pruebas se descubren y pasan desde
-  la raíz: las 68 anteriores y dos nuevas para las páginas informativas.
+  `asistente/` están dentro de `src/`. Las 73 pruebas se descubren y pasan desde
+  la raíz: las 70 anteriores y tres nuevas para las páginas de error.
 
 La extracción de la **plantilla base** y los **partials** reutilizables ya evita
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
 propia del planificador, la separación del CSS y las páginas informativas de
-consumos y asistente ya están implementados. Quedan los errores, las cuentas
-y, después, las funciones reales de consumos y chat.
+consumos y asistente y las páginas de error ya están implementados. Quedan las
+cuentas y, después, las funciones reales de consumos y chat.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
 existentes. La plantilla del planificador se llama `planner.html` y los estilos
@@ -61,7 +65,7 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | Asistente | `/asistente/` | `asistente:chat` | `asistente` | Página «En desarrollo» con preguntas previstas, criterios de respuesta y enlace al planificador. | Página implementada; chat real en el bloque 6 |
 | Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` | `cuentas` + `django.contrib.auth` | Entrar y salir. | Cuando haya datos por usuario; el modelo de usuario conviene crearlo antes (sección 8) |
 | Administración | `/admin/` | — | Django | Ya existe. | Ya existe |
-| Errores | — | — | `templates/` | Páginas `404.html` y `500.html` propias. | Pendientes, paso 5 |
+| Errores | Según la petición fallida; sin ruta pública propia | — | `templates/` | `404.html` con base común y `500.html` autónoma; handlers predeterminados con DEBUG desactivado. | Implementadas y comprobadas |
 
 ## 3. Aplicaciones y responsabilidades
 
@@ -115,8 +119,10 @@ src/                         directorio de código; no es un paquete Python
         static/web/base.css  estilos comunes del sitio
         static/web/home.css  estilos propios de la portada, ya implementados
         static/web/info.css  estilos compartidos de las páginas informativas
+        static/web/errors.css  estilos de la página 404
         templates/web/home.html
         tests/test_pages.py
+        tests/test_error_pages.py  tres pruebas de 404 y 500
     asistente/               página informativa implementada en el paso 4
         apps.py              ConfiguracionAsistente
         views.py             chat: muestra el alcance previsto
@@ -132,8 +138,8 @@ templates/                   plantillas compartidas del sitio
         _header.html
         _footer.html
         _messages.html
-    404.html                 paso 5
-    500.html                 paso 5
+    404.html                 implementada; extiende base.html y carga web/errors.css
+    500.html                 implementada; HTML autónomo y estilos incluidos
     registration/            paso 6
         login.html
 docs/
@@ -238,12 +244,37 @@ Notas sobre la separación de responsabilidades:
 - `_messages.html` muestra los mensajes de `django.contrib.messages`, que ya
   están activos en `INSTALLED_APPS` y en los procesadores de contexto.
 
+### Páginas de error
+
+Con DEBUG desactivado, los handlers predeterminados de Django utilizan las
+plantillas `404.html` y `500.html` de la raíz de `templates/`. No se han definido
+handlers propios ni una ruta pública para provocar errores.
+
+- `404.html` extiende `base.html`, carga `web/errors.css` y ofrece enlaces a
+  Inicio y Planificador. Una dirección que no coincide con las rutas del sitio
+  produce esta respuesta 404.
+- `500.html` no extiende la base: es un documento HTML autónomo, con estilos
+  incluidos y un enlace literal a `/`. No utiliza variables, procesadores de
+  contexto, `{% static %}`, `{% url %}` ni includes. Así puede mostrarse aunque
+  falle la preparación del contexto. No expone la excepción interna.
+
+`src/web/tests/test_error_pages.py` comprueba tres recorridos: una URL inexistente
+real devuelve la 404; una excepción provocada exclusivamente en el URLConf de
+pruebas devuelve la 500; y la 500 sigue disponible si falla un procesador de
+contexto. Pasan `check`, `collectstatic` y las 73 pruebas con DEBUG desactivado.
+Las respuestas conservan los estados HTTP 404 y 500. El CSS de la 404 responde
+con HTTP 200 y coincide con su fuente; la 500 solo utiliza sus estilos incluidos.
+La revisión de Edge comprende seis capturas a 1280, 390 y 320 px, sin
+desbordamiento horizontal. Se han inspeccionado las imágenes de escritorio y
+móvil para comprobar la legibilidad y los enlaces de recuperación.
+
 ## 6. CSS
 
 La separación del CSS está implementada. La base carga `web/base.css`;
 el planificador añade `energia/planner.css`, la portada añade `web/home.css` y
 las páginas de Consumos y Asistente añaden `web/info.css` mediante el bloque
-`estilos`.
+`estilos`. La 404 añade `web/errors.css`; la 500 incluye sus estilos en el propio
+HTML y no depende de la base ni de archivos estáticos.
 
 | Archivo | Contenido |
 | --- | --- |
@@ -251,6 +282,7 @@ las páginas de Consumos y Asistente añaden `web/info.css` mediante el bloque
 | `src/energia/static/energia/planner.css` | `.planner-context`, `.intro`, `.workspace`, `.search-card`, campos del formulario, `.result-card`, `.prices-card`, `.empty-result` y `.how-it-works`. |
 | `src/web/static/web/home.css` | Estilos propios de la portada, ya existentes; permanecen en la app `web`. |
 | `src/web/static/web/info.css` | Presentación compartida de las páginas informativas de Consumos y Asistente. |
+| `src/web/static/web/errors.css` | Presentación de la 404 dentro de la base común. La 500 no lo necesita. |
 
 Las 159 reglas del archivo original se han repartido entre las 39 comunes de
 `base.css` y las 120 propias de `planner.css`, conservando todas las reglas y
@@ -350,7 +382,7 @@ En Cloud Run el disco del contenedor no se conserva, así que SQLite no sirve al
 
 Pasos pequeños, cada uno comprobable. Los commits requieren autorización
 expresa; el paso 1b está guardado en `e445e7c`, el paso 2 en `be1044d` y el paso 3
-en `b86a72e`. El paso 4 permanece sin commit.
+en `b86a72e` y el paso 4 en `f444c97`. El paso 5 permanece sin commit.
 
 | Paso | Estado | Qué se hace | Cómo se comprueba |
 | --- | --- | --- | --- |
@@ -358,8 +390,8 @@ en `b86a72e`. El paso 4 permanece sin commit.
 | 1b | Hecho, commit `e445e7c` | `src/config/` y `src/energia/`; `manage.py` y plantillas comunes en raíz; rutas y descubrimiento de pruebas ajustados. | `check`, `collectstatic` y las 64 pruebas desde la raíz con DEBUG desactivado; una etiqueta explícita ejecuta las seis pruebas del motor. |
 | 2 | Hecho, commit `be1044d` | App `web` con la portada en `/`; el planificador en `/planificador/`; espacios de nombres y menú común. | Las pruebas de energía usan `reverse("energia:planificador")` y `energia/planner.html`. Pasan 68 pruebas, incluidas cuatro nuevas de portada, plantilla y navegación con `aria-current`. |
 | 3 | Hecho, commit `b86a72e` | Separar las 159 reglas de `estilos.css` en `web/base.css` y `energia/planner.css`; cada plantilla carga los estilos correspondientes. | `check`, `collectstatic` y 68 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; seis capturas a 1280, 390 y 320 px idénticas por SHA256 a las anteriores. |
-| 4 | Hecho, sin commit | Páginas informativas `/consumos/` y `/asistente/`, nueva app `asistente`, CSS compartido `web/info.css` y menú de cuatro secciones. | `check`, `collectstatic` y 70 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; navegación con `aria-current`; 12 capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y menú. Sin formularios ni llamadas a precios o IA en las páginas informativas. |
-| 5 | Pendiente | `404.html` y `500.html`. La de 500 debe ser sencilla y no depender del contexto, porque Django la renderiza sin él. | Prueba: con DEBUG desactivado, una URL inexistente devuelve 404 con `404.html`. |
+| 4 | Hecho, commit `f444c97` | Páginas informativas `/consumos/` y `/asistente/`, nueva app `asistente`, CSS compartido `web/info.css` y menú de cuatro secciones. | `check`, `collectstatic` y 70 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; navegación con `aria-current`; 12 capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y menú. Sin formularios ni llamadas a precios o IA en las páginas informativas. |
+| 5 | Hecho, sin commit | `404.html` extiende la base y carga `web/errors.css`; `500.html` es autónoma, sin contexto ni recursos externos. Se utilizan los handlers predeterminados de Django. | `check`, `collectstatic` y 73 pruebas con DEBUG desactivado; tres pruebas verifican una 404 real y dos recorridos 500 sin exponer detalles internos; seis capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y enlaces. |
 | 6 | Pendiente | App `cuentas`: modelo de usuario, login y logout (sección 8). | Pruebas de acceso, salida por POST y redirección de las páginas protegidas. |
 
 Después vienen las funciones reales en sus páginas: el CSV del bloque 5 en

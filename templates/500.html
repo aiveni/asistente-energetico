@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Error del servidor · Asistente energético</title>
+    <!-- Estilos incluidos para presentar el error sin depender de otros recursos. -->
+    <style>
+        * { box-sizing: border-box; }
+        body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; background: #f6f5ef; color: #173d32; font-family: "Segoe UI", Arial, sans-serif; font-size: 16px; }
+        main { width: min(100%, 640px); padding: 40px; border: 1px solid #dce1d6; border-radius: 16px; background: #fffefa; }
+        .error-code { margin: 0 0 20px; color: #5b6d62; font-size: 14px; font-weight: 600; }
+        h1 { margin: 0 0 24px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(29px, 5vw, 40px); font-weight: 400; line-height: 1.2; }
+        .error-description { margin: 0 0 28px; color: #5b6d62; line-height: 1.75; }
+        a { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 20px; border-radius: 8px; background: #245a43; color: white; font-weight: 600; text-decoration: none; }
+        a:hover { background: #153f33; }
+        a:focus-visible { outline: 3px solid #668133; outline-offset: 5px; }
+        @media (max-width: 480px) { main { padding: 24px; } }
+    </style>
+</head>
+<body>
+    <main aria-labelledby="error-title">
+        <p class="error-code">Error 500 · Asistente energético</p>
+        <h1 id="error-title">No hemos podido completar la petición.</h1>
+        <p class="error-description">Se ha producido un error interno. Inténtalo de nuevo más tarde o vuelve al inicio.</p>
+        <a href="/">Volver al inicio</a>
+    </main>
+</body>
+</html>

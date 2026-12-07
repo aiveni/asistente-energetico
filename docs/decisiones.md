@@ -270,9 +270,9 @@ y Django 6.1.3. `.venv`, la base SQLite local y los documentos de `_local/` se
 excluyen de Git. Las tablas incluidas por Django no implican tener modelos
 propios ni almacenamiento de los precios consultados.
 
-Las pruebas se ejecutan con `python manage.py test`. Son 70: motor (6), adaptador
+Las pruebas se ejecutan con `python manage.py test`. Son 73: motor (6), adaptador
 (22), consulta HTTP (11), planificador (16), caché (6), formulario (3) y portada y
-navegación y páginas informativas (6). Las llamadas externas se simulan para comprobar
+navegación y páginas informativas (6), y errores (3). Las llamadas externas se simulan para comprobar
 éxitos y errores sin depender de la disponibilidad de REData. Las pruebas de
 la web utilizan SimpleTestCase porque este recorrido no accede a una base de datos.
 
@@ -348,9 +348,27 @@ se añaden dos casos para comprobar contenido, ausencia de controles de entrada
 y consultas, incluso al recibir parámetros del planificador. Las cuatro páginas
 se revisan a 1280, 390 y 320 px sin desbordamiento horizontal.
 
-La revisión del proyecto de ese mismo día está en
+La revisión del proyecto del 20-11-2026 está en
 [revision-2026-11-20.md](revision-2026-11-20.md). Sus recomendaciones, como
 adelantar un chat mínimo sobre el planificador, siguen pendientes de decisión.
+
+## Páginas de error con DEBUG desactivado
+
+El 07-12-2026 se completa el paso 5 utilizando los handlers predeterminados de
+Django. `templates/404.html` extiende la base, carga `web/errors.css` y ofrece
+enlaces al inicio y al planificador. Conserva HTTP 404 sin mostrar el contenido
+de la excepción ni la dirección solicitada.
+
+`templates/500.html` es autónoma: incluye HTML y CSS, un mensaje genérico y un
+enlace literal a `/`. No utiliza variables, static, url, includes ni la base.
+Django renderiza esta plantilla sin RequestContext; esa independencia permite
+mostrar el error incluso si falla un procesador de contexto de la página original.
+
+Las tres pruebas comprueban un 404 real, un 500 provocado en una URL exclusiva
+de pruebas y un fallo de un procesador de contexto. Se conservan los estados
+HTTP y no se revela el mensaje interno. La configuración de rutas de la
+aplicación no incorpora ninguna URL para provocar fallos. Ambas páginas se
+revisan a 1280, 390 y 320 px sin desbordamiento horizontal.
 
 ## Código en src y punto de entrada en la raíz
 

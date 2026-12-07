@@ -168,9 +168,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 70 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 73 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
-formulario y seis de portada, navegación y páginas informativas. Las pruebas web no usan una
+formulario, seis de portada, navegación y páginas informativas y tres de errores.
+Las pruebas web no usan una
 base de datos. El comando prepara la configuración de Django para ejecutarlas.
 
 GitHub Actions ejecuta la instalación desde `uv.lock` y las pruebas al subir
@@ -205,7 +206,9 @@ src/
         static/web/base.css    Estilos comunes del sitio
         static/web/home.css    Estilos propios de la portada
         static/web/info.css    Estilos compartidos de las páginas informativas
+        static/web/errors.css  Estilos de la página 404
         tests/test_pages.py    Portada, navegación y enlaces del formulario
+        tests/test_error_pages.py Respuestas 404 y 500
     energia/
         forms.py               Campos y validaciones del formulario
         views.py               Coordinación entre formulario, servicios y plantilla
@@ -225,6 +228,8 @@ src/
         templates/asistente/chat.html Alcance previsto del chat
 templates/
     base.html                  Estructura HTML compartida
+    404.html                   Página no encontrada, con navegación común
+    500.html                   Error interno, con HTML y estilos autónomos
     partials/                  _header.html, _footer.html y _messages.html
 docs/                          Decisiones y contexto técnico
 manage.py                      Entrada para los comandos de Django
@@ -282,9 +287,10 @@ La preparación y entrega de archivos estáticos se describe a continuación.
 
 El CSS fuente está repartido entre `src/web/static/web/` y
 `src/energia/static/energia/`. `web/base.css` aporta paleta, tipografía,
-accesibilidad, cabecera, menú y pie. Cada página carga después su hoja propia:
-`web/home.css` o `energia/planner.css`. Así la portada usa los estilos comunes
-y los suyos. `collectstatic` reúne
+accesibilidad, cabecera, menú y pie. Cada página añade su hoja propia:
+`web/home.css`, `energia/planner.css`, `web/info.css` o `web/errors.css`.
+La página 500 incluye sus estilos para poder mostrarse sin otros recursos.
+`collectstatic` reúne
 los archivos de las aplicaciones en `staticfiles/`, que está excluido de Git.
 El almacenamiento CompressedManifestStaticFilesStorage genera nombres con una
 huella del contenido y versiones comprimidas. Las plantillas utilizan la
@@ -308,6 +314,22 @@ Se ha comprobado la entrega a través de la aplicación con DEBUG desactivado:
 HTML y CSS devuelven HTTP 200, el HTML referencia el CSS versionado, la versión
 gzip conserva su contenido y un archivo inexistente devuelve 404. El orden de
 CI será instalar dependencias, preparar estáticos y ejecutar las pruebas.
+
+## Páginas de error
+
+Con DEBUG desactivado, Django utiliza `templates/404.html` cuando una URL no
+existe y `templates/500.html` ante una excepción interna sin gestionar. La 404
+comparte base y menú y enlaza al inicio y al planificador. La 500 contiene su
+propio HTML y CSS, sin variables de contexto, etiquetas static ni resolución
+de rutas. Ambas conservan su código HTTP y muestran un mensaje comprensible.
+
+Para revisar la 404 localmente, usa el modo de comprobación de estáticos de la
+sección anterior y visita http://127.0.0.1:8000/pagina-inexistente/. Con DEBUG
+activado se muestran las páginas de diagnóstico de Django.
+
+La 500 se verifica con una ruta exclusiva de las pruebas, sin añadir una ruta
+de fallos a la aplicación. También se comprueba que siga funcionando cuando
+falla un procesador de contexto y que no muestre el mensaje interno del error.
 
 ## Caché de precios de la web
 
@@ -356,7 +378,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Completar la estructura web con las páginas de error y las cuentas de usuario.
+1. Completar la estructura web con las cuentas de usuario.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

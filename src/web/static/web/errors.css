@@ -1,0 +1,15 @@
+/* Presentación del error 404 dentro de la base y navegación compartidas. */
+.error-page { display: flex; flex-direction: column; justify-content: center; max-width: 780px; min-height: 65vh; margin-inline: auto; padding: 64px 0; }
+.error-code { margin: 0 0 20px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.error-description { max-width: 58ch; margin: 24px 0 28px; color: var(--muted); font-size: 18px; line-height: 1.75; }
+.error-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.error-actions a { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 20px; border-radius: 8px; font-size: 16px; font-weight: 600; text-decoration: none; }
+.error-primary { background: var(--green); color: white; }
+.error-primary:hover { background: var(--green-deep); }
+.error-secondary { border: 1px solid var(--line); }
+.error-secondary:hover { background: var(--selected); }
+
+@media (max-width: 540px) {
+    .error-page { padding-block: 40px; }
+    .error-description { font-size: 16px; }
+}
