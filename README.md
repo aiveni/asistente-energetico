@@ -21,7 +21,7 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Página informativa preparada; función del próximo hito local. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Lector Python inicial preparado; subida y análisis pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
@@ -180,6 +180,36 @@ Los ejemplos se ejecutan como módulos (`-m`) desde `src/`, donde está el paque
 `energia.servicios`. `--directory src` selecciona esa carpeta; uv encuentra el
 `pyproject.toml` y el entorno virtual en la raíz del repositorio.
 
+## Leer el ejemplo de consumos
+
+`energia.servicios.consumption.leer_consumos_csv` recibe un archivo de texto
+abierto y devuelve registros con fechas en Europe/Madrid y energía como Decimal
+en kWh. Comprueba las columnas, fechas con desplazamiento, horas exactas y
+consumos finitos y no negativos. Para probarlo desde PowerShell en la raíz:
+
+```powershell
+@'
+from decimal import Decimal
+from pathlib import Path
+from energia.servicios.consumption import leer_consumos_csv
+
+ruta = Path("energia/tests/data/consumption_example.csv")
+with ruta.open(encoding="utf-8-sig", newline="") as archivo:
+    consumos = leer_consumos_csv(archivo)
+
+total = sum((fila["consumo_kwh"] for fila in consumos), Decimal("0"))
+print("Registros:", len(consumos))
+print("Total:", total, "kWh")
+'@ | uv run --directory src python -
+```
+
+El resultado esperado es 4 registros y 2.80 kWh. Cada fecha indica el inicio
+del intervalo de una hora; la muestra cubre 18:00–22:00 del 15-11-2026.
+El total se calcula en este ejemplo para contrastarlo con la suma manual;
+el lector solo convierte y valida las filas. Siguen pendientes los duplicados,
+huecos, cambios de hora y límite de una semana antes de incorporar la subida
+a la web. `/consumos/` conserva su página informativa.
+
 ## Ejecutar las pruebas
 
 ```powershell
@@ -190,10 +220,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 85 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 93 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
-formulario, seis de portada, navegación y páginas informativas, tres de errores
-y doce de autenticación. Estas últimas usan `TestCase` y una base temporal con
+formulario, seis de portada, navegación y páginas informativas, tres de errores,
+ocho del lector CSV y doce de autenticación. Estas últimas usan `TestCase` y una base temporal con
 usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -241,7 +271,10 @@ src/
             motor.py           Cálculo independiente de Django y de la red
             adaptador_precios.py Validación y conversión de registros PVPC
             consultar_precios.py Consulta HTTP a REData
-        tests/                 Pruebas del motor, adaptador, consulta y web
+            consumption.py     Lectura inicial de consumos horarios desde CSV
+        tests/                 Pruebas de servicios y web
+            test_consumption.py Conversión y validación de filas de consumo
+            data/consumption_example.csv Muestra ficticia verificable a mano
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
     asistente/
@@ -409,7 +442,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Preparar el primer CSV de consumos ficticios y comprobar sus totales a mano; la base web del bloque 4b está terminada.
+1. Completar la validación temporal del lector CSV: duplicados, huecos, cambios de hora y duración máxima; la muestra ficticia y la lectura inicial están preparadas.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

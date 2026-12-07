@@ -107,6 +107,38 @@ esa configuración. Se han comprobado los errores por clave y hosts ausentes,
 la configuración de desarrollo y producción, y la prioridad del entorno sobre
 el archivo local.
 
+## Primer lector de consumos CSV
+
+El 07-12-2026 se incorpora `energia.servicios.consumption.leer_consumos_csv`
+como servicio Python independiente de Django y de la red, sin dependencias
+nuevas. Recibe un flujo de texto ya abierto: permite reutilizar la función
+desde archivos locales, pruebas con StringIO y, después, una subida web.
+Quien abre el archivo también lo cierra; para archivos locales se usa
+`encoding="utf-8-sig"` y `newline=""`.
+
+El primer formato tiene exactamente las columnas `fecha_hora,consumo_kwh`,
+separadas por comas. Cada fecha ISO con desplazamiento explícito representa
+el inicio de un intervalo horario y el consumo se expresa en kWh, con punto
+decimal. El lector conserva el orden y devuelve una lista de diccionarios:
+`fecha_hora` como datetime normalizado a Europe/Madrid y `consumo_kwh` como
+Decimal. Se rechazan archivos sin registros, filas incompletas o con columnas
+adicionales, fechas inválidas o sin desplazamiento, horas no exactas y consumos
+inválidos, infinitos, NaN o negativos. Se indica la fila en los errores de datos.
+
+La muestra ficticia contiene cuatro intervalos entre las 18:00 y las 22:00
+del 15-11-2026: 0,40, 1,20, 0,80 y 0,40 kWh. Se comprueba un total de
+2,80 kWh y un máximo de 1,20 kWh entre las 19:00 y las 20:00. El lector
+convierte las filas; el cálculo del resumen todavía no tiene un servicio propio.
+
+Se añaden ocho pruebas sin Django ni red que comprueban la muestra, las
+conversiones de zona horaria, cero y los errores de cabecera, filas, fechas y
+consumos. Pasan collectstatic y las 93 pruebas del proyecto con DEBUG desactivado.
+
+Este paso cubre la lectura inicial. Siguen pendientes la validación de
+duplicados, huecos, cambios de hora y duración máxima, además de los límites
+y tratamiento del archivo subido. La página `/consumos/` continúa informativa;
+la subida, los cálculos de costes y el almacenamiento no se incorporan aquí.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh
