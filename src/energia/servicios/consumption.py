@@ -30,6 +30,8 @@ def leer_consumos_csv(archivo):
             desordenados o separados por un hueco, o si se superan 168 horas.
             Los errores de fila indican su posición contando la cabecera
             como la primera fila.
+        csv.Error: Si el contenido incumple la sintaxis CSV, por ejemplo
+            porque una celda tiene comillas sin cerrar.
 
     Se exige continuidad entre la primera y la última fila, sin exigir un día
     completo ni rellenar horas con ceros. Las comparaciones se hacen en UTC
@@ -37,7 +39,7 @@ def leer_consumos_csv(archivo):
     siete días de 24 horas reales, incluyendo la hora completa de la última
     fila. El llamante conserva la responsabilidad de cerrar el archivo.
     """
-    lector = csv.DictReader(archivo)
+    lector = csv.DictReader(archivo, strict=True)
 
     if lector.fieldnames != ["fecha_hora", "consumo_kwh"]:
         raise ValueError("Las columnas deben ser fecha_hora,consumo_kwh.")

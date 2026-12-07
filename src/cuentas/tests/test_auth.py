@@ -55,7 +55,7 @@ class TestAutenticacion(TestCase):
             **campos,
         }
 
-    def _token_csrf(self, respuesta):
+    def _token_csrf(self, respuesta, esperados=1):
         """Obtiene el token oculto del formulario realmente presentado al usuario."""
         pagina = AnalizadorPagina(respuesta.content.decode())
         tokens = [
@@ -63,7 +63,7 @@ class TestAutenticacion(TestCase):
             for etiqueta, atributos in pagina.controles
             if etiqueta == "input" and atributos.get("name") == "csrfmiddlewaretoken"
         ]
-        self.assertEqual(len(tokens), 1)
+        self.assertEqual(len(tokens), esperados)
         self.assertTrue(tokens[0])
         return tokens[0]
 
@@ -268,7 +268,7 @@ class TestAutenticacion(TestCase):
                 ]
                 self.assertEqual(len(salidas), 1)
                 self.assertEqual(salidas[0].get("method", "").lower(), "post")
-                self._token_csrf(respuesta)
+                self._token_csrf(respuesta, esperados=2 if nombre == "energia:consumos" else 1)
                 destinos = [enlace["atributos"].get("href") for enlace in pagina.enlaces]
                 self.assertNotIn(reverse("login"), destinos)
                 self.assertNotIn(reverse("logout"), destinos)

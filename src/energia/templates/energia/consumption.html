@@ -2,43 +2,75 @@
 {% load static %}
 
 {% block titulo %}Consumos · Asistente energético{% endblock %}
-{% block descripcion %}Conoce el análisis previsto de consumos horarios y los datos necesarios para comparar escenarios.{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{% static 'web/info.css' %}">{% endblock %}
+{% block descripcion %}Sube tus consumos horarios y revisa el total, el periodo cubierto y la hora de mayor consumo.{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{% static 'web/info.css' %}">
+<link rel="stylesheet" href="{% static 'energia/consumption.css' %}">
+{% endblock %}
 
 {% block contenido %}
 <div class="info-page">
     <section class="info-intro" aria-labelledby="consumption-title">
-        <p class="info-state">En desarrollo</p>
+        <p class="info-state">Análisis de consumos</p>
         <h1 id="consumption-title">Entiende tu <em>consumo.</em></h1>
-        <p class="info-lead">Estamos preparando una herramienta para revisar cuándo utilizas más energía y comparar cambios de horario con datos y supuestos claros.</p>
-        <p class="info-note">La carga de archivos estará disponible en una próxima versión.</p>
+        <p class="info-lead">Sube tus consumos horarios para conocer cuánta energía utilizaste y en qué intervalo consumiste más.</p>
+        <p class="info-note">El archivo se analiza para esta consulta. No guardamos un historial de tus consumos.</p>
     </section>
 
     <div class="info-grid">
         <section class="info-card" aria-labelledby="analysis-title">
-            <h2 id="analysis-title">Qué podrás revisar</h2>
-            <ul class="info-list">
-                <li>Tu consumo total y su distribución por horas y días.</li>
-                <li>Los intervalos de mayor consumo y la cobertura de tus datos.</li>
-                <li>El coste de la energía con precios compatibles con esas fechas.</li>
-                <li>Un cambio de horario que elijas, conservando la energía total.</li>
-            </ul>
+            <h2 id="analysis-title">Analiza tu archivo</h2>
+            {% if user.is_authenticated %}
+            <form method="post" action="{% url 'energia:consumos' %}" enctype="multipart/form-data" class="consumption-form">
+                {% csrf_token %}
+                <label for="{{ formulario.archivo.id_for_label }}">{{ formulario.archivo.label }}</label>
+                {{ formulario.archivo }}
+                <p id="archivo-ayuda">{{ formulario.archivo.help_text }}</p>
+                {% if formulario.archivo.errors %}
+                <ul class="consumption-errors" id="{{ formulario.archivo.auto_id }}_error" role="alert">
+                    {% for error in formulario.archivo.errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+                <button type="submit" class="info-primary">Analizar consumos</button>
+            </form>
+            <p class="info-detail">Si hay un error, corrige el archivo y vuelve a seleccionarlo.</p>
+            {% else %}
+            <p>Inicia sesión para analizar tus consumos.</p>
+            <a class="info-primary" href="{% url 'login' %}?next={% url 'energia:consumos' %}">Entrar para analizar</a>
+            {% endif %}
         </section>
         <section class="info-card" aria-labelledby="data-title">
-            <h2 id="data-title">Qué datos necesitarás</h2>
-            <p>El primer formato previsto es un CSV de consumos horarios de un suministro, con estas columnas:</p>
+            <h2 id="data-title">Formato admitido</h2>
+            <p>CSV UTF-8 separado por comas, de un único suministro, con estas columnas en este orden:</p>
             <dl class="info-fields">
                 <dt><code>fecha_hora</code></dt>
                 <dd>Inicio de cada intervalo, con fecha, hora y desplazamiento horario.</dd>
                 <dt><code>consumo_kwh</code></dt>
                 <dd>Energía consumida durante esa hora, expresada en kWh.</dd>
             </dl>
-            <p class="info-detail">Para estimar costes también harán falta precios correspondientes al mismo periodo. Cada comparación mostrará sus supuestos.</p>
+            <p class="info-detail">Usa punto decimal y horas consecutivas, ordenadas y sin repetir. Máximo 64 KiB y 168 horas reales. Incluye solo estas dos columnas, sin nombres ni identificadores personales.</p>
+            <pre class="consumption-example" aria-label="Ejemplo del formato CSV">fecha_hora,consumo_kwh
+2026-11-15T18:00:00+01:00,0.40
+2026-11-15T19:00:00+01:00,1.20</pre>
         </section>
     </div>
 
+    {% if resumen %}
+    <section class="info-card consumption-result" aria-labelledby="summary-title">
+        <h2 id="summary-title">Resumen de tu consumo</h2>
+        <dl class="consumption-summary">
+            <div><dt>Consumo total</dt><dd>{{ resumen.consumo_total_kwh }} kWh</dd></div>
+            <div><dt>Intervalos analizados</dt><dd>{{ resumen.numero_intervalos }} horas</dd></div>
+            <div><dt>Periodo cubierto</dt><dd>{{ resumen.inicio|date:"d/m/Y H:i O" }} — {{ resumen.fin|date:"d/m/Y H:i O" }}</dd></div>
+            <div><dt>Mayor consumo en una hora</dt><dd>{{ resumen.mayor_consumo.consumo_kwh }} kWh</dd></div>
+            <div><dt>Intervalo de mayor consumo</dt><dd>{{ resumen.mayor_consumo.inicio|date:"d/m/Y H:i O" }} — {{ resumen.mayor_consumo.fin|date:"d/m/Y H:i O" }}</dd></div>
+        </dl>
+        <p class="info-detail">Horarios de Madrid; cada final indica el límite del intervalo. En un empate se muestra el primero. El resumen corresponde solo al periodo del archivo.</p>
+    </section>
+    {% endif %}
+
     <section class="info-actions" aria-label="Herramientas disponibles">
-        <p>Mientras tanto, ya puedes elegir cuándo consumir con los precios PVPC.</p>
+        <p>La comparación de costes y escenarios llegará después. Ya puedes elegir cuándo consumir con los precios PVPC.</p>
         <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
     </section>
 </div>

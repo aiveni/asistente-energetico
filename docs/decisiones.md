@@ -191,6 +191,34 @@ Se añaden seis pruebas: muestra manual, ausencia de datos, empates y ceros,
 un único intervalo, finales durante ambos cambios de hora y conservación
 de la entrada. Pasan collectstatic y las 104 pruebas con DEBUG desactivado.
 
+## Subida y resumen web de consumos
+
+El 07-12-2026 se conecta el lector y el resumen a `/consumos/`. El GET sigue
+siendo público; el formulario y el POST de archivos requieren sesión, según
+la decisión de proteger las funciones con datos privados. El acceso conserva
+`next=/consumos/` y el POST usa CSRF. Solo se admiten GET y POST.
+
+`ConsumosForm` valida extensión `.csv`, hasta 64 KiB tanto por tamaño declarado
+como por lectura acotada, y decodifica UTF-8 con o sin BOM. Devuelve texto en
+`archivo` y añade `resumen` a cleaned_data al llamar a los servicios. Se usa
+csv estricto; errores de estructura, filas, codificación, fechas extremas o
+aritmética se presentan como errores del archivo. La vista solo controla acceso,
+valida el formulario y prepara contexto. El resultado usa Decimal sin redondear.
+
+Los datos solo se procesan para esa petición. La aplicación no guarda nombres,
+archivos, filas ni resúmenes en modelos, sesión o caché. Django cierra los archivos
+y elimina sus temporales al cerrar la petición. La respuesta impide caché con
+no-store. El límite en bytes se comprueba después de recibir la subida; los
+límites del servidor se definirán al desplegar. No se incorporan dependencias.
+
+La plantilla conserva base y estilos compartidos, añade `energia/consumption.css`
+y muestra errores junto al archivo y resumen con unidades, fechas y offsets.
+Diez pruebas nuevas cubren límites de bytes, contenido y rangos inválidos,
+sesión, CSRF, resultado manual y aislamiento entre peticiones. Pasan collectstatic
+y 114 pruebas con DEBUG desactivado. Se revisan 16 capturas locales de los
+cuatro estados a 1280, 768, 390 y 320 px sin desbordamiento de la página.
+La distribución por horas/días, los costes y los escenarios siguen pendientes.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh

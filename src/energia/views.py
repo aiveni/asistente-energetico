@@ -1,10 +1,13 @@
 """Coordina el formulario, la consulta de precios y el resultado de la web."""
 
 import httpx
+from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
 from .cache_precios import obtener_precios_con_cache
-from .forms import FranjaForm
+from .forms import ConsumosForm, FranjaForm
 from .servicios.motor import buscar_mejor_franja
 
 
@@ -72,6 +75,26 @@ def planificador(request):
     )
 
 
+@never_cache
+@require_http_methods(["GET", "POST"])
 def consumos(request):
-    """Presenta el análisis previsto y sus datos de entrada sin procesar archivos."""
-    return render(request, "energia/consumption.html")
+    """Presenta la sección pública y analiza CSV solo para sesiones autenticadas.
+
+    El resultado pertenece a esta petición: no se guarda en modelos, sesiones
+    o caché. Los archivos temporales de la petición los cierra Django.
+    """
+    if request.method == "POST" and not request.user.is_authenticated:
+        return redirect_to_login(request.path)
+
+    formulario = ConsumosForm(
+        request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+    )
+    resumen = None
+    if request.method == "POST" and formulario.is_valid():
+        resumen = formulario.cleaned_data["resumen"]
+
+    return render(request, "energia/consumption.html", {
+        "formulario": formulario,
+        "resumen": resumen,
+    })

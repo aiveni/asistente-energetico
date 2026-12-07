@@ -21,7 +21,7 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Lector y resumen Python preparados hasta 168 horas; subida y análisis web pendientes. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Subida CSV y resumen disponibles con sesión; distribución, costes y escenarios pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
@@ -65,8 +65,9 @@ se retomará la preparación del servidor y del alojamiento.
 ## Qué hace actualmente
 
 La portada en `/` presenta las herramientas disponibles y enlaza al planificador.
-`/consumos/` y `/asistente/` explican sus funciones previstas con el estado
-«En desarrollo». El menú conecta las cuatro secciones y marca la página actual.
+`/consumos/` permite subir un CSV y ver su resumen tras iniciar sesión.
+`/asistente/` explica su función prevista con el estado «En desarrollo».
+El menú conecta las cuatro secciones y marca la página actual.
 El planificador en `/planificador/` recibe fecha y horas mediante un formulario GET, valida la búsqueda,
 obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
@@ -149,8 +150,9 @@ y utilizar `/admin/` para administrar usuarios. No se crea ninguna cuenta
 automáticamente ni hay registro público. El botón «Salir» envía un POST con
 CSRF y devuelve a la portada.
 
-Las cuatro secciones siguen siendo públicas. El acceso obligatorio se aplicará
-cuando las funciones guarden datos del usuario o realicen llamadas al modelo.
+Las cuatro secciones se pueden visitar sin sesión. La subida de consumos por
+POST requiere autenticación; una visita anónima recibe un enlace para entrar
+y volver a `/consumos/`.
 Las rutas de cuentas publican las vistas de acceso y salida de Django; el
 cambio y la recuperación de contraseñas quedan para una entrega posterior.
 
@@ -221,8 +223,29 @@ y la salida mantiene Europe/Madrid. Se admiten tramos parciales, sin exigir
 días completos ni rellenar huecos con cero. La semana se define como 168 horas
 reales (7 × 24), incluyendo el intervalo completo de la última fila. Admite
 168 registros horarios; al encontrar uno más, rechaza el archivo con un error
-que indica la fila. Siguen pendientes las condiciones de subida a la web.
-`/consumos/` conserva su página informativa.
+que indica la fila.
+
+## Subir y analizar consumos en la web
+
+Con el servidor arrancado, abre `/consumos/`, inicia sesión y selecciona
+`src/energia/tests/data/consumption_example.csv`. Pulsa «Analizar consumos».
+Verás 2,80 kWh entre 18:00 y 22:00 del 15-11-2026 y un máximo de 1,20 kWh
+entre 19:00 y 20:00. El formulario envía un POST multipart con protección CSRF.
+
+Se admiten archivos `.csv` UTF-8 con o sin BOM, de hasta 64 KiB (65.536 bytes)
+y 168 horas consecutivas. El contenido se valida además de la extensión;
+el MIME declarado por el navegador no se considera prueba de formato.
+Ante un error se indica el problema y hay que volver a seleccionar el archivo.
+La lectura CSV es estricta para detectar comillas sin cerrar.
+
+El análisis se limita a la petición: no se guarda el archivo, su nombre, sus
+registros ni el resumen en modelos, sesiones o caché de la aplicación.
+Django cierra los archivos de la petición y elimina los temporales que haya
+necesitado. La respuesta lleva `Cache-Control: no-store`; un GET nuevo comienza
+sin resultados. Las muestras solo contienen fechas y energía, sin identificadores.
+El límite de archivo se valida en el formulario; los límites de recepción del
+servidor se prepararán al retomar el despliegue. Distribución, costes y escenarios
+siguen pendientes.
 
 ## Ejecutar las pruebas
 
@@ -234,10 +257,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 104 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 114 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, seis del resumen y doce de autenticación. Estas últimas usan `TestCase` y
+trece del lector CSV, seis del resumen, diez de subida y doce de autenticación. Las de autenticación usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -289,6 +312,7 @@ src/
         tests/                 Pruebas de servicios y web
             test_consumption.py Conversión y validación de filas de consumo
             test_consumption_summary.py Totales, cobertura y máximo horario
+            test_consumption_upload.py Archivos, sesión, CSRF y resultado web
             data/consumption_example.csv Muestra ficticia verificable a mano
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
@@ -345,11 +369,10 @@ enlaces con los nombres de sus apps; el formulario apunta a `/planificador/`.
 La portada no consulta precios, aunque reciba parámetros de una búsqueda.
 
 `src/energia/templates/energia/consumption.html` y
-`src/asistente/templates/asistente/chat.html` usan `web/info.css`. Explican el
-análisis y el chat previstos y enlazan al planificador. La subida de archivos y
-el chat real pertenecen a los bloques 5 y 6; estas páginas solo presentan su alcance.
-Las pruebas comprueban que no muestran formularios ni consultan precios y que
-el menú señala correctamente cada una de las cuatro páginas.
+`src/asistente/templates/asistente/chat.html` usan `web/info.css`. Consumos añade
+`energia/consumption.css` para la subida y el resumen; el asistente mantiene su
+presentación informativa. Las pruebas comprueban acceso, contenido y navegación,
+sin consultas de precios en estas páginas.
 
 La vista prepara la tabla después de calcular correctamente. Solo incluye el
 horario solicitado y marca los dos intervalos recomendados. Los importes se
@@ -457,7 +480,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Definir los límites y tratamiento del archivo subido y preparar el formulario de consumos para conectar el lector y el resumen a la web.
+1. Comprobar personalmente la subida y el resumen con la muestra y ampliar el análisis con distribución por horas y días.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

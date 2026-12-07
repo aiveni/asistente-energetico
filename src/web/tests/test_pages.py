@@ -105,9 +105,8 @@ class TestPaginas(SimpleTestCase):
 
     @patch("energia.views.obtener_precios_con_cache")
     def test_paginas_en_desarrollo_son_informativas(self, consulta):
-        """Consumos y Asistente explican su estado sin simular subida ni chat."""
+        """El asistente explica su estado y los consumos ofrecen acceso para analizar."""
         paginas = [
-            ("energia:consumos", "energia/consumption.html"),
             ("asistente:chat", "asistente/chat.html"),
         ]
         for nombre, plantilla in paginas:
@@ -141,7 +140,10 @@ class TestPaginas(SimpleTestCase):
                 })
 
                 self.assertEqual(respuesta.status_code, 200)
-                self.assertContains(respuesta, "En desarrollo")
+                if nombre == "asistente:chat":
+                    self.assertContains(respuesta, "En desarrollo")
+                else:
+                    self.assertContains(respuesta, "Entrar para analizar")
                 pagina = AnalizadorPagina(respuesta.content.decode())
                 self.assertEqual(pagina.formularios, [])
                 self.assertEqual(pagina.controles, [])

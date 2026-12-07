@@ -1,7 +1,7 @@
 # Estructura de la aplicación web
 
 Estado: **bloque 4b completado: pasos 1, 1b, 2, 3, 4, 5 y 6 implementados y
-comprobados.** El siguiente hito es el CSV de consumos del bloque 5.
+comprobados.** En el bloque 5 ya funcionan la subida CSV y el resumen básico.
 Actualizado el 07-12-2026.
 Aitor aprueba las secciones; cada una puede llegar ahora o con su
 hito. Se avanza por pasos (sección 10), con cambios del asistente cuando Aitor
@@ -38,9 +38,10 @@ planificador ni los servicios.
   del planificador. El archivo original `estilos.css` se ha eliminado.
   `src/web/static/web/home.css` contiene los estilos propios de la portada.
   `src/web/static/web/info.css` se comparte entre Consumos y Asistente.
-- Consumos y Asistente muestran «En desarrollo», explican su alcance y enlazan
-  al planificador. No hay subida real de CSV, formulario de chat ni llamadas a
-  un modelo de IA.
+- Consumos recibe CSV UTF-8 de hasta 64 KiB y 168 horas reales, con sesión y
+  CSRF para subir, y muestra total, cobertura e intervalo de mayor consumo.
+  Conserva su GET público y añade `energia/consumption.css` a `web/info.css`.
+  Asistente mantiene «En desarrollo»; todavía no hay chat ni llamadas a IA.
 - Las páginas de error están en `templates/404.html` y `templates/500.html`.
   La 404 reutiliza la base y `web/errors.css`; la 500 es HTML autónomo con
   estilos incluidos, para responder aunque falle el contexto de la aplicación.
@@ -51,15 +52,15 @@ planificador ni los servicios.
   Las migraciones ya están aplicadas sobre SQLite, sin borrar la base ni crear
   usuarios reales. No hay registro público.
 - `manage.py` sigue en la raíz del repositorio; `config/`, `energia/`, `web/`,
-  `asistente/` y `cuentas/` están dentro de `src/`. Las 85 pruebas se descubren y
-  pasan desde la raíz: las 73 anteriores y 12 nuevas de autenticación.
+  `asistente/` y `cuentas/` están dentro de `src/`. Las 114 pruebas se descubren
+  y pasan desde la raíz, incluida la subida y el resumen del bloque 5.
 
 La extracción de la **plantilla base** y los **partials** reutilizables ya evita
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
 propia del planificador, la separación del CSS y las páginas informativas de
 consumos y asistente, las páginas de error y las cuentas ya están implementados.
-El siguiente hito es el análisis real de consumos del bloque 5, empezando por
-un ejemplo CSV verificable a mano; después se incorporará el chat del bloque 6.
+El bloque 5 continúa con la distribución por horas/días y los costes y escenarios;
+la muestra CSV ya se puede analizar desde la web. Después llegará el chat.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
 existentes. La plantilla del planificador se llama `planner.html` y los estilos
@@ -71,7 +72,7 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | --- | --- | --- | --- | --- | --- |
 | Portada | `/` | `web:portada` | `web` | Qué es el asistente, qué herramientas tiene, enlaces y límites generales. | Implementada |
 | Planificador | `/planificador/` | `energia:planificador` | `energia` | El planificador actual, sin cambios funcionales. | Implementado en su URL propia |
-| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | Página «En desarrollo» con alcance, formato CSV previsto y enlace al planificador. | Página implementada; función en el hito 5 |
+| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | GET público, subida CSV con sesión y resumen por petición, sin historial. | Subida y resumen implementados; distribución y costes pendientes |
 | Asistente | `/asistente/` | `asistente:chat` | `asistente` | Página «En desarrollo» con preguntas previstas, criterios de respuesta y enlace al planificador. | Página implementada; chat real en el bloque 6 |
 | Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` (globales) | `cuentas` + `django.contrib.auth` | Acceso y salida por POST, sin registro público. | Implementadas y comprobadas |
 | Administración | `/admin/` | — | Django | Ya existe. | Ya existe |
@@ -329,14 +330,14 @@ detecta enlaces a estáticos rotos.
 
 ## 7. Páginas preparadas (consumos y asistente)
 
-Las páginas informativas ya están implementadas. Muestran «En desarrollo»,
-explican qué harán y enlazan al planificador. **No contienen formularios falsos
-ni resultados de ejemplo presentados como reales.** Ambas cargan `web/info.css`.
+Las dos páginas se prepararon en el bloque 4b. Asistente continúa informativa;
+Consumos ya ofrece subida y resumen en el bloque 5. Comparten `web/info.css`.
 
 - **Consumos, estado actual:** `energia.views.consumos` muestra
-  `energia/consumption.html` en `/consumos/`. Describe el análisis previsto,
-  las columnas `fecha_hora` y `consumo_kwh` y los datos necesarios para comparar
-  costes. Todavía no recibe ni procesa archivos.
+  `energia/consumption.html` en `/consumos/`. `ConsumosForm` valida el archivo y
+  llama al lector y al resumen; la vista controla el acceso y prepara contexto.
+  Los datos se procesan solo para la petición, sin historial; la respuesta usa
+  no-store. Costes, distribución y escenarios siguen pendientes.
 - **Asistente, estado actual:** `asistente.views.chat` muestra
   `asistente/chat.html` en `/asistente/`. Explica las preguntas previstas y que
   las cifras deberán proceder de herramientas probadas. Todavía no hay
@@ -394,9 +395,9 @@ Configuración y rutas actuales:
    mediante `uv run python manage.py createsuperuser`.
 
 Inicio, Planificador, Consumos y Asistente siguen siendo públicos para visitas
-anónimas y autenticadas. Todavía no usan `@login_required`. La protección de
-consumos y asistente se incorporará cuando existan datos privados o llamadas al
-modelo; sus páginas informativas actuales no las necesitan.
+anónimas y autenticadas para GET. El POST de consumos comprueba autenticación
+y redirige al acceso antes de analizar archivos. Asistente mantiene su página
+informativa pública hasta incorporar funciones privadas o llamadas al modelo.
 
 Las 12 pruebas de `src/cuentas/tests/test_auth.py` heredan de `TestCase` y usan
 una base de pruebas separada. Comprueban el modelo y el admin, acceso válido e
