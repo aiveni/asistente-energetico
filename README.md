@@ -200,6 +200,7 @@ src/
         views.py               Portada y páginas generales
         urls.py                Ruta web:portada en /
         templates/web/home.html Portada con acceso al planificador
+        static/web/base.css    Estilos comunes del sitio
         static/web/home.css    Estilos propios de la portada
         tests/test_pages.py    Portada, navegación y enlaces del formulario
     energia/
@@ -213,7 +214,7 @@ src/
             consultar_precios.py Consulta HTTP a REData
         tests/                 Pruebas del motor, adaptador, consulta y web
         templates/energia/     Plantillas de esta aplicación
-        static/energia/        CSS de la interfaz
+        static/energia/planner.css Estilos propios del planificador
 templates/
     base.html                  Estructura HTML compartida
     partials/                  _header.html, _footer.html y _messages.html
@@ -240,8 +241,8 @@ Los módulos existentes conservan sus nombres durante esta reorganización.
 
 `src/energia/templates/energia/planner.html` extiende `templates/base.html` y
 presenta formulario, resultado y tabla. La base incluye los partials compartidos.
-`src/energia/static/energia/estilos.css` contiene los estilos; Django lo sirve con
-runserver durante el desarrollo. Los selectores muestran horas como 18:00 y el
+La base carga `web/base.css`; el planificador añade `energia/planner.css`.
+Los selectores muestran horas como 18:00 y el
 formulario ofrece inicialmente la fecha local de hoy, sin consultar precios hasta
 que se envía la búsqueda.
 
@@ -264,7 +265,11 @@ La preparación y entrega de archivos estáticos se describe a continuación.
 
 ## Archivos estáticos
 
-El CSS fuente se mantiene en `src/energia/static/energia/`. `collectstatic` reúne
+El CSS fuente está repartido entre `src/web/static/web/` y
+`src/energia/static/energia/`. `web/base.css` aporta paleta, tipografía,
+accesibilidad, cabecera, menú y pie. Cada página carga después su hoja propia:
+`web/home.css` o `energia/planner.css`. Así la portada usa los estilos comunes
+y los suyos. `collectstatic` reúne
 los archivos de las aplicaciones en `staticfiles/`, que está excluido de Git.
 El almacenamiento CompressedManifestStaticFilesStorage genera nombres con una
 huella del contenido y versiones comprimidas. Las plantillas utilizan la
@@ -336,7 +341,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Continuar la estructura web: separar los estilos comunes y del planificador, y preparar las páginas de consumos y chat.
+1. Continuar la estructura web: preparar las páginas informativas de consumos y chat, las páginas de error y las cuentas de usuario.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

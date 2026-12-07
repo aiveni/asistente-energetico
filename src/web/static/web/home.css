@@ -1,4 +1,4 @@
-/* Estilos propios de la portada; la separación de estilos comunes es el paso 3. */
+/* Estilos propios de la portada; base.css aporta los estilos compartidos. */
 .home-page { font-size: 16px; }
 .home-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 64px; align-items: center; padding: 68px 0; }
 .home-copy { max-width: 43ch; margin: 24px 0; font-size: 18px; line-height: 1.75; color: var(--muted); }

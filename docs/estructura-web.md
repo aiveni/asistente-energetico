@@ -1,10 +1,11 @@
 # Estructura de la aplicación web
 
-Estado: **pasos 1, 1b y 2 implementados; pasos 3 a 6 pendientes.** Actualizado el
+Estado: **pasos 1, 1b, 2 y 3 implementados; pasos 4 a 6 pendientes.** Actualizado el
 20-11-2026. Aitor aprueba las secciones; cada una puede llegar ahora o con su
 hito. Se avanza por pasos (sección 10), con cambios del asistente cuando Aitor
 los pide y commits únicamente cuando los autorice. La reorganización en `src/`
-está guardada en el commit `e445e7c`; el paso 2 queda sin commit.
+está guardada en el commit `e445e7c` y el paso 2 en `be1044d`; el paso 3 queda
+sin commit.
 
 Este documento explica cómo pasar de una única plantilla a una aplicación web
 con plantilla base, menú y varias secciones, sin cambiar la lógica del
@@ -21,8 +22,9 @@ planificador ni los servicios.
   `partials/_footer.html` y `partials/_messages.html`.
 - El menú común enlaza Inicio y Planificador, con `aria-current="page"` en la
   sección actual. La etiqueta PVPC y «Cómo funciona» están en el planificador.
-- `src/energia/static/energia/estilos.css` mezcla todavía estilos generales
-  (variables, cabecera, menú, pie) con los del planificador.
+- `src/web/static/web/base.css` contiene los estilos comunes (variables,
+  cabecera, menú y pie); `src/energia/static/energia/planner.css`, los propios
+  del planificador. El archivo original `estilos.css` se ha eliminado.
   `src/web/static/web/home.css` contiene los estilos propios de la portada.
 - `manage.py` sigue en la raíz del repositorio; `config/`, `energia/` y `web/`
   están dentro de `src/`. Las 68 pruebas se descubren y pasan desde la raíz:
@@ -30,12 +32,12 @@ planificador ni los servicios.
 
 La extracción de la **plantilla base** y los **partials** reutilizables ya evita
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
-propia del planificador ya están implementados. Quedan la separación del CSS,
+propia del planificador y la separación del CSS ya están implementados. Quedan
 las páginas preparadas de consumos y chat, los errores y las cuentas.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
-existentes. La plantilla del planificador ya se ha renombrado a `planner.html`;
-`estilos.css` se separará en el paso 3, junto con sus referencias y pruebas.
+existentes. La plantilla del planificador se llama `planner.html` y los estilos
+se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 
 ## 2. Mapa del sitio
 
@@ -72,8 +74,8 @@ Reglas que se conservan o se añaden:
 3. El chat no calcula ni redacta cifras propias: **toda cifra sale de una
    herramienta Python probada**.
 4. Cada app guarda sus plantillas en `src/app/templates/app/` y sus estáticos en
-   `src/app/static/app/`. Lo común del sitio va en `templates/` (raíz) y, tras
-   el paso 3, en `src/web/static/web/base.css`.
+   `src/app/static/app/`. Lo común del sitio va en `templates/` (raíz) y en
+   `src/web/static/web/base.css`.
 
 ## 4. Árbol de carpetas objetivo
 
@@ -90,7 +92,7 @@ src/                         directorio de código; no es un paquete Python
         servicios/           módulos actuales; consumption.py en el hito 5
         views.py             planificador y, después, consumos
         urls.py              app_name = "energia"; ruta /planificador/
-        static/energia/planner.css       paso 3; hoy estilos.css
+        static/energia/planner.css       estilos propios del planificador
         templates/energia/planner.html  plantilla actual del planificador
         templates/energia/consumption.html  paso 4
         tests/               pruebas actuales; data/consumption_example.csv en el bloque 5
@@ -98,7 +100,7 @@ src/                         directorio de código; no es un paquete Python
         apps.py
         views.py             portada
         urls.py              app_name = "web"
-        static/web/base.css  paso 3
+        static/web/base.css  estilos comunes del sitio
         static/web/home.css  estilos propios de la portada, ya implementados
         templates/web/home.html
         tests/test_pages.py
@@ -156,7 +158,7 @@ desde ese directorio; se concretará al preparar el despliegue.
 
 ## 5. Plantilla base y partials
 
-Esqueleto de `templates/base.html`. El CSS actual se mantiene hasta el paso 3:
+Esqueleto de `templates/base.html`, que carga los estilos comunes del sitio:
 
 ```django
 {% load static %}
@@ -167,7 +169,7 @@ Esqueleto de `templates/base.html`. El CSS actual se mantiene hasta el paso 3:
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titulo %}Asistente energético{% endblock %}</title>
     <meta name="description" content="{% block descripcion %}Asistente energético con cálculos y supuestos comprobables.{% endblock %}">
-    <link rel="stylesheet" href="{% static 'energia/estilos.css' %}">
+    <link rel="stylesheet" href="{% static 'web/base.css' %}">
     {% block estilos %}{% endblock %}
 </head>
 <body>
@@ -183,8 +185,8 @@ Esqueleto de `templates/base.html`. El CSS actual se mantiene hasta el paso 3:
 </html>
 ```
 
-Cada página solo rellena los bloques. Tras separar el CSS en el paso 3, el
-planificador utilizará este enlace específico, y la base usará `web/base.css`:
+Cada página rellena los bloques y añade únicamente sus estilos propios. El
+planificador ya utiliza este enlace específico:
 
 ```django
 {% extends "base.html" %}
@@ -222,15 +224,25 @@ Notas sobre la separación de responsabilidades:
 
 ## 6. CSS
 
-La separación del CSS es el siguiente paso. Hasta entonces, la base carga
-`energia/estilos.css`, con las reglas comunes y las del planificador; la portada
-añade `web/home.css` mediante el bloque `estilos`.
+La separación del CSS está implementada. La base carga `web/base.css`;
+el planificador añade `energia/planner.css` y la portada añade `web/home.css`
+mediante el bloque `estilos`.
 
-| Archivo destino | Contenido |
+| Archivo | Contenido |
 | --- | --- |
 | `src/web/static/web/base.css` | Variables `:root`, reinicio, `.page-width`, `.sr-only`, `.skip-link`, `:focus-visible`, cabecera, `.brand`, menú, pie, `.eyebrow`, `h1` y botones genéricos. |
 | `src/energia/static/energia/planner.css` | `.planner-context`, `.intro`, `.workspace`, `.search-card`, campos del formulario, `.result-card`, `.prices-card`, `.empty-result` y `.how-it-works`. |
 | `src/web/static/web/home.css` | Estilos propios de la portada, ya existentes; permanecen en la app `web`. |
+
+Las 159 reglas del archivo original se han repartido entre las 39 comunes de
+`base.css` y las 120 propias de `planner.css`, conservando todas las reglas y
+declaraciones, sin duplicarlas ni omitirlas. El archivo original `estilos.css`
+se ha retirado y las plantillas ya no lo referencian.
+
+La comprobación con DEBUG desactivado incluye `check`, `collectstatic`, las
+68 pruebas y respuestas HTTP 200 del HTML y los CSS. Las seis capturas de Edge
+de portada y planificador, a 1280, 390 y 320 px, son idénticas por SHA256 a las
+tomadas antes de separar los estilos.
 
 Con DEBUG desactivado (también en las pruebas y en CI), `{% static %}` lanza
 `ValueError` si un CSS no está en el manifiesto. Por eso, tras crear un CSS nuevo,
@@ -299,14 +311,15 @@ En Cloud Run el disco del contenedor no se conserva, así que SQLite no sirve al
 ## 10. Orden de implementación
 
 Pasos pequeños, cada uno comprobable. Los commits requieren autorización
-expresa; el paso 1b está guardado en `e445e7c` y el paso 2 permanece sin commit.
+expresa; el paso 1b está guardado en `e445e7c`, el paso 2 en `be1044d` y el paso 3
+permanece sin commit.
 
 | Paso | Estado | Qué se hace | Cómo se comprueba |
 | --- | --- | --- | --- |
 | 1 | Hecho | `templates/base.html` y `partials`; `DIRS` en settings; el planificador extiende la base **sin cambiar de URL**. | Pasan las 64 pruebas; estructura HTML única y presentación revisada por Aitor. |
 | 1b | Hecho, commit `e445e7c` | `src/config/` y `src/energia/`; `manage.py` y plantillas comunes en raíz; rutas y descubrimiento de pruebas ajustados. | `check`, `collectstatic` y las 64 pruebas desde la raíz con DEBUG desactivado; una etiqueta explícita ejecuta las seis pruebas del motor. |
-| 2 | Hecho, sin commit | App `web` con la portada en `/`; el planificador en `/planificador/`; espacios de nombres y menú común. | Las pruebas de energía usan `reverse("energia:planificador")` y `energia/planner.html`. Pasan 68 pruebas, incluidas cuatro nuevas de portada, plantilla y navegación con `aria-current`. |
-| 3 | Pendiente | Separar el CSS (sección 6). | `collectstatic`, pruebas y revisión visual a 320 y 390 px. |
+| 2 | Hecho, commit `be1044d` | App `web` con la portada en `/`; el planificador en `/planificador/`; espacios de nombres y menú común. | Las pruebas de energía usan `reverse("energia:planificador")` y `energia/planner.html`. Pasan 68 pruebas, incluidas cuatro nuevas de portada, plantilla y navegación con `aria-current`. |
+| 3 | Hecho, sin commit | Separar las 159 reglas de `estilos.css` en `web/base.css` y `energia/planner.css`; cada plantilla carga los estilos correspondientes. | `check`, `collectstatic` y 68 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; seis capturas a 1280, 390 y 320 px idénticas por SHA256 a las anteriores. |
 | 4 | Pendiente | Páginas preparadas `/consumos/` y `/asistente/` (crear la app `asistente`). | Pruebas de respuesta 200 y de `aria-current` en el menú. |
 | 5 | Pendiente | `404.html` y `500.html`. La de 500 debe ser sencilla y no depender del contexto, porque Django la renderiza sin él. | Prueba: con DEBUG desactivado, una URL inexistente devuelve 404 con `404.html`. |
 | 6 | Pendiente | App `cuentas`: modelo de usuario, login y logout (sección 8). | Pruebas de acceso, salida por POST y redirección de las páginas protegidas. |

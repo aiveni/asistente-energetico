@@ -1,8 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titulo %}Planificador · Asistente energético{% endblock %}
 
 {% block descripcion %}Encuentra las dos horas consecutivas más baratas dentro de tu horario con precios PVPC de Red Eléctrica.{% endblock %}
+
+{% block estilos %}<link rel="stylesheet" href="{% static 'energia/planner.css' %}">{% endblock %}
 
 {% block contenido %}
         <div class="planner-context">

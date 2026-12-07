@@ -221,7 +221,8 @@ la fecha de última publicación de REData. Referencia:
 La interfaz utiliza plantillas de Django y CSS dentro de la aplicación, con
 tipografías locales y SVG decorativos sencillos. Esto mantiene el arranque con
 las herramientas Python existentes. Los estilos se descubren mediante staticfiles
-en `src/energia/static/energia/`, con el mismo criterio de nombres que las plantillas.
+en `src/web/static/web/` y `src/energia/static/energia/`, con el mismo criterio
+de nombres que las plantillas.
 
 Las horas se muestran como opciones legibles con TypedChoiceField y coerce=int.
 El motor sigue recibiendo enteros; el formulario valida la pertenencia a las
@@ -323,8 +324,14 @@ no consulta precios, incluso si recibe parámetros de una búsqueda antigua.
 El menú compartido enlaza ambas páginas y marca la actual con `aria-current`;
 la etiqueta PVPC y «Cómo funciona» quedan dentro del planificador.
 
-`web/home.css` contiene los estilos propios de la portada. Los estilos comunes
-y del planificador siguen en `energia/estilos.css` hasta separarlos en el paso 3.
+El paso 3 separa los estilos comunes en `web/base.css` y los del planificador en
+`energia/planner.css`; `web/home.css` conserva los estilos propios de la portada.
+La base carga primero la hoja común y cada plantilla añade la suya mediante
+el bloque `estilos`. Se conservan las declaraciones, la especificidad y el
+orden de las reglas móviles y de movimiento reducido. El antiguo `estilos.css`
+se retira de los fuentes. Las seis capturas de portada y resultado, a 1280,
+390 y 320 px, son idénticas a las anteriores tras la separación.
+
 Las cuatro pruebas nuevas verifican la navegación, la separación de la portada
 y el destino del formulario; las pruebas anteriores mantienen cálculo y errores.
 
