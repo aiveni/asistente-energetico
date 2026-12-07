@@ -241,6 +241,74 @@ collectstatic y 117 pruebas con DEBUG desactivado. Ocho capturas de la muestra
 y del cambio de otoño a 1280, 768, 390 y 320 px verifican las tablas abiertas
 sin desbordamiento de la página. Costes y escenarios siguen pendientes.
 
+## Coste de la energía por intervalo
+
+El 07-12-2026 se incorpora `servicios/costs.py` con `estimar_coste_energia`.
+Recibe consumos ya validados y un diccionario de instantes UTC a precios
+Decimal finitos en €/kWh. Cada consumo se cruza por instante real, sin reutilizar
+un precio por su hora de reloj. Se admiten precios cero y negativos y precios
+adicionales fuera del periodo, pero cada intervalo medido necesita su precio.
+Un precio ausente produce error, incluso para consumo cero; no se entrega
+una estimación parcial. Se devuelve coste_total_eur y detalle por intervalo,
+con fecha_hora, consumo_kwh, precio_eur_kwh y coste_eur. No se modifican entradas
+ni se redondean los importes a céntimos. Se controlan errores de rango decimal.
+
+El servicio calcula consumo por precio aportado, sin obtener datos por red ni
+añadir conceptos de factura. El conector tendrá que identificar el modelo y
+la fuente de precios. En este paso solo se comprueba con precios ficticios:
+la muestra de cuatro horas cuesta 0,3480 €. README contiene la cuenta manual
+y el comando para repetirla. La conexión PVPC y la interfaz de costes siguen
+pendientes. Nueve pruebas cubren la cuenta, cobertura, fechas, horas repetidas,
+precios inválidos, cero/negativos, entrada vacía, conservación y rango decimal.
+Pasan collectstatic y las 126 pruebas con DEBUG desactivado, sin dependencias nuevas.
+
+## Lenguaje del frontal
+
+Aitor pide que los textos de la web sean siempre comprensibles para quien la
+utilice. Se emplearán palabras cotidianas, unidades visibles y explicaciones
+cortas junto al resultado. Los detalles de implementación quedan en la
+documentación técnica. Para el coste se usará «Coste estimado de la energía»,
+con la procedencia de los precios, lo que cubre el importe y la aclaración de
+que no representa una factura completa. Si no puede calcularse, se explicará
+el motivo sin presentar un cero como resultado ni ocultar el análisis de consumo.
+
+## Conexión de consumos con PVPC peninsular
+
+El 07-12-2026 se incorpora `consumption_prices.py` fuera de `servicios/` porque
+coordina la caché de Django con el cálculo independiente. `estimar_coste_pvpc`
+recibe consumos validados, consulta cada fecha local una vez, convierte las
+horas a instantes UTC y llama a `estimar_coste_energia`. Reutiliza el conector
+actual REData (serie 1001, Península 8741) y su conversión de €/MWh a €/kWh.
+Las 168 horas pueden abarcar ocho fechas; los días con cambio de hora se
+rechazan antes de consultar por la limitación conocida del adaptador diario.
+
+El formulario añade `estimar_pvpc`, una opción desmarcada por defecto. Permite
+analizar solo consumos o elegir explícitamente PVPC peninsular como referencia,
+sin asumir que sea la tarifa contratada. Conserva los registros validados en
+cleaned_data para evitar leer el CSV dos veces. La vista pide el coste solo si
+el archivo es válido, hay sesión y se ha marcado la opción.
+
+El resultado se titula «Coste estimado de la energía» e identifica la fuente y
+el modelo. Incluye consumo por precio de energía PVPC con sus peajes y cargos;
+no incorpora potencia, alquiler de contador ni impuestos. Se ha contrastado
+el alcance con [Red Eléctrica](https://www.ree.es/es/operacion/sistema-electrico/pvpc)
+y [ESIOS](https://www.esios.ree.es/). El usuario puede desplegar el cálculo por
+hora. El total se presenta con dos decimales, redondeando solo al mostrarlo;
+el servicio y el detalle no redondean a céntimos.
+
+Los errores de red, cobertura y cambio de hora se presentan con lenguaje
+cotidiano sin perder resumen ni desgloses. No se entrega un coste parcial ni se
+presenta cero como sustituto de un error. No se guarda información personal en
+la caché: sigue conteniendo solo precios públicos. No se añaden dependencias.
+
+Trece pruebas nuevas cubren fechas y zonas, ocho fechas en una semana,
+cobertura incompleta, caché real con HTTP simulado, elección del modelo, fallos,
+costes cero/negativos, aislamiento y CSRF. Pasan collectstatic y 139 pruebas
+con DEBUG desactivado. La comprobación manual independiente con la API real
+para la muestra del 15-11-2026 da 0,6556240 € (0,66 € en pantalla). Se revisan
+16 capturas locales de formulario, resultado y errores a cuatro anchuras.
+La comparación de escenarios permanece pendiente.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh

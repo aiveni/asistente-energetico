@@ -68,6 +68,12 @@ class ConsumosForm(forms.Form):
         help_text="CSV UTF-8, hasta 64 KiB y 168 horas consecutivas.",
         widget=forms.ClearableFileInput(attrs={"accept": ".csv", "aria-describedby": "archivo-ayuda"}),
     )
+    estimar_pvpc = forms.BooleanField(
+        required=False,
+        label="Estimar también el coste con la tarifa regulada (PVPC peninsular)",
+        help_text="Si tienes otra tarifa, este importe será solo una referencia, no el coste de tu contrato.",
+        widget=forms.CheckboxInput(attrs={"aria-describedby": "pvpc-ayuda"}),
+    )
 
     def clean_archivo(self):
         """Comprueba nombre y tamaño y convierte los bytes en texto UTF-8."""
@@ -93,6 +99,7 @@ class ConsumosForm(forms.Form):
             try:
                 consumos = leer_consumos_csv(StringIO(texto, newline=""))
                 datos["resumen"] = resumir_consumos(consumos)
+                datos["consumos"] = consumos
             except ValueError as error:
                 self.add_error("archivo", str(error))
             except csv.Error:

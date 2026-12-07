@@ -21,7 +21,7 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Subida CSV, resumen y desglose horario/diario con sesión; costes y escenarios pendientes. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Subida, resumen, desglose y estimación opcional con PVPC peninsular; escenarios pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
@@ -244,7 +244,7 @@ Django cierra los archivos de la petición y elimina los temporales que haya
 necesitado. La respuesta lleva `Cache-Control: no-store`; un GET nuevo comienza
 sin resultados. Las muestras solo contienen fechas y energía, sin identificadores.
 El límite de archivo se valida en el formulario; los límites de recepción del
-servidor se prepararán al retomar el despliegue. Costes y escenarios siguen pendientes.
+servidor se prepararán al retomar el despliegue. Los escenarios siguen pendientes.
 
 El resultado incluye «Consumo por día», con energía y horas incluidas por fecha
 de Madrid, y «Ver detalle horario», que despliega cada intervalo con inicio,
@@ -252,6 +252,77 @@ fin y kWh. Los totales diarios solo representan las horas aportadas. Con la
 muestra se muestra un día con 4 horas y 2,80 kWh, y cuatro intervalos con
 0,40, 1,20, 0,80 y 0,40 kWh. Los desplazamientos distinguen las horas repetidas
 en otoño. La agrupación y los cálculos se realizan en el servicio Python.
+
+## Estimar el coste con precios reales
+
+En `/consumos/`, selecciona el CSV y marca «Estimar también el coste con la
+tarifa regulada (PVPC peninsular)». Al pulsar «Analizar consumos», se obtiene
+el precio de cada hora de las fechas del archivo y se muestra «Coste estimado
+de la energía», con detalle del cálculo. Sin marcar la opción solo se analizan
+consumos y no se consulta la API de precios.
+
+Se utiliza el PVPC peninsular como referencia, sin deducir la tarifa del usuario.
+El importe cubre la energía con sus peajes y cargos asociados; quedan fuera
+potencia contratada, alquiler del contador e impuestos. No es una factura
+completa ni el coste de un contrato con otra tarifa. El alcance se contrasta
+con [Red Eléctrica](https://www.ree.es/es/operacion/sistema-electrico/pvpc) y
+[ESIOS](https://www.esios.ree.es/), enlazado también desde el resultado.
+
+La conexión usa la caché existente: una consulta por fecha de Madrid y hasta
+ocho fechas para 168 horas que crucen medianoche. Solo se cachean precios
+públicos; consumos y resultados permanecen en la petición. Si falta algún precio
+o falla la descarga, se mantiene el análisis y se explica por qué no hay coste.
+El conector de precios aún rechaza días de cambio de hora, aunque sus consumos
+sí puedan analizarse. El total se redondea una vez a dos decimales para mostrarlo;
+el servicio y el detalle conservan sus decimales.
+
+La comprobación manual contra REData del 07-12-2026 con la muestra del
+15-11-2026 devuelve 0,6556240 €, mostrado como 0,66 €. La suite de pruebas no
+utiliza la red; esta comprobación puntual se realiza aparte.
+
+## Comprobar el coste con precios ficticios
+
+`energia.servicios.costs.estimar_coste_energia` multiplica cada consumo en kWh
+por el precio de ese mismo intervalo en €/kWh y devuelve total y detalle como
+Decimal, sin redondear a céntimos. Las claves de precios son fechas y horas UTC
+para distinguir días y horas repetidas. Exige un precio para cada intervalo;
+si falta alguno, devuelve un error. No descarga precios ni añade otros conceptos.
+
+Ejemplo verificable con la misma muestra (todos estos precios son ficticios):
+
+| Hora de Madrid | Consumo (kWh) | Precio ficticio (€/kWh) | Coste (€) |
+| --- | ---: | ---: | ---: |
+| 18:00–19:00 | 0,40 | 0,20 | 0,0800 |
+| 19:00–20:00 | 1,20 | 0,12 | 0,1440 |
+| 20:00–21:00 | 0,80 | 0,08 | 0,0640 |
+| 21:00–22:00 | 0,40 | 0,15 | 0,0600 |
+| Total | 2,80 | | 0,3480 |
+
+Desde la raíz, en PowerShell:
+
+```powershell
+@'
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+from energia.servicios.consumption import leer_consumos_csv
+from energia.servicios.costs import estimar_coste_energia
+
+with Path("energia/tests/data/consumption_example.csv").open(encoding="utf-8-sig", newline="") as archivo:
+    consumos = leer_consumos_csv(archivo)
+precios = {
+    datetime(2026, 11, 15, hora, tzinfo=timezone.utc): Decimal(precio)
+    for hora, precio in [(17, "0.20"), (18, "0.12"), (19, "0.08"), (20, "0.15")]
+}
+resultado = estimar_coste_energia(consumos, precios)
+print("Coste con precios ficticios:", resultado["coste_total_eur"], "EUR")
+'@ | uv run --directory src python -
+```
+
+El resultado es 0.3480 EUR. Representa únicamente la suma de consumo por precio
+aportado, sin constituir una factura completa. Son precios ficticios para
+comprobar la cuenta manual; la opción web utiliza el mismo servicio con los
+precios reales de REData y puede dar otro importe.
 
 ## Ejecutar las pruebas
 
@@ -263,10 +334,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 117 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 139 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida y doce de autenticación. Las de autenticación usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC y doce de autenticación. Las de autenticación usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -309,16 +380,20 @@ src/
         forms.py               Campos y validaciones del formulario
         views.py               Coordinación entre formulario, servicios y plantilla
         cache_precios.py        Reutilización temporal de precios mediante Django
+        consumption_prices.py Conexión del coste con los precios diarios del PVPC
         urls.py                Rutas de la aplicación
         servicios/
             motor.py           Cálculo independiente de Django y de la red
             adaptador_precios.py Validación y conversión de registros PVPC
             consultar_precios.py Consulta HTTP a REData
             consumption.py     Lectura, validación y resumen de consumos horarios
+            costs.py           Coste por intervalo y total con precios aportados
         tests/                 Pruebas de servicios y web
             test_consumption.py Conversión y validación de filas de consumo
             test_consumption_summary.py Totales, cobertura y máximo horario
             test_consumption_upload.py Archivos, sesión, CSRF y resultado web
+            test_costs.py      Cobertura de precios y cálculo verificable a mano
+            test_consumption_prices.py Fechas, caché y coste PVPC en la web
             data/consumption_example.csv Muestra ficticia verificable a mano
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
@@ -486,7 +561,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Comprobar personalmente las tablas horarias/diarias y concretar la estimación de coste con precios compatibles con las fechas del archivo.
+1. Comprobar personalmente la estimación PVPC y definir un primer cambio de horario que se pueda simular conservando la energía total.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

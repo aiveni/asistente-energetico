@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .cache_precios import obtener_precios_con_cache
+from .consumption_prices import CambioHoraNoAdmitido, estimar_coste_pvpc
 from .forms import ConsumosForm, FranjaForm
 from .servicios.motor import buscar_mejor_franja
 
@@ -82,6 +83,8 @@ def consumos(request):
 
     El resultado pertenece a esta petición: no se guarda en modelos, sesiones
     o caché. Los archivos temporales de la petición los cierra Django.
+    Consulta el coste PVPC solo cuando se solicita y conserva el resumen
+    si falla la obtención de precios o el cálculo del coste.
     """
     if request.method == "POST" and not request.user.is_authenticated:
         return redirect_to_login(request.path)
@@ -91,10 +94,32 @@ def consumos(request):
         request.FILES if request.method == "POST" else None,
     )
     resumen = None
+    estimacion = None
+    error_coste = None
     if request.method == "POST" and formulario.is_valid():
         resumen = formulario.cleaned_data["resumen"]
+        if formulario.cleaned_data["estimar_pvpc"]:
+            try:
+                estimacion = estimar_coste_pvpc(formulario.cleaned_data["consumos"])
+            except CambioHoraNoAdmitido:
+                error_coste = (
+                    "Tu archivo incluye un día en que cambia la hora. Podemos mostrar tus consumos, "
+                    "pero esta versión aún no calcula el coste de esos días."
+                )
+            except httpx.HTTPError:
+                error_coste = (
+                    "No hemos podido consultar los precios. Tus consumos sí están analizados. "
+                    "Puedes volver a subir el archivo e intentarlo más tarde."
+                )
+            except ValueError:
+                error_coste = (
+                    "No hay precios válidos para todas las horas de tu archivo. "
+                    "Mostramos tus consumos, pero no podemos estimar el coste."
+                )
 
     return render(request, "energia/consumption.html", {
         "formulario": formulario,
         "resumen": resumen,
+        "estimacion": estimacion,
+        "error_coste": error_coste,
     })

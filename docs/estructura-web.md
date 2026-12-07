@@ -40,6 +40,8 @@ planificador ni los servicios.
   `src/web/static/web/info.css` se comparte entre Consumos y Asistente.
 - Consumos recibe CSV UTF-8 de hasta 64 KiB y 168 horas reales, con sesión y
   CSRF para subir, y muestra total, cobertura, máximo y tablas horarias/diarias.
+  Una opción permite estimar el coste con PVPC peninsular y conserva el resumen
+  si falla la consulta. `consumption_prices.py` coordina caché y motor de coste.
   Conserva su GET público y añade `energia/consumption.css` a `web/info.css`.
   Asistente mantiene «En desarrollo»; todavía no hay chat ni llamadas a IA.
 - Las páginas de error están en `templates/404.html` y `templates/500.html`.
@@ -52,14 +54,14 @@ planificador ni los servicios.
   Las migraciones ya están aplicadas sobre SQLite, sin borrar la base ni crear
   usuarios reales. No hay registro público.
 - `manage.py` sigue en la raíz del repositorio; `config/`, `energia/`, `web/`,
-  `asistente/` y `cuentas/` están dentro de `src/`. Las 117 pruebas se descubren
+  `asistente/` y `cuentas/` están dentro de `src/`. Las pruebas se descubren
   y pasan desde la raíz, incluida la subida y el resumen del bloque 5.
 
 La extracción de la **plantilla base** y los **partials** reutilizables ya evita
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
 propia del planificador, la separación del CSS y las páginas informativas de
 consumos y asistente, las páginas de error y las cuentas ya están implementados.
-El bloque 5 continúa con los costes y escenarios;
+El bloque 5 continúa con la comparación de escenarios;
 la muestra CSV ya se puede analizar desde la web. Después llegará el chat.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
@@ -72,7 +74,7 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | --- | --- | --- | --- | --- | --- |
 | Portada | `/` | `web:portada` | `web` | Qué es el asistente, qué herramientas tiene, enlaces y límites generales. | Implementada |
 | Planificador | `/planificador/` | `energia:planificador` | `energia` | El planificador actual, sin cambios funcionales. | Implementado en su URL propia |
-| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | GET público, subida CSV con sesión, resumen y desglose horario/diario por petición. | Implementados; costes y escenarios pendientes |
+| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | GET público, subida con sesión, resumen, desglose y coste opcional con PVPC peninsular. | Implementados; escenarios pendientes |
 | Asistente | `/asistente/` | `asistente:chat` | `asistente` | Página «En desarrollo» con preguntas previstas, criterios de respuesta y enlace al planificador. | Página implementada; chat real en el bloque 6 |
 | Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` (globales) | `cuentas` + `django.contrib.auth` | Acceso y salida por POST, sin registro público. | Implementadas y comprobadas |
 | Administración | `/admin/` | — | Django | Ya existe. | Ya existe |
@@ -337,7 +339,7 @@ Consumos ya ofrece subida y resumen en el bloque 5. Comparten `web/info.css`.
   `energia/consumption.html` en `/consumos/`. `ConsumosForm` valida el archivo y
   llama al lector y al resumen; la vista controla el acceso y prepara contexto.
   Los datos se procesan solo para la petición, sin historial; la respuesta usa
-  no-store. Incluye tablas horarias y diarias; costes y escenarios pendientes.
+  no-store. Incluye tablas horarias/diarias y coste PVPC opcional; escenarios pendientes.
 - **Asistente, estado actual:** `asistente.views.chat` muestra
   `asistente/chat.html` en `/asistente/`. Explica las preguntas previstas y que
   las cifras deberán proceder de herramientas probadas. Todavía no hay

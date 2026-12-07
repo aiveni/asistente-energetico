@@ -31,6 +31,11 @@
                     {% for error in formulario.archivo.errors %}<li>{{ error }}</li>{% endfor %}
                 </ul>
                 {% endif %}
+                <div class="consumption-price-option">
+                    {{ formulario.estimar_pvpc }}
+                    <label for="{{ formulario.estimar_pvpc.id_for_label }}">{{ formulario.estimar_pvpc.label }}</label>
+                </div>
+                <p id="pvpc-ayuda">{{ formulario.estimar_pvpc.help_text }}</p>
                 <button type="submit" class="info-primary">Analizar consumos</button>
             </form>
             <p class="info-detail">Si hay un error, corrige el archivo y vuelve a seleccionarlo.</p>
@@ -66,6 +71,37 @@
             <div><dt>Intervalo de mayor consumo</dt><dd>{{ resumen.mayor_consumo.inicio|fecha_hora_local }} — {{ resumen.mayor_consumo.fin|fecha_hora_local }}</dd></div>
         </dl>
         <p class="info-detail">Horarios de Madrid; cada final indica el límite del intervalo. En un empate se muestra el primero. El resumen corresponde solo al periodo del archivo.</p>
+        {% if estimacion %}
+        <section class="consumption-cost" aria-labelledby="cost-title">
+            <h3 id="cost-title">Coste estimado de la energía</h3>
+            <p class="consumption-cost-total">{{ estimacion.coste_total_eur|floatformat:2 }} €</p>
+            <p>Para las {{ resumen.numero_intervalos }} horas de tu archivo, usando los precios de esas mismas fechas de la tarifa regulada PVPC de la Península.</p>
+            <p><strong>No es una factura completa.</strong> Incluye la energía consumida con los peajes y cargos asociados a ese consumo. Quedan fuera la potencia contratada, el alquiler del contador y los impuestos.</p>
+            <p>Si tu contrato tiene otra tarifa, este importe sirve como referencia y puede ser diferente de lo que pagas.</p>
+            <p><a href="https://www.esios.ree.es/">Fuente de los precios: Red Eléctrica (www.esios.ree.es)</a></p>
+            <details class="consumption-detail">
+                <summary>Ver cómo se ha calculado por horas</summary>
+                <p>Multiplicamos la energía consumida en cada hora por su precio y sumamos los resultados. El total se redondea a céntimos; el detalle conserva los decimales del cálculo.</p>
+                <div class="consumption-table-wrap" tabindex="0" role="region" aria-label="Cálculo del coste por hora">
+                    <table class="consumption-table">
+                        <caption>Cálculo del coste por hora</caption>
+                        <thead><tr><th scope="col">Inicio de la hora</th><th scope="col">Consumo (kWh)</th><th scope="col">Precio (€/kWh)</th><th scope="col">Coste (€)</th></tr></thead>
+                        <tbody>
+                            {% for fila in estimacion.detalle %}
+                            <tr><th scope="row">{{ fila.fecha_hora|fecha_hora_local }}</th><td>{{ fila.consumo_kwh }}</td><td>{{ fila.precio_eur_kwh }}</td><td>{{ fila.coste_eur }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="consumption-table-hint">Desliza la tabla hacia los lados si no ves todas las columnas.</p>
+            </details>
+        </section>
+        {% elif error_coste %}
+        <section class="consumption-cost" aria-labelledby="cost-error-title" role="status">
+            <h3 id="cost-error-title">Coste estimado no disponible</h3>
+            <p>{{ error_coste }}</p>
+        </section>
+        {% endif %}
         <div class="consumption-table-wrap" tabindex="0" role="region" aria-label="Consumo por día">
             <table class="consumption-table">
                 <caption>Consumo por día</caption>
@@ -97,7 +133,7 @@
     {% endif %}
 
     <section class="info-actions" aria-label="Herramientas disponibles">
-        <p>La comparación de costes y escenarios llegará después. Ya puedes elegir cuándo consumir con los precios PVPC.</p>
+        <p>El siguiente paso será comparar cambios de horario para el consumo que puedas mover. También puedes buscar las horas más baratas con el planificador.</p>
         <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
     </section>
 </div>

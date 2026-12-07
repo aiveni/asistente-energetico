@@ -8,6 +8,12 @@
 .consumption-example { margin: 20px 0 0; padding: 16px; max-width: 100%; overflow-x: auto; font-size: 14px; line-height: 1.7; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .info-grid > * { min-width: 0; }
 .consumption-result { margin-top: 24px; }
+.consumption-price-option { display: flex; align-items: flex-start; gap: 12px; }
+.consumption-price-option input { margin-top: 5px; flex-shrink: 0; }
+.consumption-cost { margin-top: 28px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; }
+.consumption-cost h3 { font-size: 22px; line-height: 1.4; }
+.consumption-cost p { margin: 16px 0 0; overflow-wrap: anywhere; }
+.info-card .consumption-cost-total { font-size: 34px; font-weight: 600; color: var(--green-deep); }
 .consumption-table-wrap { max-width: 100%; overflow-x: auto; margin-top: 24px; }
 .consumption-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .consumption-table caption { text-align: left; font-size: 18px; font-weight: 600; padding-bottom: 16px; }
@@ -15,7 +21,9 @@
 .consumption-table thead th { color: var(--muted); font-weight: 600; }
 .consumption-detail { margin-top: 28px; }
 .consumption-detail summary { cursor: pointer; font-weight: 600; font-size: 16px; padding: 12px 0; }
+.consumption-table-hint { display: none; }
 .consumption-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 0; }
 .consumption-summary dt { color: var(--muted); font-size: 14px; }
 .consumption-summary dd { margin: 8px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 @media (max-width: 540px) { .consumption-summary { grid-template-columns: 1fr; } }
+@media (max-width: 540px) { .consumption-table-hint { display: block; font-size: 14px; } }
