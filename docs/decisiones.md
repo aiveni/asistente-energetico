@@ -219,6 +219,28 @@ y 114 pruebas con DEBUG desactivado. Se revisan 16 capturas locales de los
 cuatro estados a 1280, 768, 390 y 320 px sin desbordamiento de la página.
 La distribución por horas/días, los costes y los escenarios siguen pendientes.
 
+## Distribución horaria y diaria de consumos
+
+El 07-12-2026 se amplía `resumir_consumos` con `consumos_horarios` (inicio,
+fin y energía de cada intervalo) y `consumos_diarios` (fecha local de Madrid,
+energía e intervalos aportados). Se conserva el orden y cada hora real,
+incluyendo ceros y las dos horas locales repetidas de otoño. Los días se
+agrupan por fecha local, y las sumas se mantienen como Decimal, sin modificar
+la entrada. Los días parciales muestran solo sus horas aportadas, sin extrapolar.
+
+La web presenta una tabla diaria y un detalle horario desplegable; las tablas
+se pueden desplazar dentro de su contenedor en pantallas estrechas. Un filtro
+de plantilla, `fecha_hora_local` en `templatetags/energy_format.py`, utiliza
+strftime sobre el datetime ya normalizado para conservar su offset incluso
+en horas ambiguas, donde el formato estándar de Django lo ocultaba.
+La vista y el formulario siguen reutilizando el servicio sin cálculos propios.
+
+Se prueban días parciales, ceros, conservación de energía y entrada, días
+completos de 23/25 horas y las dos horas repetidas en el HTML. Pasan
+collectstatic y 117 pruebas con DEBUG desactivado. Ocho capturas de la muestra
+y del cambio de otoño a 1280, 768, 390 y 320 px verifican las tablas abiertas
+sin desbordamiento de la página. Costes y escenarios siguen pendientes.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh

@@ -8,6 +8,13 @@
 .consumption-example { margin: 20px 0 0; padding: 16px; max-width: 100%; overflow-x: auto; font-size: 14px; line-height: 1.7; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .info-grid > * { min-width: 0; }
 .consumption-result { margin-top: 24px; }
+.consumption-table-wrap { max-width: 100%; overflow-x: auto; margin-top: 24px; }
+.consumption-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.consumption-table caption { text-align: left; font-size: 18px; font-weight: 600; padding-bottom: 16px; }
+.consumption-table th, .consumption-table td { text-align: left; padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.consumption-table thead th { color: var(--muted); font-weight: 600; }
+.consumption-detail { margin-top: 28px; }
+.consumption-detail summary { cursor: pointer; font-weight: 600; font-size: 16px; padding: 12px 0; }
 .consumption-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 0; }
 .consumption-summary dt { color: var(--muted); font-size: 14px; }
 .consumption-summary dd { margin: 8px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }

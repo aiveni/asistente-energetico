@@ -105,6 +105,9 @@ class TestSubidaConsumos(TestCase):
         respuesta = self.client.post(reverse("energia:consumos"), {"archivo": self._archivo()})
         self.assertContains(respuesta, "Resumen de tu consumo")
         self.assertContains(respuesta, "2,80 kWh")
+        self.assertContains(respuesta, "Consumo por día")
+        self.assertContains(respuesta, "Ver detalle horario (4 intervalos)")
+        self.assertContains(respuesta, "Un día puede estar representado parcialmente.")
         self.assertContains(respuesta, "1,20 kWh")
         self.assertContains(respuesta, "15/11/2026 22:00 +0100")
         self.assertEqual(respuesta.context["resumen"]["numero_intervalos"], 4)
@@ -139,3 +142,17 @@ class TestSubidaConsumos(TestCase):
     def test_rechaza_metodos_distintos_de_get_y_post(self):
         """La ruta no publica operaciones de modificación o borrado."""
         self.assertEqual(self.client.put(reverse("energia:consumos")).status_code, 405)
+
+    def test_detalle_horario_distingue_las_horas_repetidas_de_otono(self):
+        """La tabla conserva las dos horas locales iguales con sus desplazamientos distintos."""
+        self.client.force_login(self.usuario)
+        archivo = SimpleUploadedFile("otono.csv", CABECERA +
+            b"2026-10-25T02:00:00+02:00,0.40\n2026-10-25T02:00:00+01:00,0.80\n")
+        respuesta = self.client.post(reverse("energia:consumos"), {"archivo": archivo})
+        self.assertContains(respuesta, "25/10/2026 02:00 +0200")
+        self.assertContains(respuesta, "25/10/2026 02:00 +0100")
+        self.assertContains(respuesta, "Ver detalle horario (2 intervalos)")
+        resumen = respuesta.context["resumen"]
+        self.assertEqual(len(resumen["consumos_horarios"]), 2)
+        self.assertEqual(resumen["consumos_diarios"][0]["consumo_kwh"], Decimal("1.20"))
+        self.assertEqual(resumen["consumos_diarios"][0]["numero_intervalos"], 2)

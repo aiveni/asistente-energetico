@@ -135,6 +135,8 @@ def resumir_consumos(consumos):
         Diccionario con consumo_total_kwh como Decimal, numero_intervalos,
         inicio incluido y fin excluido del periodo, y mayor_consumo con su
         inicio, fin y consumo_kwh. Las fechas conservan Europe/Madrid.
+        Incluye consumos_horarios por intervalo y consumos_diarios agrupados
+        por fecha local, con energía e intervalos aportados para cada día.
         En empate se elige el primer intervalo, que es el más temprano.
         No modifica los registros recibidos.
 
@@ -145,12 +147,32 @@ def resumir_consumos(consumos):
         raise ValueError("No hay consumos para resumir.")
 
     mayor = max(consumos, key=lambda registro: registro["consumo_kwh"])
+    horarios = []
+    diarios = {}
+    for registro in consumos:
+        inicio = registro["fecha_hora"]
+        energia = registro["consumo_kwh"]
+        horarios.append({
+            "inicio": inicio,
+            "fin": _fin_intervalo(inicio),
+            "consumo_kwh": energia,
+        })
+        # La fecha se toma en Madrid: la medianoche UTC puede ser otro día local.
+        dia = diarios.setdefault(inicio.date(), {
+            "fecha": inicio.date(),
+            "consumo_kwh": Decimal("0"),
+            "numero_intervalos": 0,
+        })
+        dia["consumo_kwh"] += energia
+        dia["numero_intervalos"] += 1
 
     return {
         "consumo_total_kwh": sum(
             (registro["consumo_kwh"] for registro in consumos), Decimal("0")
         ),
         "numero_intervalos": len(consumos),
+        "consumos_horarios": horarios,
+        "consumos_diarios": list(diarios.values()),
         "inicio": consumos[0]["fecha_hora"],
         "fin": _fin_intervalo(consumos[-1]["fecha_hora"]),
         "mayor_consumo": {

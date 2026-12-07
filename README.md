@@ -21,7 +21,7 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Subida CSV y resumen disponibles con sesión; distribución, costes y escenarios pendientes. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Subida CSV, resumen y desglose horario/diario con sesión; costes y escenarios pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
@@ -244,8 +244,14 @@ Django cierra los archivos de la petición y elimina los temporales que haya
 necesitado. La respuesta lleva `Cache-Control: no-store`; un GET nuevo comienza
 sin resultados. Las muestras solo contienen fechas y energía, sin identificadores.
 El límite de archivo se valida en el formulario; los límites de recepción del
-servidor se prepararán al retomar el despliegue. Distribución, costes y escenarios
-siguen pendientes.
+servidor se prepararán al retomar el despliegue. Costes y escenarios siguen pendientes.
+
+El resultado incluye «Consumo por día», con energía y horas incluidas por fecha
+de Madrid, y «Ver detalle horario», que despliega cada intervalo con inicio,
+fin y kWh. Los totales diarios solo representan las horas aportadas. Con la
+muestra se muestra un día con 4 horas y 2,80 kWh, y cuatro intervalos con
+0,40, 1,20, 0,80 y 0,40 kWh. Los desplazamientos distinguen las horas repetidas
+en otoño. La agrupación y los cálculos se realizan en el servicio Python.
 
 ## Ejecutar las pruebas
 
@@ -257,10 +263,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 114 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 117 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, seis del resumen, diez de subida y doce de autenticación. Las de autenticación usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida y doce de autenticación. Las de autenticación usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -480,7 +486,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Comprobar personalmente la subida y el resumen con la muestra y ampliar el análisis con distribución por horas y días.
+1. Comprobar personalmente las tablas horarias/diarias y concretar la estimación de coste con precios compatibles con las fechas del archivo.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

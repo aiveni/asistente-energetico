@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static energy_format %}
 
 {% block titulo %}Consumos · Asistente energético{% endblock %}
 {% block descripcion %}Sube tus consumos horarios y revisa el total, el periodo cubierto y la hora de mayor consumo.{% endblock %}
@@ -61,11 +61,38 @@
         <dl class="consumption-summary">
             <div><dt>Consumo total</dt><dd>{{ resumen.consumo_total_kwh }} kWh</dd></div>
             <div><dt>Intervalos analizados</dt><dd>{{ resumen.numero_intervalos }} horas</dd></div>
-            <div><dt>Periodo cubierto</dt><dd>{{ resumen.inicio|date:"d/m/Y H:i O" }} — {{ resumen.fin|date:"d/m/Y H:i O" }}</dd></div>
+            <div><dt>Periodo cubierto</dt><dd>{{ resumen.inicio|fecha_hora_local }} — {{ resumen.fin|fecha_hora_local }}</dd></div>
             <div><dt>Mayor consumo en una hora</dt><dd>{{ resumen.mayor_consumo.consumo_kwh }} kWh</dd></div>
-            <div><dt>Intervalo de mayor consumo</dt><dd>{{ resumen.mayor_consumo.inicio|date:"d/m/Y H:i O" }} — {{ resumen.mayor_consumo.fin|date:"d/m/Y H:i O" }}</dd></div>
+            <div><dt>Intervalo de mayor consumo</dt><dd>{{ resumen.mayor_consumo.inicio|fecha_hora_local }} — {{ resumen.mayor_consumo.fin|fecha_hora_local }}</dd></div>
         </dl>
         <p class="info-detail">Horarios de Madrid; cada final indica el límite del intervalo. En un empate se muestra el primero. El resumen corresponde solo al periodo del archivo.</p>
+        <div class="consumption-table-wrap" tabindex="0" role="region" aria-label="Consumo por día">
+            <table class="consumption-table">
+                <caption>Consumo por día</caption>
+                <thead><tr><th scope="col">Día en Madrid</th><th scope="col">Horas incluidas</th><th scope="col">Consumo (kWh)</th></tr></thead>
+                <tbody>
+                    {% for dia in resumen.consumos_diarios %}
+                    <tr><th scope="row">{{ dia.fecha|date:"d/m/Y" }}</th><td>{{ dia.numero_intervalos }}</td><td>{{ dia.consumo_kwh }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="info-detail">Cada total diario suma solo las horas incluidas en tu archivo. Un día puede estar representado parcialmente.</p>
+        <details class="consumption-detail">
+            <summary>Ver detalle horario ({{ resumen.numero_intervalos }} intervalos)</summary>
+            <div class="consumption-table-wrap" tabindex="0" role="region" aria-label="Consumo por intervalo horario">
+                <table class="consumption-table">
+                    <caption>Consumo por intervalo horario</caption>
+                    <thead><tr><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Consumo (kWh)</th></tr></thead>
+                    <tbody>
+                        {% for intervalo in resumen.consumos_horarios %}
+                        <tr><th scope="row">{{ intervalo.inicio|fecha_hora_local }}</th><td>{{ intervalo.fin|fecha_hora_local }}</td><td>{{ intervalo.consumo_kwh }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="info-detail">El desplazamiento horario distingue las horas repetidas durante el cambio de hora de otoño.</p>
+        </details>
     </section>
     {% endif %}
 
