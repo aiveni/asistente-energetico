@@ -125,7 +125,7 @@ uv run python manage.py migrate
 uv run python manage.py runserver
 ```
 
-`migrate` crea las tablas de las aplicaciones que Django incluye por defecto
+`migrate` crea las tablas de Django y del usuario propio `cuentas.Usuario`
 en la base SQLite local. Todavía no hay modelos propios de consumo o precios.
 `db.sqlite3` está excluido de Git.
 
@@ -134,6 +134,28 @@ a http://127.0.0.1:8000/planificador/, donde eliges fecha y horario del mismo d�
 Para detener el servidor, pulsa Ctrl+C. Las descargas y actualizaciones necesitan
 internet; una copia vigente permite reutilizar los precios. Las pruebas automáticas
 utilizan respuestas simuladas.
+
+## Acceder con una cuenta
+
+El botón «Entrar» abre `/cuentas/login/`. Para crear tu primera cuenta de
+administración, ejecuta desde la raíz:
+
+```powershell
+uv run python manage.py createsuperuser
+```
+
+Introduce tus credenciales en la terminal. Después podrás acceder desde la web
+y utilizar `/admin/` para administrar usuarios. No se crea ninguna cuenta
+automáticamente ni hay registro público. El botón «Salir» envía un POST con
+CSRF y devuelve a la portada.
+
+Las cuatro secciones siguen siendo públicas. El acceso obligatorio se aplicará
+cuando las funciones guarden datos del usuario o realicen llamadas al modelo.
+Las rutas de cuentas publican las vistas de acceso y salida de Django; el
+cambio y la recuperación de contraseñas quedan para una entrega posterior.
+
+SQLite se mantiene para desarrollo local. La base persistente del despliegue,
+con PostgreSQL como candidato, se preparará como un paso separado.
 
 ## Ejecutar los ejemplos desde la terminal
 
@@ -168,11 +190,12 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 73 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 85 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
-formulario, seis de portada, navegación y páginas informativas y tres de errores.
-Las pruebas web no usan una
-base de datos. El comando prepara la configuración de Django para ejecutarlas.
+formulario, seis de portada, navegación y páginas informativas, tres de errores
+y doce de autenticación. Estas últimas usan `TestCase` y una base temporal con
+usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
+usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
 GitHub Actions ejecuta la instalación desde `uv.lock` y las pruebas al subir
 cambios a `development` y `main`, y en pull requests hacia esas ramas. El workflow
@@ -226,11 +249,19 @@ src/
         views.py               Página informativa del asistente
         urls.py                Ruta asistente:chat en /asistente/
         templates/asistente/chat.html Alcance previsto del chat
+    cuentas/
+        models.py              Usuario propio basado en AbstractUser
+        admin.py               Registro del usuario con UserAdmin
+        urls.py                Acceso y salida mediante vistas de Django
+        migrations/0001_initial.py Esquema inicial del usuario
+        static/cuentas/accounts.css Estilos del formulario de acceso
+        tests/test_auth.py     Sesiones, redirecciones, CSRF y navegación
 templates/
     base.html                  Estructura HTML compartida
     404.html                   Página no encontrada, con navegación común
     500.html                   Error interno, con HTML y estilos autónomos
     partials/                  _header.html, _footer.html y _messages.html
+    registration/login.html    Formulario de acceso
 docs/                          Decisiones y contexto técnico
 manage.py                      Entrada para los comandos de Django
 pyproject.toml                 Metadatos y dependencias del proyecto
@@ -378,7 +409,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Completar la estructura web con las cuentas de usuario.
+1. Preparar el primer CSV de consumos ficticios y comprobar sus totales a mano; la base web del bloque 4b está terminada.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

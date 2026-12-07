@@ -267,14 +267,16 @@ en un paso posterior. Referencia:
 
 uv gestiona `pyproject.toml` y `uv.lock`. La instalación actual usa Python 3.15.2
 y Django 6.1.3. `.venv`, la base SQLite local y los documentos de `_local/` se
-excluyen de Git. Las tablas incluidas por Django no implican tener modelos
-propios ni almacenamiento de los precios consultados.
+excluyen de Git. `cuentas.Usuario` es el modelo propio de usuario; todavía no
+se almacenan consumos ni los precios consultados en tablas de negocio.
 
-Las pruebas se ejecutan con `python manage.py test`. Son 73: motor (6), adaptador
+Las pruebas se ejecutan con `python manage.py test`. Son 85: motor (6), adaptador
 (22), consulta HTTP (11), planificador (16), caché (6), formulario (3) y portada y
-navegación y páginas informativas (6), y errores (3). Las llamadas externas se simulan para comprobar
+navegación y páginas informativas (6), errores (3) y autenticación (12).
+Las llamadas externas se simulan para comprobar
 éxitos y errores sin depender de la disponibilidad de REData. Las pruebas de
-la web utilizan SimpleTestCase porque este recorrido no accede a una base de datos.
+la web utilizan SimpleTestCase salvo las de cuentas, que usan TestCase con
+usuarios ficticios y una base temporal aislada de la base local.
 
 Las pruebas web incluyen fallos de conexión, timeout, estado HTTP 503 y errores
 de validación del servicio. También comprueban precios vacíos o incompletos con
@@ -369,6 +371,37 @@ de pruebas y un fallo de un procesador de contexto. Se conservan los estados
 HTTP y no se revela el mensaje interno. La configuración de rutas de la
 aplicación no incorpora ninguna URL para provocar fallos. Ambas páginas se
 revisan a 1280, 390 y 320 px sin desbordamiento horizontal.
+
+## Usuario propio y autenticación
+
+El 07-12-2026 se completa el paso 6 con `cuentas.Usuario(AbstractUser)` y
+`AUTH_USER_MODEL = "cuentas.Usuario"`, definidos antes de la primera migración.
+Se comprueba que SQLite no tiene tablas y se aplica la migración sin borrar
+el archivo. El modelo queda registrado con UserAdmin. Las cuentas se crean
+manualmente mediante `createsuperuser` o el administrador, con las credenciales
+introducidas en la terminal o la web.
+
+Se publican explícitamente LoginView y LogoutView en `/cuentas/login/` y
+`/cuentas/logout/`, conservando los nombres `login` y `logout`. Esta entrega
+usa esas dos vistas de Django en lugar de incluir todo `django.contrib.auth.urls`:
+así no se exponen rutas de contraseña cuyos formularios todavía no existen.
+`registration/login.html` extiende la base y carga `cuentas/accounts.css`.
+El acceso y la salida redirigen por defecto a `web:portada`; Django valida el
+destino `next` solicitado.
+
+La cabecera ofrece «Entrar» al visitante y un formulario POST con CSRF para
+«Salir» al usuario autenticado. Estos controles quedan fuera del menú de
+las cuatro secciones. Las páginas actuales siguen siendo públicas; se
+protegerán las funciones con datos privados o llamadas al modelo cuando se
+incorporen. No hay registro público en esta entrega.
+
+Las doce pruebas de cuentas verifican el modelo y su registro, credenciales,
+sesiones, destinos internos y externos, salida por POST, CSRF y navegación
+anónima y autenticada. Se comprueban las migraciones, 85 pruebas y 16 capturas
+a 1280, 768, 390 y 320 px sin desbordamiento horizontal.
+
+SQLite sigue siendo el backend local. PostgreSQL queda para evaluar y preparar
+como un paso separado antes del despliegue; no se añaden dependencias ahora.
 
 ## Código en src y punto de entrada en la raíz
 

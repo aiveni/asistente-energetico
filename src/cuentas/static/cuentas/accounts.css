@@ -1,0 +1,20 @@
+/* Presentación del acceso; la navegación y la paleta proceden de web/base.css. */
+.auth-page { display: grid; place-items: center; min-height: 65vh; padding: 48px 0; }
+.auth-card { width: min(100%, 520px); padding: 36px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.auth-card h1 { font-size: clamp(32px, 4vw, 42px); }
+.auth-description { margin: 20px 0 28px; color: var(--muted); font-size: 16px; line-height: 1.75; }
+.auth-field { margin-bottom: 22px; }
+.auth-field label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.auth-field input { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 16px; }
+.auth-field input[aria-invalid="true"] { border-color: var(--error); }
+.auth-alert { margin-bottom: 24px; padding: 14px; border: 1px solid #e8c2b4; border-radius: 8px; background: var(--error-bg); color: var(--error); font-size: 14px; }
+.auth-alert ul, .auth-errors { margin: 0; padding-left: 18px; }
+.auth-errors { margin-top: 8px; color: var(--error); font-size: 14px; }
+.auth-submit { min-height: 48px; width: 100%; padding: 12px 20px; border: 0; border-radius: 8px; background: var(--green); color: white; font-size: 16px; font-weight: 600; cursor: pointer; }
+.auth-submit:hover { background: var(--green-deep); }
+.auth-back { display: inline-block; margin-top: 24px; font-size: 14px; text-underline-offset: 4px; }
+
+@media (max-width: 540px) {
+    .auth-card { padding: 24px; }
+    .auth-page { padding-block: 36px; }
+}

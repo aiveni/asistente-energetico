@@ -13,4 +13,15 @@
             <a href="{% url 'asistente:chat' %}"{% if actual == "asistente:chat" %} aria-current="page"{% endif %}>Asistente</a>
         </nav>
     {% endwith %}
+    <div class="account-actions">
+        {% if user.is_authenticated %}
+            <span class="account-user" title="{{ user.get_username }}">{{ user.get_username }}</span>
+            <form class="account-logout" method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="account-button" type="submit">Salir</button>
+            </form>
+        {% else %}
+            <a class="account-button" href="{% url 'login' %}"{% if request.resolver_match.view_name == "login" %} aria-current="page"{% endif %}>Entrar</a>
+        {% endif %}
+    </div>
 </header>

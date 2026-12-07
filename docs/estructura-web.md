@@ -1,12 +1,13 @@
 # Estructura de la aplicación web
 
-Estado: **pasos 1, 1b, 2, 3, 4 y 5 completados; paso 6 pendiente.**
+Estado: **bloque 4b completado: pasos 1, 1b, 2, 3, 4, 5 y 6 implementados y
+comprobados.** El siguiente hito es el CSV de consumos del bloque 5.
 Actualizado el 07-12-2026.
 Aitor aprueba las secciones; cada una puede llegar ahora o con su
 hito. Se avanza por pasos (sección 10), con cambios del asistente cuando Aitor
 los pide y commits únicamente cuando los autorice. La reorganización en `src/`
 está guardada en el commit `e445e7c`, el paso 2 en `be1044d` y el paso 3 en
-`b86a72e` y el paso 4 en `f444c97`; el paso 5 queda sin commit.
+`b86a72e`, el paso 4 en `f444c97` y el paso 5 en `a5105b7`.
 
 Este documento explica cómo pasar de una única plantilla a una aplicación web
 con plantilla base, menú y varias secciones, sin cambiar la lógica del
@@ -29,6 +30,9 @@ planificador ni los servicios.
 - El menú común enlaza Inicio, Planificador, Consumos y Asistente, con
   `aria-current="page"` en la sección actual. La portada también enlaza las
   páginas preparadas. La etiqueta PVPC y «Cómo funciona» están en el planificador.
+- Las acciones de cuenta están fuera del menú principal: «Entrar» para visitas
+  anónimas y nombre de usuario más un formulario POST «Salir» para sesiones
+  autenticadas. Las cuatro secciones siguen siendo públicas en ambos estados.
 - `src/web/static/web/base.css` contiene los estilos comunes (variables,
   cabecera, menú y pie); `src/energia/static/energia/planner.css`, los propios
   del planificador. El archivo original `estilos.css` se ha eliminado.
@@ -41,15 +45,21 @@ planificador ni los servicios.
   La 404 reutiliza la base y `web/errors.css`; la 500 es HTML autónomo con
   estilos incluidos, para responder aunque falle el contexto de la aplicación.
   Las gestionan los handlers predeterminados de Django con DEBUG desactivado.
-- `manage.py` sigue en la raíz del repositorio; `config/`, `energia/`, `web/` y
-  `asistente/` están dentro de `src/`. Las 73 pruebas se descubren y pasan desde
-  la raíz: las 70 anteriores y tres nuevas para las páginas de error.
+- La app `cuentas` define `Usuario(AbstractUser)`, registrado con `UserAdmin`.
+  `/cuentas/login/` y `/cuentas/logout/` usan las vistas de Django; el acceso
+  utiliza `templates/registration/login.html` y `cuentas/accounts.css`.
+  Las migraciones ya están aplicadas sobre SQLite, sin borrar la base ni crear
+  usuarios reales. No hay registro público.
+- `manage.py` sigue en la raíz del repositorio; `config/`, `energia/`, `web/`,
+  `asistente/` y `cuentas/` están dentro de `src/`. Las 85 pruebas se descubren y
+  pasan desde la raíz: las 73 anteriores y 12 nuevas de autenticación.
 
 La extracción de la **plantilla base** y los **partials** reutilizables ya evita
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
 propia del planificador, la separación del CSS y las páginas informativas de
-consumos y asistente y las páginas de error ya están implementados. Quedan las
-cuentas y, después, las funciones reales de consumos y chat.
+consumos y asistente, las páginas de error y las cuentas ya están implementados.
+El siguiente hito es el análisis real de consumos del bloque 5, empezando por
+un ejemplo CSV verificable a mano; después se incorporará el chat del bloque 6.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
 existentes. La plantilla del planificador se llama `planner.html` y los estilos
@@ -63,7 +73,7 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | Planificador | `/planificador/` | `energia:planificador` | `energia` | El planificador actual, sin cambios funcionales. | Implementado en su URL propia |
 | Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | Página «En desarrollo» con alcance, formato CSV previsto y enlace al planificador. | Página implementada; función en el hito 5 |
 | Asistente | `/asistente/` | `asistente:chat` | `asistente` | Página «En desarrollo» con preguntas previstas, criterios de respuesta y enlace al planificador. | Página implementada; chat real en el bloque 6 |
-| Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` | `cuentas` + `django.contrib.auth` | Entrar y salir. | Cuando haya datos por usuario; el modelo de usuario conviene crearlo antes (sección 8) |
+| Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` (globales) | `cuentas` + `django.contrib.auth` | Acceso y salida por POST, sin registro público. | Implementadas y comprobadas |
 | Administración | `/admin/` | — | Django | Ya existe. | Ya existe |
 | Errores | Según la petición fallida; sin ruta pública propia | — | `templates/` | `404.html` con base común y `500.html` autónoma; handlers predeterminados con DEBUG desactivado. | Implementadas y comprobadas |
 
@@ -99,8 +109,8 @@ Reglas que se conservan o se añaden:
 manage.py                    entrada de comandos desde la raíz
 src/                         directorio de código; no es un paquete Python
     config/
-        settings.py          BASE_DIR apunta a la raíz; DIRS y TEST_RUNNER
-        urls.py              incluye web, energia, asistente y admin
+        settings.py          BASE_DIR, DIRS, TEST_RUNNER, AUTH_USER_MODEL y LOGIN_*
+        urls.py              incluye cuentas, web, energia, asistente y admin
         test_runner.py       descubrimiento de pruebas dentro de src/
         asgi.py
         wsgi.py
@@ -128,10 +138,14 @@ src/                         directorio de código; no es un paquete Python
         views.py             chat: muestra el alcance previsto
         urls.py              app_name = "asistente"; ruta /asistente/
         templates/asistente/chat.html  sin formulario ni conexión a un modelo
-    cuentas/                 pendiente de crear, paso 6
+    cuentas/                 acceso implementado en el paso 6
+        apps.py              ConfiguracionCuentas
         models.py            Usuario(AbstractUser)
-        admin.py
-        tests/
+        admin.py             AdministracionUsuario(UserAdmin)
+        urls.py              LoginView y LogoutView; nombres login y logout
+        migrations/0001_initial.py  ya aplicada
+        static/cuentas/accounts.css  estilos del formulario de acceso
+        tests/test_auth.py   12 pruebas de autenticación y páginas públicas
 templates/                   plantillas compartidas del sitio
     base.html
     partials/
@@ -140,8 +154,8 @@ templates/                   plantillas compartidas del sitio
         _messages.html
     404.html                 implementada; extiende base.html y carga web/errors.css
     500.html                 implementada; HTML autónomo y estilos incluidos
-    registration/            paso 6
-        login.html
+    registration/
+        login.html           formulario POST de acceso, ya implementado
 docs/
 _local/TASKS.md               seguimiento local, excluido de Git
 pyproject.toml
@@ -155,8 +169,8 @@ apunta a la raíz del repositorio. `TEMPLATES[0]["DIRS"]` utiliza
 en esa raíz.
 
 `manage.py` añade `src/` a la ruta de importación antes de cargar Django.
-Los paquetes se importan como `config`, `energia`, `web` y `asistente`, sin
-prefijo `src.`.
+Los paquetes se importan como `config`, `energia`, `web`, `asistente` y `cuentas`,
+sin prefijo `src.`.
 No se crea `src/__init__.py` ni se añaden dependencias.
 
 `TEST_RUNNER` usa `config.test_runner.DescubridorPruebas`: busca por defecto
@@ -230,10 +244,22 @@ planificador ya utiliza este enlace específico:
     <a href="{% url 'asistente:chat' %}"{% if actual == "asistente:chat" %} aria-current="page"{% endif %}>Asistente</a>
 </nav>
 {% endwith %}
+<div class="account-actions">
+    {% if user.is_authenticated %}
+        <span class="account-user">{{ user.get_username }}</span>
+        <form class="account-logout" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="account-button" type="submit">Salir</button>
+        </form>
+    {% else %}
+        <a class="account-button" href="{% url 'login' %}"{% if request.resolver_match.view_name == "login" %} aria-current="page"{% endif %}>Entrar</a>
+    {% endif %}
+</div>
 ```
 
 Las cuatro rutas ya existen. La marca del sitio enlaza a `web:portada` y cada
-sección marca únicamente su propio enlace como página actual.
+sección marca únicamente su propio enlace como página actual. Las acciones de
+cuenta son hermanas de `<nav>`, no una quinta sección del menú principal.
 
 Notas sobre la separación de responsabilidades:
 
@@ -273,8 +299,9 @@ móvil para comprobar la legibilidad y los enlaces de recuperación.
 La separación del CSS está implementada. La base carga `web/base.css`;
 el planificador añade `energia/planner.css`, la portada añade `web/home.css` y
 las páginas de Consumos y Asistente añaden `web/info.css` mediante el bloque
-`estilos`. La 404 añade `web/errors.css`; la 500 incluye sus estilos en el propio
-HTML y no depende de la base ni de archivos estáticos.
+`estilos`. La 404 añade `web/errors.css` y el acceso añade `cuentas/accounts.css`;
+la 500 incluye sus estilos en el propio HTML y no depende de la base ni de
+archivos estáticos.
 
 | Archivo | Contenido |
 | --- | --- |
@@ -283,6 +310,7 @@ HTML y no depende de la base ni de archivos estáticos.
 | `src/web/static/web/home.css` | Estilos propios de la portada, ya existentes; permanecen en la app `web`. |
 | `src/web/static/web/info.css` | Presentación compartida de las páginas informativas de Consumos y Asistente. |
 | `src/web/static/web/errors.css` | Presentación de la 404 dentro de la base común. La 500 no lo necesita. |
+| `src/cuentas/static/cuentas/accounts.css` | Formulario de acceso, campos, ayudas y mensajes de error. Las acciones de la cabecera usan `web/base.css`. |
 
 Las 159 reglas del archivo original se han repartido entre las 39 comunes de
 `base.css` y las 120 propias de `planner.css`, conservando todas las reglas y
@@ -337,40 +365,59 @@ Funciones posteriores, fuera de esta entrega:
 
 ## 8. Cuentas de usuario
 
-**Por qué crear el modelo de usuario ya:** Django recomienda definir un modelo de
-usuario propio al empezar un proyecto, porque cambiar `AUTH_USER_MODEL` cuando ya
-hay migraciones y datos es costoso. Hoy `db.sqlite3` está vacío y no hay
-despliegue: es el momento más barato. Si ya se ha ejecutado `migrate`, basta con
-borrar el `db.sqlite3` local (no contiene datos propios) antes del cambio.
+El modelo `cuentas.Usuario(AbstractUser)` está implementado y registrado en el
+admin mediante `AdministracionUsuario(UserAdmin)`. `AUTH_USER_MODEL` se definió
+antes de generar `cuentas/migrations/0001_initial.py` y de aplicar las primeras
+migraciones del proyecto, para conservar la posibilidad de ampliar el usuario.
 
-Pasos:
+Antes de migrar se comprobó que la SQLite local tenía 0 bytes y ninguna tabla.
+Se aplicaron las migraciones sobre esa base **sin borrarla**. Ahora contiene el
+esquema de Django y de `cuentas`. La implementación no crea cuentas
+automáticamente; la administración se prepara manualmente desde la terminal.
 
-1. Crear la app `cuentas` con `class Usuario(AbstractUser): pass` en `models.py`.
-2. Añadir `AUTH_USER_MODEL = "cuentas.Usuario"` **antes** del primer
-   `makemigrations`/`migrate` y registrar el modelo en el admin con `UserAdmin`.
-3. Rutas: `path("cuentas/", include("django.contrib.auth.urls"))`. Ofrece
-   `/cuentas/login/`, `/cuentas/logout/` y el cambio de contraseña. La plantilla
-   de acceso es `templates/registration/login.html`.
-4. Ajustes: `LOGIN_URL = "login"`, `LOGIN_REDIRECT_URL = "web:portada"` y
+Configuración y rutas actuales:
+
+1. `src/config/urls.py` monta `path("cuentas/", include("cuentas.urls"))`.
+   `cuentas.urls` publica explícitamente `LoginView` y `LogoutView` con los
+   nombres globales `login` y `logout`. No se incluye todo
+   `django.contrib.auth.urls`, para no publicar cambios o recuperaciones de
+   contraseña cuyas plantillas aún no existen.
+2. `LOGIN_URL = "login"`, `LOGIN_REDIRECT_URL = "web:portada"` y
    `LOGOUT_REDIRECT_URL = "web:portada"`.
-5. Salir: desde Django 5.0, `LogoutView` solo acepta POST. El botón de salir es
-   un `<form method="post">` con `{% csrf_token %}`, no un enlace.
-6. Sin registro público al principio: los usuarios se crean con
-   `python manage.py createsuperuser` o desde `/admin/`.
+3. La plantilla de acceso es `templates/registration/login.html`: formulario
+   POST con CSRF, campos y errores de autenticación. Carga
+   `src/cuentas/static/cuentas/accounts.css`.
+4. La cabecera muestra «Entrar» a las visitas anónimas y, a usuarios
+   autenticados, su nombre y un formulario POST «Salir» con CSRF. Estas acciones
+   quedan fuera del menú Principal, que conserva sus cuatro enlaces.
+5. No hay registro público. El administrador se crea de forma privada
+   mediante `uv run python manage.py createsuperuser`.
 
-Qué se protege con `@login_required`:
+Inicio, Planificador, Consumos y Asistente siguen siendo públicos para visitas
+anónimas y autenticadas. Todavía no usan `@login_required`. La protección de
+consumos y asistente se incorporará cuando existan datos privados o llamadas al
+modelo; sus páginas informativas actuales no las necesitan.
 
-- El planificador sigue siendo público.
-- `consumos` y `asistente` se protegen cuando guarden datos del usuario o hagan
-  llamadas al modelo, que tienen coste. Mientras sean páginas explicativas,
-  pueden ser públicas.
+Las 12 pruebas de `src/cuentas/tests/test_auth.py` heredan de `TestCase` y usan
+una base de pruebas separada. Comprueban el modelo y el admin, acceso válido e
+inválido, redirecciones internas y rechazo de `next` externo, CSRF, salida solo
+por POST y las cuatro secciones públicas en ambos estados de sesión. Pasan
+`check`, `collectstatic` y las 85 pruebas con DEBUG desactivado;
+`makemigrations --check --dry-run` no detecta cambios pendientes y
+`migrate --check` confirma que las migraciones están aplicadas. La base local
+mantiene cero usuarios después de las comprobaciones.
 
-Pruebas: el login usa la base de datos, así que esas pruebas heredan de `TestCase`
-en lugar de `SimpleTestCase` y pueden usar `self.client.force_login(usuario)`.
+La revisión de Edge comprende 16 capturas: acceso, acceso con error, portada
+anónima y portada autenticada a 1280, 768, 390 y 320 px, sin desbordamiento
+horizontal. Tras ajustar el espaciado de la cabecera se regeneraron las 16
+capturas y se inspeccionaron imágenes representativas para comprobar la
+legibilidad, el formulario y las acciones de cuenta.
 
-Despliegue: con usuarios hace falta una base de datos persistente en producción.
-En Cloud Run el disco del contenedor no se conserva, así que SQLite no sirve allí
-(por ejemplo, PostgreSQL). Se revisará al retomar la publicación.
+El backend local sigue siendo SQLite y el motor de energía sigue siendo
+independiente de Django y de la base de datos. La valoración de PostgreSQL se
+tratará en una etapa separada antes del despliegue; no se ha instalado en este
+paso. El alojamiento necesitará una base persistente: el disco efímero de un
+contenedor de Cloud Run no es un destino adecuado para la SQLite de usuarios.
 
 ## 9. Qué no cambia
 
@@ -382,7 +429,7 @@ En Cloud Run el disco del contenedor no se conserva, así que SQLite no sirve al
 
 Pasos pequeños, cada uno comprobable. Los commits requieren autorización
 expresa; el paso 1b está guardado en `e445e7c`, el paso 2 en `be1044d` y el paso 3
-en `b86a72e` y el paso 4 en `f444c97`. El paso 5 permanece sin commit.
+en `b86a72e`, el paso 4 en `f444c97` y el paso 5 en `a5105b7`.
 
 | Paso | Estado | Qué se hace | Cómo se comprueba |
 | --- | --- | --- | --- |
@@ -391,8 +438,8 @@ en `b86a72e` y el paso 4 en `f444c97`. El paso 5 permanece sin commit.
 | 2 | Hecho, commit `be1044d` | App `web` con la portada en `/`; el planificador en `/planificador/`; espacios de nombres y menú común. | Las pruebas de energía usan `reverse("energia:planificador")` y `energia/planner.html`. Pasan 68 pruebas, incluidas cuatro nuevas de portada, plantilla y navegación con `aria-current`. |
 | 3 | Hecho, commit `b86a72e` | Separar las 159 reglas de `estilos.css` en `web/base.css` y `energia/planner.css`; cada plantilla carga los estilos correspondientes. | `check`, `collectstatic` y 68 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; seis capturas a 1280, 390 y 320 px idénticas por SHA256 a las anteriores. |
 | 4 | Hecho, commit `f444c97` | Páginas informativas `/consumos/` y `/asistente/`, nueva app `asistente`, CSS compartido `web/info.css` y menú de cuatro secciones. | `check`, `collectstatic` y 70 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; navegación con `aria-current`; 12 capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y menú. Sin formularios ni llamadas a precios o IA en las páginas informativas. |
-| 5 | Hecho, sin commit | `404.html` extiende la base y carga `web/errors.css`; `500.html` es autónoma, sin contexto ni recursos externos. Se utilizan los handlers predeterminados de Django. | `check`, `collectstatic` y 73 pruebas con DEBUG desactivado; tres pruebas verifican una 404 real y dos recorridos 500 sin exponer detalles internos; seis capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y enlaces. |
-| 6 | Pendiente | App `cuentas`: modelo de usuario, login y logout (sección 8). | Pruebas de acceso, salida por POST y redirección de las páginas protegidas. |
+| 5 | Hecho, commit `a5105b7` | `404.html` extiende la base y carga `web/errors.css`; `500.html` es autónoma, sin contexto ni recursos externos. Se utilizan los handlers predeterminados de Django. | `check`, `collectstatic` y 73 pruebas con DEBUG desactivado; tres pruebas verifican una 404 real y dos recorridos 500 sin exponer detalles internos; seis capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y enlaces. |
+| 6 | Hecho | App `cuentas`, usuario propio, migración inicial aplicada, acceso y salida por POST; acciones de cuenta fuera del menú principal. | `check`, `collectstatic`, 85 pruebas con DEBUG desactivado, `makemigrations --check --dry-run` y `migrate --check`; 12 pruebas de autenticación; 16 capturas a 1280, 768, 390 y 320 px sin desbordamiento y revisión visual. SQLite migrada sin borrado ni cuentas creadas automáticamente. |
 
 Después vienen las funciones reales en sus páginas: el CSV del bloque 5 en
 `/consumos/` y el chat del bloque 6 en `/asistente/`.

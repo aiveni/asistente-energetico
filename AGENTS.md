@@ -20,7 +20,7 @@ través de `CLAUDE.md`. Las reglas son las mismas para los dos.
 - `_local/TASKS.md`: tareas y registro de avances. Está excluido de Git: no lo
   añadas a commits.
 - `docs/decisiones.md`: decisiones tomadas y sus motivos.
-- `docs/estructura-web.md`: base, src, CSS, secciones y errores 404/500 implementados; cuentas pendientes.
+- `docs/estructura-web.md`: bloque 4b completo, incluidas cuentas; el siguiente hito es el análisis de CSV.
 - `docs/revision-2026-11-20.md`: revisión del proyecto y recomendaciones.
 - `README.md`: qué hace el proyecto, cómo prepararlo y cómo arrancarlo.
 

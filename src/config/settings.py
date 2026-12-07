@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'web.apps.ConfiguracionWeb',
     'energia.apps.EnergiaConfig',
     'asistente.apps.ConfiguracionAsistente',
+    'cuentas.apps.ConfiguracionCuentas',
 ]
 
 MIDDLEWARE = [
@@ -78,6 +79,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # Busca las pruebas de las apps en src al ejecutar manage.py test desde la raíz.
 TEST_RUNNER = "config.test_runner.DescubridorPruebas"
+
+# Se define antes de crear tablas para que las relaciones usen este usuario.
+AUTH_USER_MODEL = "cuentas.Usuario"
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "web:portada"
+LOGOUT_REDIRECT_URL = "web:portada"
 
 
 # Database
