@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'web.apps.ConfiguracionWeb',
     'energia.apps.EnergiaConfig',
+    'asistente.apps.ConfiguracionAsistente',
 ]
 
 MIDDLEWARE = [

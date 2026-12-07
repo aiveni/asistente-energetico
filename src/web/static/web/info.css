@@ -1,0 +1,30 @@
+/* Presentación compartida de las secciones informativas de consumos y chat. */
+.info-page { padding: 48px 0 56px; font-size: 16px; }
+.info-intro { max-width: 760px; margin-bottom: 36px; }
+.info-state { display: inline-block; margin: 0 0 20px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 14px; font-weight: 600; }
+.info-lead { margin: 24px 0 16px; color: var(--muted); font-size: 18px; line-height: 1.75; }
+.info-note { margin: 0; font-size: 14px; color: var(--muted); }
+.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.info-card { padding: 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.info-card h2 { margin-bottom: 20px; font-size: 23px; line-height: 1.35; letter-spacing: -.4px; }
+.info-card p { color: var(--muted); line-height: 1.75; }
+.info-list { display: grid; gap: 14px; margin: 0; padding-left: 20px; line-height: 1.75; }
+.info-fields { margin: 0; }
+.info-fields dt { margin-top: 16px; font-weight: 600; }
+.info-fields dd { margin: 6px 0 0; color: var(--muted); line-height: 1.75; }
+.info-fields code { font-size: 14px; overflow-wrap: anywhere; }
+.info-card .info-detail { margin: 22px 0 0; font-size: 14px; }
+.info-actions { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); }
+.info-actions p { max-width: 65ch; margin-bottom: 18px; color: var(--muted); line-height: 1.75; }
+.info-primary { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 22px; border-radius: 8px; background: var(--green); color: white; font-weight: 600; text-decoration: none; }
+.info-primary:hover { background: var(--green-deep); }
+
+@media (max-width: 800px) {
+    .info-grid { grid-template-columns: 1fr; }
+    .info-page { padding-top: 36px; }
+}
+
+@media (max-width: 540px) {
+    .info-card { padding: 22px; }
+    .info-lead { font-size: 16px; }
+}

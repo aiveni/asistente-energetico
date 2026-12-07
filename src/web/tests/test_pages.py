@@ -1,4 +1,4 @@
-"""Comprueba la portada, el menú y el acceso al planificador sin usar la red."""
+"""Comprueba la portada, el menú y las páginas informativas sin usar la red."""
 
 from html.parser import HTMLParser
 from unittest.mock import patch
@@ -8,13 +8,14 @@ from django.urls import reverse
 
 
 class AnalizadorPagina(HTMLParser):
-    """Recoge enlaces y formularios, distinguiendo el menú y el contenido."""
+    """Recoge enlaces y controles, distinguiendo el menú y el contenido."""
 
     def __init__(self, contenido):
         """Analiza el HTML conservando los atributos relevantes de cada enlace."""
         super().__init__()
         self.enlaces = []
         self.formularios = []
+        self.controles = []
         self.identificadores_contenido = set()
         self.texto_contenido = []
         self._en_navegacion = False
@@ -41,6 +42,8 @@ class AnalizadorPagina(HTMLParser):
             self.enlaces.append(self._enlace)
         if etiqueta == "form":
             self.formularios.append(atributos)
+        if etiqueta in {"input", "textarea"}:
+            self.controles.append((etiqueta, atributos))
 
     def handle_endtag(self, etiqueta):
         """Termina el contexto del menú, del contenido o del enlace actual."""
@@ -60,11 +63,11 @@ class AnalizadorPagina(HTMLParser):
 
 
 class TestPaginas(SimpleTestCase):
-    """Verifica que portada y planificador tengan rutas y navegación propias."""
+    """Verifica las rutas, la navegación y los límites de las páginas del sitio."""
 
     @patch("energia.views.obtener_precios_con_cache")
     def test_portada_presenta_el_sitio_sin_formulario_ni_consulta(self, consulta):
-        """La portada presenta un acceso al planificador sin ejecutar búsquedas."""
+        """La portada enlaza las herramientas sin presentar un formulario propio."""
         respuesta = self.client.get(reverse("web:portada"))
 
         self.assertEqual(respuesta.status_code, 200)
@@ -72,11 +75,13 @@ class TestPaginas(SimpleTestCase):
         self.assertTemplateUsed(respuesta, "base.html")
         pagina = AnalizadorPagina(respuesta.content.decode())
         self.assertEqual(pagina.formularios, [])
-        self.assertTrue(any(
-            enlace["contenido"]
-            and enlace["atributos"].get("href") == reverse("energia:planificador")
-            for enlace in pagina.enlaces
-        ))
+        for nombre in ["energia:planificador", "energia:consumos", "asistente:chat"]:
+            with self.subTest(nombre=nombre):
+                self.assertTrue(any(
+                    enlace["contenido"]
+                    and enlace["atributos"].get("href") == reverse(nombre)
+                    for enlace in pagina.enlaces
+                ))
         self.assertNotIn("#como-funciona", [
             enlace["atributos"].get("href") for enlace in pagina.enlaces
         ])
@@ -99,14 +104,69 @@ class TestPaginas(SimpleTestCase):
         consulta.assert_not_called()
 
     @patch("energia.views.obtener_precios_con_cache")
+    def test_paginas_en_desarrollo_son_informativas(self, consulta):
+        """Consumos y Asistente explican su estado sin simular subida ni chat."""
+        paginas = [
+            ("energia:consumos", "energia/consumption.html"),
+            ("asistente:chat", "asistente/chat.html"),
+        ]
+        for nombre, plantilla in paginas:
+            with self.subTest(nombre=nombre):
+                respuesta = self.client.get(reverse(nombre))
+
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertTemplateUsed(respuesta, plantilla)
+                self.assertTemplateUsed(respuesta, "base.html")
+                self.assertContains(respuesta, "En desarrollo")
+                pagina = AnalizadorPagina(respuesta.content.decode())
+                self.assertEqual(pagina.formularios, [])
+                self.assertEqual(pagina.controles, [])
+                self.assertTrue(any(
+                    enlace["contenido"]
+                    and enlace["atributos"].get("href") == reverse("energia:planificador")
+                    for enlace in pagina.enlaces
+                ))
+
+        consulta.assert_not_called()
+
+    @patch("energia.views.obtener_precios_con_cache")
+    def test_paginas_en_desarrollo_no_interpretan_parametros_de_busqueda(self, consulta):
+        """Los parámetros del planificador no activan cálculos en páginas futuras."""
+        for nombre in ["energia:consumos", "asistente:chat"]:
+            with self.subTest(nombre=nombre):
+                respuesta = self.client.get(reverse(nombre), {
+                    "fecha": "2026-11-15",
+                    "inicio": "18",
+                    "fin": "22",
+                })
+
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertContains(respuesta, "En desarrollo")
+                pagina = AnalizadorPagina(respuesta.content.decode())
+                self.assertEqual(pagina.formularios, [])
+                self.assertEqual(pagina.controles, [])
+
+        consulta.assert_not_called()
+
+    @patch("energia.views.obtener_precios_con_cache")
     def test_menu_marca_la_pagina_actual_y_la_marca_lleva_a_portada(self, consulta):
-        """El menú enlaza ambas páginas y solo identifica como actual la abierta."""
+        """El menú enlaza las cuatro páginas y solo marca como actual la abierta."""
         portada = reverse("web:portada")
         planificador = reverse("energia:planificador")
+        consumos = reverse("energia:consumos")
+        asistente = reverse("asistente:chat")
         self.assertEqual(portada, "/")
         self.assertEqual(planificador, "/planificador/")
+        self.assertEqual(consumos, "/consumos/")
+        self.assertEqual(asistente, "/asistente/")
+        enlaces_esperados = [
+            ("Inicio", portada),
+            ("Planificador", planificador),
+            ("Consumos", consumos),
+            ("Asistente", asistente),
+        ]
 
-        for ruta in [portada, planificador]:
+        for _, ruta in enlaces_esperados:
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 200)
@@ -117,7 +177,7 @@ class TestPaginas(SimpleTestCase):
                 self.assertCountEqual([
                     (enlace["texto"].strip(), enlace["atributos"].get("href"))
                     for enlace in enlaces_menu
-                ], [("Inicio", portada), ("Planificador", planificador)])
+                ], enlaces_esperados)
                 enlaces_actuales = [
                     enlace for enlace in enlaces_menu
                     if "aria-current" in enlace["atributos"]

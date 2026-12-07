@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 
-Actualizado: 20-11-2026. Contexto para retomar el trabajo y revisar sus motivos.
+Actualizado: 07-12-2026. Contexto para retomar el trabajo y revisar sus motivos.
 
 ## Producto y ritmo
 
@@ -270,9 +270,9 @@ y Django 6.1.3. `.venv`, la base SQLite local y los documentos de `_local/` se
 excluyen de Git. Las tablas incluidas por Django no implican tener modelos
 propios ni almacenamiento de los precios consultados.
 
-Las pruebas se ejecutan con `python manage.py test`. Son 68: motor (6), adaptador
+Las pruebas se ejecutan con `python manage.py test`. Son 70: motor (6), adaptador
 (22), consulta HTTP (11), planificador (16), caché (6), formulario (3) y portada y
-navegación (4). Las llamadas externas se simulan para comprobar
+navegación y páginas informativas (6). Las llamadas externas se simulan para comprobar
 éxitos y errores sin depender de la disponibilidad de REData. Las pruebas de
 la web utilizan SimpleTestCase porque este recorrido no accede a una base de datos.
 
@@ -332,8 +332,21 @@ orden de las reglas móviles y de movimiento reducido. El antiguo `estilos.css`
 se retira de los fuentes. Las seis capturas de portada y resultado, a 1280,
 390 y 320 px, son idénticas a las anteriores tras la separación.
 
-Las cuatro pruebas nuevas verifican la navegación, la separación de la portada
-y el destino del formulario; las pruebas anteriores mantienen cálculo y errores.
+Las pruebas de páginas generales verifican la navegación, la separación de la
+portada y el destino del formulario; las pruebas de energía mantienen cálculo y errores.
+
+El 07-12-2026 se completa el paso 4: `/consumos/` se mantiene en `energia`, con
+la vista `consumos` y `consumption.html`; `/asistente/` pertenece a la nueva app
+`asistente`, con la vista `chat` y `chat.html`. Ambas son páginas informativas
+públicas, con el estado «En desarrollo», alcance previsto y un enlace al
+planificador. El procesamiento de CSV y las llamadas a modelos siguen en sus
+hitos funcionales. Las nuevas vistas solo renderizan sus plantillas.
+
+Los estilos de ambas páginas se comparten en `web/info.css`; el menú y la
+portada enlazan las cuatro secciones. Se amplían las pruebas de navegación y
+se añaden dos casos para comprobar contenido, ausencia de controles de entrada
+y consultas, incluso al recibir parámetros del planificador. Las cuatro páginas
+se revisan a 1280, 390 y 320 px sin desbordamiento horizontal.
 
 La revisión del proyecto de ese mismo día está en
 [revision-2026-11-20.md](revision-2026-11-20.md). Sus recomendaciones, como

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Asistente · Asistente energético{% endblock %}
+{% block descripcion %}Conoce el futuro chat para consultar resultados y planificar consumos con cálculos comprobables.{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'web/info.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="info-page">
+    <section class="info-intro" aria-labelledby="assistant-title">
+        <p class="info-state">En desarrollo</p>
+        <h1 id="assistant-title">Pregunta por tus <em>datos.</em></h1>
+        <p class="info-lead">El futuro asistente te permitirá consultar resultados y pedir comparaciones en lenguaje natural, apoyándose en las herramientas de cálculo.</p>
+        <p class="info-note">El chat estará disponible en una próxima versión.</p>
+    </section>
+
+    <div class="info-grid">
+        <section class="info-card" aria-labelledby="questions-title">
+            <h2 id="questions-title">Qué podrás preguntar</h2>
+            <ul class="info-list">
+                <li>«¿Qué dos horas me convienen entre las 18 y las 23?»</li>
+                <li>«¿En qué horas concentro más consumo?»</li>
+                <li>«¿Qué cambia si desplazo este consumo a otro horario?»</li>
+            </ul>
+            <p class="info-detail">Las preguntas sobre tus consumos necesitarán los datos del análisis previsto.</p>
+        </section>
+        <section class="info-card" aria-labelledby="answers-title">
+            <h2 id="answers-title">Cómo serán las respuestas</h2>
+            <p>El asistente utilizará los resultados de las herramientas para explicar sus recomendaciones.</p>
+            <ul class="info-list">
+                <li>Con fechas, unidades y supuestos visibles.</li>
+                <li>Con cifras que puedas contrastar con los cálculos.</li>
+                <li>Con una explicación cuando falten datos para responder.</li>
+            </ul>
+        </section>
+    </div>
+
+    <section class="info-actions" aria-label="Herramientas disponibles">
+        <p>Ya puedes consultar una recomendación y revisar los precios que la explican.</p>
+        <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
+    </section>
+</div>
+{% endblock %}

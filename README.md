@@ -21,8 +21,8 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Próximo hito local. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Después de validar los cálculos; puede desarrollarse en local. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Página informativa preparada; función del próximo hito local. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -65,6 +65,8 @@ se retomará la preparación del servidor y del alojamiento.
 ## Qué hace actualmente
 
 La portada en `/` presenta las herramientas disponibles y enlaza al planificador.
+`/consumos/` y `/asistente/` explican sus funciones previstas con el estado
+«En desarrollo». El menú conecta las cuatro secciones y marca la página actual.
 El planificador en `/planificador/` recibe fecha y horas mediante un formulario GET, valida la búsqueda,
 obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
@@ -166,9 +168,9 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 68 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 70 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
-formulario y cuatro de portada y navegación. Las pruebas web no usan una
+formulario y seis de portada, navegación y páginas informativas. Las pruebas web no usan una
 base de datos. El comando prepara la configuración de Django para ejecutarlas.
 
 GitHub Actions ejecuta la instalación desde `uv.lock` y las pruebas al subir
@@ -202,6 +204,7 @@ src/
         templates/web/home.html Portada con acceso al planificador
         static/web/base.css    Estilos comunes del sitio
         static/web/home.css    Estilos propios de la portada
+        static/web/info.css    Estilos compartidos de las páginas informativas
         tests/test_pages.py    Portada, navegación y enlaces del formulario
     energia/
         forms.py               Campos y validaciones del formulario
@@ -215,6 +218,11 @@ src/
         tests/                 Pruebas del motor, adaptador, consulta y web
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
+    asistente/
+        apps.py                Registro de la app del futuro chat
+        views.py               Página informativa del asistente
+        urls.py                Ruta asistente:chat en /asistente/
+        templates/asistente/chat.html Alcance previsto del chat
 templates/
     base.html                  Estructura HTML compartida
     partials/                  _header.html, _footer.html y _messages.html
@@ -251,6 +259,13 @@ que se envía la búsqueda.
 `aria-current`. `web:portada` y `energia:planificador` permiten generar los
 enlaces con los nombres de sus apps; el formulario apunta a `/planificador/`.
 La portada no consulta precios, aunque reciba parámetros de una búsqueda.
+
+`src/energia/templates/energia/consumption.html` y
+`src/asistente/templates/asistente/chat.html` usan `web/info.css`. Explican el
+análisis y el chat previstos y enlazan al planificador. La subida de archivos y
+el chat real pertenecen a los bloques 5 y 6; estas páginas solo presentan su alcance.
+Las pruebas comprueban que no muestran formularios ni consultan precios y que
+el menú señala correctamente cada una de las cuatro páginas.
 
 La vista prepara la tabla después de calcular correctamente. Solo incluye el
 horario solicitado y marca los dos intervalos recomendados. Los importes se
@@ -341,7 +356,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Continuar la estructura web: preparar las páginas informativas de consumos y chat, las páginas de error y las cuentas de usuario.
+1. Completar la estructura web con las páginas de error y las cuentas de usuario.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

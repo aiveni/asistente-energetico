@@ -1,11 +1,12 @@
 # Estructura de la aplicación web
 
-Estado: **pasos 1, 1b, 2 y 3 implementados; pasos 4 a 6 pendientes.** Actualizado el
-20-11-2026. Aitor aprueba las secciones; cada una puede llegar ahora o con su
+Estado: **pasos 1, 1b, 2, 3 y 4 completados; pasos 5 y 6 pendientes.**
+Actualizado el 07-12-2026.
+Aitor aprueba las secciones; cada una puede llegar ahora o con su
 hito. Se avanza por pasos (sección 10), con cambios del asistente cuando Aitor
 los pide y commits únicamente cuando los autorice. La reorganización en `src/`
-está guardada en el commit `e445e7c` y el paso 2 en `be1044d`; el paso 3 queda
-sin commit.
+está guardada en el commit `e445e7c`, el paso 2 en `be1044d` y el paso 3 en
+`b86a72e`; el paso 4 queda sin commit.
 
 Este documento explica cómo pasar de una única plantilla a una aplicación web
 con plantilla base, menú y varias secciones, sin cambiar la lógica del
@@ -17,23 +18,34 @@ planificador ni los servicios.
   `src/web/templates/web/home.html`.
 - El planificador usa `energia.views.planificador`, en `/planificador/`
   (`energia:planificador`), con `src/energia/templates/energia/planner.html`.
-- Ambas páginas extienden `templates/base.html`. La base contiene el HTML
+- Consumos usa `energia.views.consumos`, en `/consumos/` (`energia:consumos`),
+  con `src/energia/templates/energia/consumption.html`.
+- Asistente usa `asistente.views.chat`, en `/asistente/` (`asistente:chat`),
+  con `src/asistente/templates/asistente/chat.html`. Su app está registrada con
+  `asistente.apps.ConfiguracionAsistente`.
+- Las cuatro páginas extienden `templates/base.html`. La base contiene el HTML
   general e incluye `partials/_header.html`,
   `partials/_footer.html` y `partials/_messages.html`.
-- El menú común enlaza Inicio y Planificador, con `aria-current="page"` en la
-  sección actual. La etiqueta PVPC y «Cómo funciona» están en el planificador.
+- El menú común enlaza Inicio, Planificador, Consumos y Asistente, con
+  `aria-current="page"` en la sección actual. La portada también enlaza las
+  páginas preparadas. La etiqueta PVPC y «Cómo funciona» están en el planificador.
 - `src/web/static/web/base.css` contiene los estilos comunes (variables,
   cabecera, menú y pie); `src/energia/static/energia/planner.css`, los propios
   del planificador. El archivo original `estilos.css` se ha eliminado.
   `src/web/static/web/home.css` contiene los estilos propios de la portada.
-- `manage.py` sigue en la raíz del repositorio; `config/`, `energia/` y `web/`
-  están dentro de `src/`. Las 68 pruebas se descubren y pasan desde la raíz:
-  las 64 anteriores y cuatro de la portada y sus enlaces.
+  `src/web/static/web/info.css` se comparte entre Consumos y Asistente.
+- Consumos y Asistente muestran «En desarrollo», explican su alcance y enlazan
+  al planificador. No hay subida real de CSV, formulario de chat ni llamadas a
+  un modelo de IA.
+- `manage.py` sigue en la raíz del repositorio; `config/`, `energia/`, `web/` y
+  `asistente/` están dentro de `src/`. Las 70 pruebas se descubren y pasan desde
+  la raíz: las 68 anteriores y dos nuevas para las páginas informativas.
 
 La extracción de la **plantilla base** y los **partials** reutilizables ya evita
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
-propia del planificador y la separación del CSS ya están implementados. Quedan
-las páginas preparadas de consumos y chat, los errores y las cuentas.
+propia del planificador, la separación del CSS y las páginas informativas de
+consumos y asistente ya están implementados. Quedan los errores, las cuentas
+y, después, las funciones reales de consumos y chat.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
 existentes. La plantilla del planificador se llama `planner.html` y los estilos
@@ -45,8 +57,8 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | --- | --- | --- | --- | --- | --- |
 | Portada | `/` | `web:portada` | `web` | Qué es el asistente, qué herramientas tiene, enlaces y límites generales. | Implementada |
 | Planificador | `/planificador/` | `energia:planificador` | `energia` | El planificador actual, sin cambios funcionales. | Implementado en su URL propia |
-| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | Primero, una página que explica qué hará y el CSV previsto. Después, la subida y el resumen del bloque 5. | Página pendiente, paso 4; función en el hito 5 |
-| Asistente | `/asistente/` | `asistente:chat` | `asistente` | Primero, una página explicativa. Después, el chat con function calling del bloque 6. | Página pendiente, paso 4; chat después |
+| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | Página «En desarrollo» con alcance, formato CSV previsto y enlace al planificador. | Página implementada; función en el hito 5 |
+| Asistente | `/asistente/` | `asistente:chat` | `asistente` | Página «En desarrollo» con preguntas previstas, criterios de respuesta y enlace al planificador. | Página implementada; chat real en el bloque 6 |
 | Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` | `cuentas` + `django.contrib.auth` | Entrar y salir. | Cuando haya datos por usuario; el modelo de usuario conviene crearlo antes (sección 8) |
 | Administración | `/admin/` | — | Django | Ya existe. | Ya existe |
 | Errores | — | — | `templates/` | Páginas `404.html` y `500.html` propias. | Pendientes, paso 5 |
@@ -58,7 +70,7 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | `src/config/` | Ajustes y rutas raíz. | Lógica. |
 | `src/web/` | Portada y páginas generales (más adelante: "acerca de", privacidad). | Cálculos de energía. |
 | `src/energia/` | Dominio: servicios (motor, precios y, en el hito 5, consumos) y sus páginas (planificador y consumos). | Llamadas al modelo de IA. |
-| `src/asistente/` | Chat: vista, cliente del modelo, definición y registro de herramientas. | Cálculos propios: llama a `energia.servicios`. |
+| `src/asistente/` | Hoy, página informativa; después, vista de chat, cliente del modelo, definición y registro de herramientas. | Cálculos propios: llama a `energia.servicios`. |
 | `src/cuentas/` | Modelo de usuario propio y acceso. | Datos de energía. |
 
 Se mantiene la decisión vigente de **una sola app de dominio** (`energia`). Los
@@ -84,17 +96,17 @@ manage.py                    entrada de comandos desde la raíz
 src/                         directorio de código; no es un paquete Python
     config/
         settings.py          BASE_DIR apunta a la raíz; DIRS y TEST_RUNNER
-        urls.py              incluye web, energia y admin; después las nuevas apps
+        urls.py              incluye web, energia, asistente y admin
         test_runner.py       descubrimiento de pruebas dentro de src/
         asgi.py
         wsgi.py
     energia/
         servicios/           módulos actuales; consumption.py en el hito 5
-        views.py             planificador y, después, consumos
-        urls.py              app_name = "energia"; ruta /planificador/
+        views.py             planificador y página informativa de consumos
+        urls.py              app_name = "energia"; /planificador/ y /consumos/
         static/energia/planner.css       estilos propios del planificador
         templates/energia/planner.html  plantilla actual del planificador
-        templates/energia/consumption.html  paso 4
+        templates/energia/consumption.html  página informativa ya implementada
         tests/               pruebas actuales; data/consumption_example.csv en el bloque 5
     web/                     portada implementada en el paso 2
         apps.py
@@ -102,13 +114,14 @@ src/                         directorio de código; no es un paquete Python
         urls.py              app_name = "web"
         static/web/base.css  estilos comunes del sitio
         static/web/home.css  estilos propios de la portada, ya implementados
+        static/web/info.css  estilos compartidos de las páginas informativas
         templates/web/home.html
         tests/test_pages.py
-    asistente/               pendiente de crear, paso 4
-        views.py
-        urls.py              app_name = "asistente"
-        templates/asistente/chat.html
-        tests/
+    asistente/               página informativa implementada en el paso 4
+        apps.py              ConfiguracionAsistente
+        views.py             chat: muestra el alcance previsto
+        urls.py              app_name = "asistente"; ruta /asistente/
+        templates/asistente/chat.html  sin formulario ni conexión a un modelo
     cuentas/                 pendiente de crear, paso 6
         models.py            Usuario(AbstractUser)
         admin.py
@@ -136,7 +149,8 @@ apunta a la raíz del repositorio. `TEMPLATES[0]["DIRS"]` utiliza
 en esa raíz.
 
 `manage.py` añade `src/` a la ruta de importación antes de cargar Django.
-Los paquetes se importan como `config`, `energia` y `web`, sin prefijo `src.`.
+Los paquetes se importan como `config`, `energia`, `web` y `asistente`, sin
+prefijo `src.`.
 No se crea `src/__init__.py` ni se añaden dependencias.
 
 `TEST_RUNNER` usa `config.test_runner.DescubridorPruebas`: busca por defecto
@@ -206,12 +220,14 @@ planificador ya utiliza este enlace específico:
 <nav class="site-nav" aria-label="Principal">
     <a href="{% url 'web:portada' %}"{% if actual == "web:portada" %} aria-current="page"{% endif %}>Inicio</a>
     <a href="{% url 'energia:planificador' %}"{% if actual == "energia:planificador" %} aria-current="page"{% endif %}>Planificador</a>
+    <a href="{% url 'energia:consumos' %}"{% if actual == "energia:consumos" %} aria-current="page"{% endif %}>Consumos</a>
+    <a href="{% url 'asistente:chat' %}"{% if actual == "asistente:chat" %} aria-current="page"{% endif %}>Asistente</a>
 </nav>
 {% endwith %}
 ```
 
-Los enlaces de consumos y asistente se incorporarán en el paso 4, cuando existan
-sus rutas. La marca del sitio también enlaza a `web:portada`.
+Las cuatro rutas ya existen. La marca del sitio enlaza a `web:portada` y cada
+sección marca únicamente su propio enlace como página actual.
 
 Notas sobre la separación de responsabilidades:
 
@@ -225,14 +241,16 @@ Notas sobre la separación de responsabilidades:
 ## 6. CSS
 
 La separación del CSS está implementada. La base carga `web/base.css`;
-el planificador añade `energia/planner.css` y la portada añade `web/home.css`
-mediante el bloque `estilos`.
+el planificador añade `energia/planner.css`, la portada añade `web/home.css` y
+las páginas de Consumos y Asistente añaden `web/info.css` mediante el bloque
+`estilos`.
 
 | Archivo | Contenido |
 | --- | --- |
 | `src/web/static/web/base.css` | Variables `:root`, reinicio, `.page-width`, `.sr-only`, `.skip-link`, `:focus-visible`, cabecera, `.brand`, menú, pie, `.eyebrow`, `h1` y botones genéricos. |
 | `src/energia/static/energia/planner.css` | `.planner-context`, `.intro`, `.workspace`, `.search-card`, campos del formulario, `.result-card`, `.prices-card`, `.empty-result` y `.how-it-works`. |
 | `src/web/static/web/home.css` | Estilos propios de la portada, ya existentes; permanecen en la app `web`. |
+| `src/web/static/web/info.css` | Presentación compartida de las páginas informativas de Consumos y Asistente. |
 
 Las 159 reglas del archivo original se han repartido entre las 39 comunes de
 `base.css` y las 120 propias de `planner.css`, conservando todas las reglas y
@@ -251,16 +269,36 @@ detecta enlaces a estáticos rotos.
 
 ## 7. Páginas preparadas (consumos y asistente)
 
-Mientras su función no exista, estas páginas explican con honestidad qué harán:
-estado "en desarrollo", qué datos pedirán y un enlace al planificador. **Sin
-formularios falsos ni resultados de ejemplo presentados como reales.**
+Las páginas informativas ya están implementadas. Muestran «En desarrollo»,
+explican qué harán y enlazan al planificador. **No contienen formularios falsos
+ni resultados de ejemplo presentados como reales.** Ambas cargan `web/info.css`.
 
-- **Consumos:** puede mostrar el formato previsto del bloque 5 (CSV UTF-8 con
-  columnas `fecha_hora` y `consumo_kwh`). Cuando se implemente la subida: un
+- **Consumos, estado actual:** `energia.views.consumos` muestra
+  `energia/consumption.html` en `/consumos/`. Describe el análisis previsto,
+  las columnas `fecha_hora` y `consumo_kwh` y los datos necesarios para comparar
+  costes. Todavía no recibe ni procesa archivos.
+- **Asistente, estado actual:** `asistente.views.chat` muestra
+  `asistente/chat.html` en `/asistente/`. Explica las preguntas previstas y que
+  las cifras deberán proceder de herramientas probadas. Todavía no hay
+  formulario de conversación ni llamadas a un modelo.
+
+La comprobación funcional del paso 4 incluye `check`, `collectstatic` y las
+70 pruebas con DEBUG desactivado: respuestas 200, contenido informativo, ausencia
+de formularios y consultas de precios en estas páginas y navegación con
+`aria-current`. El HTML y los CSS de las cuatro secciones devuelven HTTP 200 y
+los estilos servidos coinciden con sus fuentes. La revisión de Edge comprende
+12 capturas (cuatro páginas a 1280, 390 y 320 px), sin desbordamiento horizontal;
+se han inspeccionado las imágenes de escritorio y móvil para comprobar la
+legibilidad y el menú de cuatro enlaces.
+
+Funciones posteriores, fuera de esta entrega:
+
+- **Consumos:** el bloque 5 implementará el formato CSV UTF-8 previsto, con
+  columnas `fecha_hora` y `consumo_kwh`. Cuando se implemente la subida: un
   formulario POST con `{% csrf_token %}`, `enctype="multipart/form-data"`,
   `forms.FileField` y `request.FILES`. También límites de tamaño y no guardar el
   archivo si no hace falta (ver el tratamiento mínimo en el bloque 5).
-- **Asistente:** la primera versión del chat puede funcionar sin JavaScript. Un
+- **Asistente:** en el bloque 6, la primera versión del chat podrá funcionar sin JavaScript. Un
   formulario POST envía el mensaje, la vista llama al modelo con las herramientas
   y la página muestra la conversación. El historial va en la sesión, o en la base
   de datos si hay login. El streaming queda para más adelante.
@@ -312,15 +350,15 @@ En Cloud Run el disco del contenedor no se conserva, así que SQLite no sirve al
 
 Pasos pequeños, cada uno comprobable. Los commits requieren autorización
 expresa; el paso 1b está guardado en `e445e7c`, el paso 2 en `be1044d` y el paso 3
-permanece sin commit.
+en `b86a72e`. El paso 4 permanece sin commit.
 
 | Paso | Estado | Qué se hace | Cómo se comprueba |
 | --- | --- | --- | --- |
 | 1 | Hecho | `templates/base.html` y `partials`; `DIRS` en settings; el planificador extiende la base **sin cambiar de URL**. | Pasan las 64 pruebas; estructura HTML única y presentación revisada por Aitor. |
 | 1b | Hecho, commit `e445e7c` | `src/config/` y `src/energia/`; `manage.py` y plantillas comunes en raíz; rutas y descubrimiento de pruebas ajustados. | `check`, `collectstatic` y las 64 pruebas desde la raíz con DEBUG desactivado; una etiqueta explícita ejecuta las seis pruebas del motor. |
 | 2 | Hecho, commit `be1044d` | App `web` con la portada en `/`; el planificador en `/planificador/`; espacios de nombres y menú común. | Las pruebas de energía usan `reverse("energia:planificador")` y `energia/planner.html`. Pasan 68 pruebas, incluidas cuatro nuevas de portada, plantilla y navegación con `aria-current`. |
-| 3 | Hecho, sin commit | Separar las 159 reglas de `estilos.css` en `web/base.css` y `energia/planner.css`; cada plantilla carga los estilos correspondientes. | `check`, `collectstatic` y 68 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; seis capturas a 1280, 390 y 320 px idénticas por SHA256 a las anteriores. |
-| 4 | Pendiente | Páginas preparadas `/consumos/` y `/asistente/` (crear la app `asistente`). | Pruebas de respuesta 200 y de `aria-current` en el menú. |
+| 3 | Hecho, commit `b86a72e` | Separar las 159 reglas de `estilos.css` en `web/base.css` y `energia/planner.css`; cada plantilla carga los estilos correspondientes. | `check`, `collectstatic` y 68 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; seis capturas a 1280, 390 y 320 px idénticas por SHA256 a las anteriores. |
+| 4 | Hecho, sin commit | Páginas informativas `/consumos/` y `/asistente/`, nueva app `asistente`, CSS compartido `web/info.css` y menú de cuatro secciones. | `check`, `collectstatic` y 70 pruebas con DEBUG desactivado; HTML y CSS con HTTP 200; navegación con `aria-current`; 12 capturas a 1280, 390 y 320 px sin desbordamiento horizontal y revisión visual de legibilidad y menú. Sin formularios ni llamadas a precios o IA en las páginas informativas. |
 | 5 | Pendiente | `404.html` y `500.html`. La de 500 debe ser sencilla y no depender del contexto, porque Django la renderiza sin él. | Prueba: con DEBUG desactivado, una URL inexistente devuelve 404 con `404.html`. |
 | 6 | Pendiente | App `cuentas`: modelo de usuario, login y logout (sección 8). | Pruebas de acceso, salida por POST y redirección de las páginas protegidas. |
 

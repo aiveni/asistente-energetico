@@ -17,6 +17,8 @@
 .home-status--planned { background: transparent; border: 1px solid var(--line); color: var(--muted); }
 .home-card h3 { margin-bottom: 12px; font-size: 20px; }
 .home-card > p:last-child { margin-bottom: 0; color: var(--muted); line-height: 1.75; }
+.home-card > p:not(.home-status) { color: var(--muted); line-height: 1.75; }
+.home-card-link { display: inline-block; padding-block: 8px; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
 
 @media (max-width: 800px) {
     .home-hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0; }

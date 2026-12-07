@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Consumos · Asistente energético{% endblock %}
+{% block descripcion %}Conoce el análisis previsto de consumos horarios y los datos necesarios para comparar escenarios.{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'web/info.css' %}">{% endblock %}
+
+{% block contenido %}
+<div class="info-page">
+    <section class="info-intro" aria-labelledby="consumption-title">
+        <p class="info-state">En desarrollo</p>
+        <h1 id="consumption-title">Entiende tu <em>consumo.</em></h1>
+        <p class="info-lead">Estamos preparando una herramienta para revisar cuándo utilizas más energía y comparar cambios de horario con datos y supuestos claros.</p>
+        <p class="info-note">La carga de archivos estará disponible en una próxima versión.</p>
+    </section>
+
+    <div class="info-grid">
+        <section class="info-card" aria-labelledby="analysis-title">
+            <h2 id="analysis-title">Qué podrás revisar</h2>
+            <ul class="info-list">
+                <li>Tu consumo total y su distribución por horas y días.</li>
+                <li>Los intervalos de mayor consumo y la cobertura de tus datos.</li>
+                <li>El coste de la energía con precios compatibles con esas fechas.</li>
+                <li>Un cambio de horario que elijas, conservando la energía total.</li>
+            </ul>
+        </section>
+        <section class="info-card" aria-labelledby="data-title">
+            <h2 id="data-title">Qué datos necesitarás</h2>
+            <p>El primer formato previsto es un CSV de consumos horarios de un suministro, con estas columnas:</p>
+            <dl class="info-fields">
+                <dt><code>fecha_hora</code></dt>
+                <dd>Inicio de cada intervalo, con fecha, hora y desplazamiento horario.</dd>
+                <dt><code>consumo_kwh</code></dt>
+                <dd>Energía consumida durante esa hora, expresada en kWh.</dd>
+            </dl>
+            <p class="info-detail">Para estimar costes también harán falta precios correspondientes al mismo periodo. Cada comparación mostrará sus supuestos.</p>
+        </section>
+    </div>
+
+    <section class="info-actions" aria-label="Herramientas disponibles">
+        <p>Mientras tanto, ya puedes elegir cuándo consumir con los precios PVPC.</p>
+        <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
+    </section>
+</div>
+{% endblock %}

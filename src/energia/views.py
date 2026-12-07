@@ -70,3 +70,8 @@ def planificador(request):
             "detalle_precios": detalle_precios,
         },
     )
+
+
+def consumos(request):
+    """Presenta el análisis previsto y sus datos de entrada sin procesar archivos."""
+    return render(request, "energia/consumption.html")
