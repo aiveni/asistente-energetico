@@ -130,14 +130,33 @@ del 15-11-2026: 0,40, 1,20, 0,80 y 0,40 kWh. Se comprueba un total de
 2,80 kWh y un máximo de 1,20 kWh entre las 19:00 y las 20:00. El lector
 convierte las filas; el cálculo del resumen todavía no tiene un servicio propio.
 
-Se añaden ocho pruebas sin Django ni red que comprueban la muestra, las
-conversiones de zona horaria, cero y los errores de cabecera, filas, fechas y
-consumos. Pasan collectstatic y las 93 pruebas del proyecto con DEBUG desactivado.
+La primera entrega añade ocho pruebas sin Django ni red que comprueban la
+muestra, las conversiones de zona horaria, cero y los errores de cabecera,
+filas, fechas y consumos. En esa entrega pasan collectstatic y las 93 pruebas
+del proyecto con DEBUG desactivado.
 
-Este paso cubre la lectura inicial. Siguen pendientes la validación de
-duplicados, huecos, cambios de hora y duración máxima, además de los límites
-y tratamiento del archivo subido. La página `/consumos/` continúa informativa;
-la subida, los cálculos de costes y el almacenamiento no se incorporan aquí.
+Después se amplía el lector para exigir una serie de intervalos únicos,
+en orden cronológico y separados por exactamente una hora real. Se rechazan
+los duplicados, incluso si usan otro desplazamiento, el desorden y las horas
+ausentes, indicando la fila. El archivo debe llegar ordenado; el servicio
+conserva sus filas y no las reorganiza. Solo se exige continuidad dentro del
+periodo aportado, sin exigir días completos ni rellenar huecos con cero.
+
+La identidad, el orden y las diferencias se comprueban en UTC, manteniendo
+la salida en Europe/Madrid. Así, el salto de primavera no crea un hueco falso
+y las dos horas locales iguales de otoño, con desplazamientos distintos,
+representan intervalos consecutivos válidos. Esta compatibilidad se limita
+al lector: el adaptador de precios actual sigue rechazando días con cambio
+de hora y deberá revisarse antes de calcular sus costes.
+
+Las pruebas del lector pasan a once e incluyen duplicados con distintos
+desplazamientos, desorden y huecos, además de continuidad al cruzar medianoche
+y en ambos cambios de hora. Pasan collectstatic y las 96 pruebas del proyecto
+con DEBUG desactivado.
+
+Siguen pendientes la duración máxima, los límites y el tratamiento del
+archivo subido. La página `/consumos/` continúa informativa; la subida,
+los cálculos de costes y el almacenamiento no se incorporan aquí.
 
 ## Motor determinista separado de la web
 

@@ -1,7 +1,7 @@
 """Pruebas del lector de consumos CSV con archivos ficticios y sin Django ni red."""
 
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
@@ -11,7 +11,7 @@ from energia.servicios.consumption import leer_consumos_csv
 
 
 class TestLeerConsumosCsv(unittest.TestCase):
-    """Comprueba la lectura y cada registro sin validar todavía la serie horaria."""
+    """Comprueba los registros y la continuidad de sus instantes reales."""
 
     CABECERA = "fecha_hora,consumo_kwh\n"
     ZONA_MADRID = ZoneInfo("Europe/Madrid")
@@ -25,6 +25,12 @@ class TestLeerConsumosCsv(unittest.TestCase):
             + "\n"
         )
         with self.assertRaisesRegex(ValueError, r"\bFila 3\b"):
+            leer_consumos_csv(StringIO(contenido))
+
+    def _comprobar_serie_invalida(self, fechas, fila, motivo):
+        """Exige el motivo y la fila del primer intervalo incompatible con la serie."""
+        contenido = self.CABECERA + "".join(f"{fecha},0.40\n" for fecha in fechas)
+        with self.assertRaisesRegex(ValueError, rf"\bFila {fila}\b.*{motivo}"):
             leer_consumos_csv(StringIO(contenido))
 
     def test_lee_la_muestra_con_decimal_total_y_pico_conocidos(self):
@@ -71,20 +77,77 @@ class TestLeerConsumosCsv(unittest.TestCase):
                 self.assertEqual(consumos[0]["fecha_hora"].tzinfo, self.ZONA_MADRID)
                 self.assertIsInstance(consumos[0]["consumo_kwh"], Decimal)
 
-    def test_conserva_el_orden_del_archivo(self):
-        """La lectura no ordena los registros ni cambia sus consumos asociados."""
-        archivo = StringIO(
-            self.CABECERA
-            + "2026-11-15T19:00:00+01:00,1.20\n"
-            + "2026-11-15T18:00:00+01:00,0.40\n"
-        )
+    def test_rechaza_registros_fuera_de_orden_sin_ordenarlos(self):
+        """Los instantes deben avanzar incluso cuando comparten la hora local de otoño."""
+        casos = [
+            ["2026-11-15T19:00:00+01:00", "2026-11-15T18:00:00+01:00"],
+            ["2026-10-25T02:00:00+01:00", "2026-10-25T02:00:00+02:00"],
+        ]
+        for fechas in casos:
+            with self.subTest(fechas=fechas):
+                self._comprobar_serie_invalida(fechas, 3, "orden cronológico")
 
-        consumos = leer_consumos_csv(archivo)
+    def test_rechaza_instantes_repetidos_con_distintos_desplazamientos(self):
+        """Un instante repetido se identifica también si aparece después de otra hora."""
+        casos = [
+            (["2026-11-15T18:00:00+01:00", "2026-11-15T17:00:00Z"], 3),
+            ([
+                "2026-11-15T18:00:00+01:00",
+                "2026-11-15T19:00:00+01:00",
+                "2026-11-15T17:00:00Z",
+            ], 4),
+        ]
+        for fechas, fila in casos:
+            with self.subTest(fechas=fechas):
+                self._comprobar_serie_invalida(fechas, fila, "repetido")
 
-        self.assertEqual([
-            (registro["fecha_hora"].hour, registro["consumo_kwh"])
-            for registro in consumos
-        ], [(19, Decimal("1.20")), (18, Decimal("0.40"))])
+    def test_rechaza_huecos_entre_instantes_reales(self):
+        """Saltar la hora repetida de otoño deja un hueco aunque la hora local avance uno."""
+        casos = [
+            ["2026-11-15T18:00:00+01:00", "2026-11-15T20:00:00+01:00"],
+            ["2026-10-25T02:00:00+02:00", "2026-10-25T03:00:00+01:00"],
+        ]
+        for fechas in casos:
+            with self.subTest(fechas=fechas):
+                self._comprobar_serie_invalida(fechas, 3, "Faltan horas")
+
+    def test_acepta_medianoche_y_cambios_de_hora_con_continuidad_real(self):
+        """Medianoche y los saltos de reloj conservan intervalos de una hora real."""
+        casos = [
+            (
+                ["2026-11-15T23:00:00+01:00", "2026-11-16T00:00:00+01:00"],
+                [datetime(2026, 11, 15, 22, tzinfo=timezone.utc),
+                 datetime(2026, 11, 15, 23, tzinfo=timezone.utc)],
+            ),
+            (
+                ["2026-03-29T01:00:00+01:00", "2026-03-29T03:00:00+02:00"],
+                [datetime(2026, 3, 29, 0, tzinfo=timezone.utc),
+                 datetime(2026, 3, 29, 1, tzinfo=timezone.utc)],
+            ),
+            (
+                ["2026-10-25T02:00:00+02:00", "2026-10-25T02:00:00+01:00"],
+                [datetime(2026, 10, 25, 0, tzinfo=timezone.utc),
+                 datetime(2026, 10, 25, 1, tzinfo=timezone.utc)],
+            ),
+        ]
+        for fechas, instantes_esperados in casos:
+            with self.subTest(fechas=fechas):
+                contenido = self.CABECERA + "".join(
+                    f"{fecha},{consumo}\n"
+                    for fecha, consumo in zip(fechas, ["0.40", "1.20"])
+                )
+
+                consumos = leer_consumos_csv(StringIO(contenido))
+
+                self.assertEqual([
+                    registro["fecha_hora"].astimezone(timezone.utc)
+                    for registro in consumos
+                ], instantes_esperados)
+                self.assertEqual([
+                    registro["consumo_kwh"] for registro in consumos
+                ], [Decimal("0.40"), Decimal("1.20")])
+                for registro in consumos:
+                    self.assertEqual(registro["fecha_hora"].tzinfo, self.ZONA_MADRID)
 
     def test_rechaza_cabeceras_distintas_del_formato_exacto(self):
         """Las dos columnas deben tener los nombres y el orden acordados."""

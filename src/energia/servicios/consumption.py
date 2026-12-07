@@ -1,7 +1,7 @@
 """Lectura y conversión de archivos de consumo horario independiente de Django."""
 
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
@@ -15,19 +15,21 @@ def leer_consumos_csv(archivo):
             y newline="" para admitir UTF-8 con o sin marca inicial.
 
     Returns:
-        Lista de diccionarios en el orden del archivo, con fecha_hora como
-        datetime en Europe/Madrid y consumo_kwh como Decimal. Cada fecha
-        representa el inicio del intervalo de una hora al que corresponde
-        la energía consumida.
+        Lista de diccionarios en el orden cronológico del archivo, con
+        fecha_hora como datetime en Europe/Madrid y consumo_kwh como Decimal.
+        Cada fecha representa el inicio del intervalo de una hora al que
+        corresponde la energía consumida.
 
     Raises:
         ValueError: Si la cabecera, las columnas o los valores no son válidos,
-            o si no hay registros de consumo. Los errores de fila indican
+            si no hay registros de consumo, o si los intervalos están repetidos,
+            desordenados o separados por un hueco. Los errores de fila indican
             su posición contando la cabecera como la primera fila.
 
-    Esta primera versión no comprueba intervalos duplicados, horas ausentes,
-    cambios de hora ni la duración máxima del periodo. El llamante conserva
-    la responsabilidad de cerrar el archivo.
+    Se exige continuidad entre la primera y la última fila, sin exigir un día
+    completo ni rellenar horas con ceros. Las comparaciones se hacen en UTC
+    para respetar los cambios de hora. La duración máxima del periodo sigue
+    pendiente. El llamante conserva la responsabilidad de cerrar el archivo.
     """
     lector = csv.DictReader(archivo)
 
@@ -35,6 +37,8 @@ def leer_consumos_csv(archivo):
         raise ValueError("Las columnas deben ser fecha_hora,consumo_kwh.")
 
     consumos = []
+    instantes_vistos = set()
+    instante_anterior = None
 
     for numero, fila in enumerate(lector, start=2):
         if None in fila or any(valor is None for valor in fila.values()):
@@ -66,6 +70,27 @@ def leer_consumos_csv(archivo):
             raise ValueError(
                 f"Fila {numero}: el consumo debe ser finito y no negativo."
             )
+
+        # UTC distingue las dos horas locales iguales del cambio de otoño y
+        # permite medir la hora real transcurrida durante el salto de primavera.
+        instante = fecha_hora.astimezone(timezone.utc)
+
+        if instante in instantes_vistos:
+            raise ValueError(f"Fila {numero}: el intervalo está repetido.")
+
+        if instante_anterior is not None:
+            if instante < instante_anterior:
+                raise ValueError(
+                    f"Fila {numero}: los intervalos deben estar en orden cronológico."
+                )
+
+            if instante - instante_anterior != timedelta(hours=1):
+                raise ValueError(
+                    f"Fila {numero}: Faltan horas entre este intervalo y el anterior."
+                )
+
+        instantes_vistos.add(instante)
+        instante_anterior = instante
 
         consumos.append({
             "fecha_hora": fecha_hora,

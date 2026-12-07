@@ -185,7 +185,8 @@ Los ejemplos se ejecutan como módulos (`-m`) desde `src/`, donde está el paque
 `energia.servicios.consumption.leer_consumos_csv` recibe un archivo de texto
 abierto y devuelve registros con fechas en Europe/Madrid y energía como Decimal
 en kWh. Comprueba las columnas, fechas con desplazamiento, horas exactas y
-consumos finitos y no negativos. Para probarlo desde PowerShell en la raíz:
+consumos finitos y no negativos. Exige intervalos únicos, ordenados y
+consecutivos. Para probarlo desde PowerShell en la raíz:
 
 ```powershell
 @'
@@ -206,9 +207,13 @@ print("Total:", total, "kWh")
 El resultado esperado es 4 registros y 2.80 kWh. Cada fecha indica el inicio
 del intervalo de una hora; la muestra cubre 18:00–22:00 del 15-11-2026.
 El total se calcula en este ejemplo para contrastarlo con la suma manual;
-el lector solo convierte y valida las filas. Siguen pendientes los duplicados,
-huecos, cambios de hora y límite de una semana antes de incorporar la subida
-a la web. `/consumos/` conserva su página informativa.
+el lector convierte y valida tanto las filas como su continuidad. Rechaza
+intervalos repetidos, desordenados o separados por horas ausentes, indicando
+la fila. Las comparaciones se hacen en UTC para respetar los cambios de hora,
+y la salida mantiene Europe/Madrid. Se admiten tramos parciales, sin exigir
+días completos ni rellenar huecos con cero. Siguen pendientes el límite de
+una semana y las condiciones de subida a la web. `/consumos/` conserva su
+página informativa.
 
 ## Ejecutar las pruebas
 
@@ -220,11 +225,11 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 93 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 96 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-ocho del lector CSV y doce de autenticación. Estas últimas usan `TestCase` y una base temporal con
-usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
+once del lector CSV y doce de autenticación. Estas últimas usan `TestCase` y
+una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
 GitHub Actions ejecuta la instalación desde `uv.lock` y las pruebas al subir
@@ -442,7 +447,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Completar la validación temporal del lector CSV: duplicados, huecos, cambios de hora y duración máxima; la muestra ficticia y la lectura inicial están preparadas.
+1. Aplicar el límite de una semana al lector CSV; la muestra y la validación de filas, orden, duplicados y continuidad están preparadas.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.
