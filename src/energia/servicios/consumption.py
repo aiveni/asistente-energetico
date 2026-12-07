@@ -1,9 +1,13 @@
-"""Lectura y conversión de archivos de consumo horario independiente de Django."""
+"""Lectura, validación y resumen de consumos horarios independientes de Django."""
 
 import csv
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
+
+
+# Cada registro válido cubre una hora real, también durante los cambios de hora.
+MAXIMO_HORAS = 7 * 24
 
 
 def leer_consumos_csv(archivo):
@@ -23,13 +27,15 @@ def leer_consumos_csv(archivo):
     Raises:
         ValueError: Si la cabecera, las columnas o los valores no son válidos,
             si no hay registros de consumo, o si los intervalos están repetidos,
-            desordenados o separados por un hueco. Los errores de fila indican
-            su posición contando la cabecera como la primera fila.
+            desordenados o separados por un hueco, o si se superan 168 horas.
+            Los errores de fila indican su posición contando la cabecera
+            como la primera fila.
 
     Se exige continuidad entre la primera y la última fila, sin exigir un día
     completo ni rellenar horas con ceros. Las comparaciones se hacen en UTC
-    para respetar los cambios de hora. La duración máxima del periodo sigue
-    pendiente. El llamante conserva la responsabilidad de cerrar el archivo.
+    para respetar los cambios de hora. Se admiten hasta 168 intervalos:
+    siete días de 24 horas reales, incluyendo la hora completa de la última
+    fila. El llamante conserva la responsabilidad de cerrar el archivo.
     """
     lector = csv.DictReader(archivo)
 
@@ -41,6 +47,12 @@ def leer_consumos_csv(archivo):
     instante_anterior = None
 
     for numero, fila in enumerate(lector, start=2):
+        if len(consumos) >= MAXIMO_HORAS:
+            raise ValueError(
+                f"Fila {numero}: el periodo no puede superar "
+                f"{MAXIMO_HORAS} horas (7 días)."
+            )
+
         if None in fila or any(valor is None for valor in fila.values()):
             raise ValueError(
                 f"Fila {numero}: debe tener exactamente dos columnas."
@@ -101,3 +113,47 @@ def leer_consumos_csv(archivo):
         raise ValueError("El archivo no contiene consumos.")
 
     return consumos
+
+
+def _fin_intervalo(inicio):
+    """Devuelve el final de una hora real en Madrid, respetando cambios de hora."""
+    return (
+        inicio.astimezone(timezone.utc) + timedelta(hours=1)
+    ).astimezone(ZoneInfo("Europe/Madrid"))
+
+
+def resumir_consumos(consumos):
+    """Resume una lista de registros previamente validada por leer_consumos_csv.
+
+    Args:
+        consumos: Lista no vacía, ordenada y continua que devuelve el lector.
+            Se reutiliza su validación; esta función no vuelve a validar filas.
+
+    Returns:
+        Diccionario con consumo_total_kwh como Decimal, numero_intervalos,
+        inicio incluido y fin excluido del periodo, y mayor_consumo con su
+        inicio, fin y consumo_kwh. Las fechas conservan Europe/Madrid.
+        En empate se elige el primer intervalo, que es el más temprano.
+        No modifica los registros recibidos.
+
+    Raises:
+        ValueError: Si la lista de consumos está vacía.
+    """
+    if not consumos:
+        raise ValueError("No hay consumos para resumir.")
+
+    mayor = max(consumos, key=lambda registro: registro["consumo_kwh"])
+
+    return {
+        "consumo_total_kwh": sum(
+            (registro["consumo_kwh"] for registro in consumos), Decimal("0")
+        ),
+        "numero_intervalos": len(consumos),
+        "inicio": consumos[0]["fecha_hora"],
+        "fin": _fin_intervalo(consumos[-1]["fecha_hora"]),
+        "mayor_consumo": {
+            "inicio": mayor["fecha_hora"],
+            "fin": _fin_intervalo(mayor["fecha_hora"]),
+            "consumo_kwh": mayor["consumo_kwh"],
+        },
+    }

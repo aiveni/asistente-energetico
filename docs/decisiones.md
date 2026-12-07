@@ -128,7 +128,7 @@ inválidos, infinitos, NaN o negativos. Se indica la fila en los errores de dato
 La muestra ficticia contiene cuatro intervalos entre las 18:00 y las 22:00
 del 15-11-2026: 0,40, 1,20, 0,80 y 0,40 kWh. Se comprueba un total de
 2,80 kWh y un máximo de 1,20 kWh entre las 19:00 y las 20:00. El lector
-convierte las filas; el cálculo del resumen todavía no tiene un servicio propio.
+convierte las filas; el cálculo del resumen se incorpora después como servicio propio.
 
 La primera entrega añade ocho pruebas sin Django ni red que comprueban la
 muestra, las conversiones de zona horaria, cero y los errores de cabecera,
@@ -154,9 +154,42 @@ desplazamientos, desorden y huecos, además de continuidad al cruzar medianoche
 y en ambos cambios de hora. Pasan collectstatic y las 96 pruebas del proyecto
 con DEBUG desactivado.
 
-Siguen pendientes la duración máxima, los límites y el tratamiento del
-archivo subido. La página `/consumos/` continúa informativa; la subida,
-los cálculos de costes y el almacenamiento no se incorporan aquí.
+Se incorpora después el límite de una semana, definido como 168 horas reales
+(7 × 24), desde el inicio del primer intervalo hasta el final del último.
+Incluye la hora completa de la última fila y se mide por tiempo transcurrido,
+también durante los cambios de hora. Como cada registro validado representa
+una hora consecutiva, se admiten hasta 168 registros; al encontrar uno más,
+se lanza ValueError con el número de fila, sin entregar un resultado parcial.
+
+Dos pruebas nuevas comprueban 167 y 168 intervalos válidos y el rechazo de
+169, con series de invierno, primavera y otoño. Pasan collectstatic y las
+98 pruebas del proyecto con DEBUG desactivado; trece corresponden al lector.
+
+Siguen pendientes los límites de tamaño y el tratamiento del archivo subido;
+el límite de intervalos no sustituye al límite de bytes de la futura subida.
+La página `/consumos/` continúa informativa; la subida, los cálculos de costes
+y el almacenamiento no se incorporan aquí.
+
+## Resumen de consumos independiente de la web
+
+El 07-12-2026 se añade `resumir_consumos` en `servicios/consumption.py`.
+Recibe la lista ordenada y continua que ya validó `leer_consumos_csv` y no
+repite esa validación. Rechaza una lista vacía. Devuelve consumo total en kWh
+como Decimal, número de intervalos, inicio incluido y fin excluido del periodo,
+y el intervalo de mayor consumo con su inicio, fin y energía. En empate se
+conserva el primero, que es el más temprano. No modifica los datos originales.
+
+El final del periodo y del intervalo máximo se calcula añadiendo una hora en
+UTC y convirtiendo a Madrid. Así se incluye la última hora completa y se
+mantiene la duración real al cruzar medianoche o un cambio de hora.
+El resumen se puede comprobar en la terminal y reutilizar después desde Django
+y el chat. La muestra devuelve 2,80 kWh, cobertura 18:00–22:00 y máximo de
+1,20 kWh entre 19:00 y 20:00. La distribución por horas/días y los costes
+siguen pendientes, al igual que su presentación web.
+
+Se añaden seis pruebas: muestra manual, ausencia de datos, empates y ceros,
+un único intervalo, finales durante ambos cambios de hora y conservación
+de la entrada. Pasan collectstatic y las 104 pruebas con DEBUG desactivado.
 
 ## Motor determinista separado de la web
 

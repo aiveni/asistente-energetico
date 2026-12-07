@@ -21,7 +21,7 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Lector Python inicial preparado; subida y análisis pendientes. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Lector y resumen Python preparados hasta 168 horas; subida y análisis web pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
@@ -186,34 +186,43 @@ Los ejemplos se ejecutan como módulos (`-m`) desde `src/`, donde está el paque
 abierto y devuelve registros con fechas en Europe/Madrid y energía como Decimal
 en kWh. Comprueba las columnas, fechas con desplazamiento, horas exactas y
 consumos finitos y no negativos. Exige intervalos únicos, ordenados y
-consecutivos. Para probarlo desde PowerShell en la raíz:
+consecutivos, hasta un máximo de 168 horas reales. Para probarlo desde
+PowerShell en la raíz:
 
 ```powershell
 @'
-from decimal import Decimal
 from pathlib import Path
-from energia.servicios.consumption import leer_consumos_csv
+from energia.servicios.consumption import leer_consumos_csv, resumir_consumos
 
 ruta = Path("energia/tests/data/consumption_example.csv")
 with ruta.open(encoding="utf-8-sig", newline="") as archivo:
     consumos = leer_consumos_csv(archivo)
 
-total = sum((fila["consumo_kwh"] for fila in consumos), Decimal("0"))
-print("Registros:", len(consumos))
-print("Total:", total, "kWh")
+resumen = resumir_consumos(consumos)
+mayor = resumen["mayor_consumo"]
+print("Registros:", resumen["numero_intervalos"])
+print("Total:", resumen["consumo_total_kwh"], "kWh")
+print("Periodo:", resumen["inicio"].isoformat(), "hasta", resumen["fin"].isoformat())
+print("Mayor consumo:", mayor["inicio"].isoformat(), "hasta", mayor["fin"].isoformat())
+print("Consumo de ese intervalo:", mayor["consumo_kwh"], "kWh")
 '@ | uv run --directory src python -
 ```
 
-El resultado esperado es 4 registros y 2.80 kWh. Cada fecha indica el inicio
-del intervalo de una hora; la muestra cubre 18:00–22:00 del 15-11-2026.
-El total se calcula en este ejemplo para contrastarlo con la suma manual;
-el lector convierte y valida tanto las filas como su continuidad. Rechaza
+El resultado esperado es 4 registros y 2.80 kWh, con un máximo de 1.20 kWh
+entre las 19:00 y las 20:00. Cada fecha indica el inicio del intervalo de una
+hora; la muestra cubre 18:00–22:00 del 15-11-2026. `resumir_consumos` recibe
+la lista ya validada por el lector y devuelve total, número de intervalos,
+periodo cubierto y el intervalo de mayor consumo. En empate elige el primero.
+Calcula el final de cada intervalo sumando una hora real en UTC y lo devuelve
+en Madrid. El lector convierte y valida las filas y su continuidad. Rechaza
 intervalos repetidos, desordenados o separados por horas ausentes, indicando
 la fila. Las comparaciones se hacen en UTC para respetar los cambios de hora,
 y la salida mantiene Europe/Madrid. Se admiten tramos parciales, sin exigir
-días completos ni rellenar huecos con cero. Siguen pendientes el límite de
-una semana y las condiciones de subida a la web. `/consumos/` conserva su
-página informativa.
+días completos ni rellenar huecos con cero. La semana se define como 168 horas
+reales (7 × 24), incluyendo el intervalo completo de la última fila. Admite
+168 registros horarios; al encontrar uno más, rechaza el archivo con un error
+que indica la fila. Siguen pendientes las condiciones de subida a la web.
+`/consumos/` conserva su página informativa.
 
 ## Ejecutar las pruebas
 
@@ -225,10 +234,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 96 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 104 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-once del lector CSV y doce de autenticación. Estas últimas usan `TestCase` y
+trece del lector CSV, seis del resumen y doce de autenticación. Estas últimas usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -276,9 +285,10 @@ src/
             motor.py           Cálculo independiente de Django y de la red
             adaptador_precios.py Validación y conversión de registros PVPC
             consultar_precios.py Consulta HTTP a REData
-            consumption.py     Lectura inicial de consumos horarios desde CSV
+            consumption.py     Lectura, validación y resumen de consumos horarios
         tests/                 Pruebas de servicios y web
             test_consumption.py Conversión y validación de filas de consumo
+            test_consumption_summary.py Totales, cobertura y máximo horario
             data/consumption_example.csv Muestra ficticia verificable a mano
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
@@ -447,7 +457,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Aplicar el límite de una semana al lector CSV; la muestra y la validación de filas, orden, duplicados y continuidad están preparadas.
+1. Definir los límites y tratamiento del archivo subido y preparar el formulario de consumos para conectar el lector y el resumen a la web.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

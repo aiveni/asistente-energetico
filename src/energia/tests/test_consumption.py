@@ -1,7 +1,7 @@
 """Pruebas del lector de consumos CSV con archivos ficticios y sin Django ni red."""
 
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
@@ -11,10 +11,23 @@ from energia.servicios.consumption import leer_consumos_csv
 
 
 class TestLeerConsumosCsv(unittest.TestCase):
-    """Comprueba los registros y la continuidad de sus instantes reales."""
+    """Comprueba los registros, su continuidad y el límite de una semana real."""
 
     CABECERA = "fecha_hora,consumo_kwh\n"
     ZONA_MADRID = ZoneInfo("Europe/Madrid")
+    INICIOS_SEMANA_UTC = (
+        ("invierno", datetime(2026, 1, 12, tzinfo=timezone.utc)),
+        ("primavera", datetime(2026, 3, 26, tzinfo=timezone.utc)),
+        ("otoño", datetime(2026, 10, 22, tzinfo=timezone.utc)),
+    )
+
+    def _archivo_de_horas(self, inicio_utc, cantidad):
+        """Genera horas reales consecutivas y escribe sus fechas locales con desplazamiento."""
+        fechas = (
+            (inicio_utc + timedelta(hours=paso)).astimezone(self.ZONA_MADRID).isoformat()
+            for paso in range(cantidad)
+        )
+        return StringIO(self.CABECERA + "".join(f"{fecha},0.40\n" for fecha in fechas))
 
     def _comprobar_fila_invalida(self, fila):
         """Coloca el dato inválido tras una fila válida y exige su número de fila."""
@@ -148,6 +161,30 @@ class TestLeerConsumosCsv(unittest.TestCase):
                 ], [Decimal("0.40"), Decimal("1.20")])
                 for registro in consumos:
                     self.assertEqual(registro["fecha_hora"].tzinfo, self.ZONA_MADRID)
+
+    def test_acepta_167_y_168_intervalos_en_semanas_con_y_sin_cambio_de_hora(self):
+        """Hasta 168 intervalos se devuelven completos, midiendo la semana en horas reales."""
+        for epoca, inicio in self.INICIOS_SEMANA_UTC:
+            for cantidad in [167, 168]:
+                with self.subTest(epoca=epoca, cantidad=cantidad):
+                    consumos = leer_consumos_csv(self._archivo_de_horas(inicio, cantidad))
+
+                    self.assertEqual(len(consumos), cantidad)
+                    self.assertEqual(
+                        consumos[0]["fecha_hora"].astimezone(timezone.utc), inicio,
+                    )
+                    self.assertEqual(
+                        consumos[-1]["fecha_hora"].astimezone(timezone.utc),
+                        inicio + timedelta(hours=cantidad - 1),
+                    )
+
+    def test_rechaza_169_intervalos_incluyendo_la_hora_completa_de_la_ultima_fila(self):
+        """La fila 170 supera 168 horas incluso cuando su inicio está a siete días del primero."""
+        for epoca, inicio in self.INICIOS_SEMANA_UTC:
+            with self.subTest(epoca=epoca):
+                archivo = self._archivo_de_horas(inicio, 169)
+                with self.assertRaisesRegex(ValueError, r"\bFila 170\b.*168 horas"):
+                    leer_consumos_csv(archivo)
 
     def test_rechaza_cabeceras_distintas_del_formato_exacto(self):
         """Las dos columnas deben tener los nombres y el orden acordados."""
