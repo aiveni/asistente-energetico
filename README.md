@@ -324,6 +324,58 @@ aportado, sin constituir una factura completa. Son precios ficticios para
 comprobar la cuenta manual; la opción web utiliza el mismo servicio con los
 precios reales de REData y puede dar otro importe.
 
+## Comparar un cambio de horario con datos ficticios
+
+`energia.servicios.scenarios.comparar_desplazamiento` mueve una cantidad de
+energía elegida entre dos intervalos del archivo y compara el coste con los
+mismos precios. No cambia la energía total ni modifica los datos originales.
+Exige una cantidad Decimal positiva, hasta el consumo del origen, y dos horas
+distintas que estén incluidas en el archivo. No identifica aparatos ni supone
+que cualquier consumo sea desplazable: esa posibilidad la confirmará el usuario.
+
+Con la muestra y los precios ficticios anteriores, mover 0,40 kWh de las 18:00
+a las 20:00 produce esta comparación:
+
+| Caso | Energía total (kWh) | Coste con precios ficticios (€) |
+| --- | ---: | ---: |
+| Original | 2,80 | 0,3480 |
+| Simulado | 2,80 | 0,3000 |
+
+La diferencia es 0,0480 € menos. Si se mueve hacia una hora más cara, el
+resultado puede ser un mayor coste. El campo `ahorro_eur` conserva el signo:
+positivo significa menor coste, negativo significa mayor coste.
+
+Desde la raíz, en PowerShell:
+
+```powershell
+@'
+from datetime import datetime, timezone
+from decimal import Decimal
+from pathlib import Path
+from energia.servicios.consumption import leer_consumos_csv
+from energia.servicios.scenarios import comparar_desplazamiento
+
+with Path("energia/tests/data/consumption_example.csv").open(encoding="utf-8-sig", newline="") as archivo:
+    consumos = leer_consumos_csv(archivo)
+precios = {
+    datetime(2026, 11, 15, hora, tzinfo=timezone.utc): Decimal(precio)
+    for hora, precio in [(17, "0.20"), (18, "0.12"), (19, "0.08"), (20, "0.15")]
+}
+comparacion = comparar_desplazamiento(
+    consumos, precios, consumos[0]["fecha_hora"], consumos[2]["fecha_hora"], Decimal("0.40")
+)
+print("Coste original:", comparacion["coste_actual_eur"], "EUR")
+print("Coste simulado:", comparacion["coste_simulado_eur"], "EUR")
+print("Diferencia a favor del cambio:", comparacion["ahorro_eur"], "EUR")
+print("Energia total:", sum(fila["consumo_kwh"] for fila in comparacion["consumos_simulados"]), "kWh")
+'@ | uv run --directory src python -
+```
+
+Este primer comparador está disponible como servicio Python probado. El
+formulario para elegir cantidad y horas y mostrar la comparación sigue pendiente.
+El coste tiene el mismo alcance que los precios aportados; no representa una
+factura completa ni una garantía de ahorro real.
+
 ## Ejecutar las pruebas
 
 ```powershell
@@ -334,10 +386,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 139 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 148 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC y doce de autenticación. Las de autenticación usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios y doce de autenticación. Las de autenticación usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -388,11 +440,13 @@ src/
             consultar_precios.py Consulta HTTP a REData
             consumption.py     Lectura, validación y resumen de consumos horarios
             costs.py           Coste por intervalo y total con precios aportados
+            scenarios.py       Comparación de un desplazamiento elegido de energía
         tests/                 Pruebas de servicios y web
             test_consumption.py Conversión y validación de filas de consumo
             test_consumption_summary.py Totales, cobertura y máximo horario
             test_consumption_upload.py Archivos, sesión, CSRF y resultado web
             test_costs.py      Cobertura de precios y cálculo verificable a mano
+            test_scenarios.py  Conservación de energía y comparación de costes
             test_consumption_prices.py Fechas, caché y coste PVPC en la web
             data/consumption_example.csv Muestra ficticia verificable a mano
         templates/energia/     Plantillas de esta aplicación
@@ -561,7 +615,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Comprobar personalmente la estimación PVPC y definir un primer cambio de horario que se pueda simular conservando la energía total.
+1. Conectar el comparador al formulario para elegir la energía desplazable y las horas permitidas, manteniendo los mismos precios para ambos casos.
 2. Implementar importación, resúmenes y comparación de un escenario en la web local.
 3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
 4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.

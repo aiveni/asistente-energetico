@@ -309,6 +309,38 @@ para la muestra del 15-11-2026 da 0,6556240 € (0,66 € en pantalla). Se revis
 16 capturas locales de formulario, resultado y errores a cuatro anchuras.
 La comparación de escenarios permanece pendiente.
 
+## Primer comparador de desplazamiento de energía
+
+El 07-12-2026 se añade `servicios/scenarios.py` con `comparar_desplazamiento`.
+Recibe consumos validados, precios por instante UTC, origen y destino con
+desplazamiento explícito y una cantidad Decimal finita y positiva en kWh.
+Las dos horas deben ser distintas y pertenecer al archivo; se puede mover
+hasta toda la energía del origen. Se conserva el orden y se trabaja sobre
+copias, sin modificar consumos ni precios originales.
+
+Se resta del origen y se suma al destino, comprobando la cantidad transferida
+y la conservación del total para evitar pérdidas por precisión decimal.
+Después se aplica `estimar_coste_energia` a ambos casos con los mismos precios.
+Devuelve coste_actual_eur, coste_simulado_eur, ahorro_eur, consumos_simulados,
+energia_desplazada_kwh y las fechas originales de origen y destino. El ahorro
+es original menos simulado; puede ser positivo, cero o negativo. Se conserva
+el cálculo sin redondear a céntimos. Faltas de precios y errores de rango
+producen ValueError, sin una comparación parcial.
+
+La simulación supone una cantidad que el usuario puede desplazar; no identifica
+aparatos ni modela límites de potencia. La primera versión permite un único
+movimiento entre dos intervalos existentes, también de fechas diferentes.
+La elección de disponibilidad y cantidad y la comparación web siguen pendientes;
+al conectarlas deberá reutilizarse la misma serie de precios para ambos casos.
+
+El ejemplo ficticio mueve 0,40 kWh de 18:00 a 20:00: mantiene 2,80 kWh y pasa
+de 0,3480 € a 0,3000 €, con una diferencia de 0,0480 € a favor del cambio.
+Nueve pruebas cubren cambios parciales/totales, empeoramiento o empate,
+cantidades y horas inválidas, energía insuficiente, horas repetidas de otoño,
+precios incompletos, entrada vacía, precisión y conservación de las entradas.
+Pasan collectstatic y 148 pruebas con DEBUG desactivado, sin red ni dependencias
+nuevas. README incluye la cuenta y el ejemplo ejecutable.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh
