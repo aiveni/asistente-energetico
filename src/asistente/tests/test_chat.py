@@ -1,0 +1,210 @@
+"""Pruebas del recorrido modelo-herramienta con respuestas y precios simulados."""
+
+import json
+from decimal import Decimal
+from unittest.mock import Mock, patch
+
+import httpx2
+from django.test import SimpleTestCase
+from openai import OpenAI
+from openai.types.responses import Response
+
+from asistente.chat import ErrorChat, responder_pregunta
+
+
+def respuesta_simulada(texto=None, elementos=None, estado="completed"):
+    """Construye una respuesta del SDK sin consultar un modelo real."""
+    salida = list(elementos or [])
+    if texto is not None:
+        salida.append({
+            "id": "msg_prueba", "type": "message", "role": "assistant", "status": "completed",
+            "content": [{"type": "output_text", "text": texto, "annotations": []}],
+        })
+    return Response.model_validate({
+        "id": "resp_prueba", "object": "response", "created_at": 0,
+        "model": "gpt-6-luna", "status": estado, "output": salida,
+        "parallel_tool_calls": False, "tool_choice": "auto", "tools": [],
+    })
+
+
+def llamada_simulada(nombre="buscar_franja_barata", argumentos=None):
+    """Representa la petición estructurada que podría devolver el modelo."""
+    if argumentos is None:
+        argumentos = json.dumps({"fecha": "2026-11-15", "inicio": 18, "fin": 22})
+    return {
+        "type": "function_call", "id": "fc_prueba", "call_id": "call_prueba",
+        "name": nombre, "arguments": argumentos, "status": "completed",
+    }
+
+
+class TestChat(SimpleTestCase):
+    """Comprueba el protocolo, las cifras originales y los límites sin red real."""
+
+    def setUp(self):
+        """Prepara un cliente sustituible para los casos de error y aclaración."""
+        self.cliente = Mock()
+        self.pregunta = "Busca dos horas baratas el 15 de noviembre de 2026 entre las 18 y las 22."
+
+    @patch("asistente.tools.obtener_precios_con_cache")
+    def test_sdk_envia_la_llamada_y_las_cifras_reales_del_motor(self, consulta):
+        """El SDK serializa el historial completo y entrega 19–21 y 0,20 € sin alterar datos."""
+        consulta.return_value = {
+            18: Decimal("0.20"), 19: Decimal("0.12"),
+            20: Decimal("0.08"), 21: Decimal("0.15"),
+        }
+        razonamiento = {
+            "id": "rs_prueba", "type": "reasoning", "summary": [],
+            "encrypted_content": "razonamiento-cifrado-de-prueba",
+        }
+        respuestas = iter([
+            respuesta_simulada(elementos=[razonamiento, llamada_simulada()]),
+            respuesta_simulada("La franja es 19:00–21:00; referencia de 0,20 € para 1 kW."),
+        ])
+        peticiones = []
+
+        def simular_http(peticion):
+            """Devuelve JSON del SDK y captura lo enviado sin salir a internet."""
+            peticiones.append(json.loads(peticion.content))
+            return httpx2.Response(200, json=next(respuestas).model_dump(mode="json"))
+
+        with OpenAI(
+            api_key="clave-ficticia-de-prueba", max_retries=0,
+            http_client=httpx2.Client(transport=httpx2.MockTransport(simular_http)),
+        ) as cliente:
+            resultado = responder_pregunta(self.pregunta, cliente, "gpt-6-luna")
+
+        self.assertEqual(len(peticiones), 2)
+        primera, segunda = peticiones
+        self.assertTrue(primera["tools"][0]["strict"])
+        self.assertEqual(primera["tools"][0]["type"], "function")
+        self.assertFalse(primera["store"])
+        self.assertFalse(primera["parallel_tool_calls"])
+        self.assertEqual(primera["tool_choice"], "auto")
+        self.assertEqual(segunda["tool_choice"], "none")
+        self.assertEqual(segunda["instructions"], primera["instructions"])
+        self.assertEqual(segunda["input"][1]["encrypted_content"], razonamiento["encrypted_content"])
+        salida = segunda["input"][-1]
+        self.assertEqual(salida["type"], "function_call_output")
+        self.assertEqual(salida["call_id"], "call_prueba")
+        datos = json.loads(salida["output"])
+        self.assertEqual(datos["resultado"]["coste_referencia_eur"], "0.20")
+        self.assertEqual((datos["resultado"]["inicio"], datos["resultado"]["fin"]), (19, 21))
+        self.assertEqual(resultado["llamada"]["resultado"], datos)
+        self.assertIn("0,20", resultado["respuesta"])
+        consulta.assert_called_once_with("2026-11-15")
+
+    def test_no_envia_opciones_especificas_de_modelos_de_razonamiento(self):
+        """GPT-4o mini recibe una petición sin reasoning ni include de razonamiento."""
+        peticiones = []
+
+        def simular_http(peticion):
+            """Rechaza en el transporte simulado las opciones incompatibles."""
+            datos = json.loads(peticion.content)
+            peticiones.append(datos)
+            self.assertEqual(datos["model"], "gpt-4o-mini")
+            self.assertNotIn("reasoning", datos)
+            self.assertNotIn("include", datos)
+            return httpx2.Response(200, json=respuesta_simulada("¿Para qué fecha?").model_dump(mode="json"))
+
+        with OpenAI(
+            api_key="clave-ficticia-de-prueba", max_retries=0,
+            http_client=httpx2.Client(transport=httpx2.MockTransport(simular_http)),
+        ) as cliente:
+            resultado = responder_pregunta("Busca dos horas baratas.", cliente, "gpt-4o-mini")
+        self.assertEqual(len(peticiones), 1)
+        self.assertIsNone(resultado["llamada"])
+
+    @patch("asistente.chat.ejecutar_herramienta")
+    def test_puede_pedir_aclaracion_sin_ejecutar_python(self, ejecutar):
+        """Una pregunta incompleta puede terminar con una aclaración y una sola petición."""
+        self.cliente.responses.create.return_value = respuesta_simulada("¿Para qué fecha y horario?")
+        resultado = responder_pregunta("Quiero dos horas baratas.", self.cliente, "modelo-prueba")
+        self.assertIsNone(resultado["llamada"])
+        self.assertIn("fecha", resultado["respuesta"])
+        self.cliente.responses.create.assert_called_once()
+        ejecutar.assert_not_called()
+
+    def test_preguntas_invalidas_no_consultan_al_modelo(self):
+        """Rechaza entrada vacía, tipos ajenos y texto excesivo antes de cualquier petición."""
+        for pregunta in [None, [], "", "  ", "x" * 4001]:
+            with self.subTest(pregunta=type(pregunta).__name__):
+                with self.assertRaises(ErrorChat):
+                    responder_pregunta(pregunta, self.cliente, "modelo-prueba")
+        self.cliente.responses.create.assert_not_called()
+
+    @patch("asistente.chat.ejecutar_herramienta")
+    def test_json_roto_no_ejecuta_la_herramienta(self, ejecutar):
+        """Una llamada mal formada se detiene antes de consultar precios."""
+        self.cliente.responses.create.return_value = respuesta_simulada(
+            elementos=[llamada_simulada(argumentos="{roto")],
+        )
+        with self.assertRaisesMessage(ErrorChat, "JSON no válido"):
+            responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
+        ejecutar.assert_not_called()
+        self.cliente.responses.create.assert_called_once()
+
+    @patch("asistente.tools.obtener_precios_con_cache")
+    def test_nombres_y_argumentos_invalidos_devuelven_error_al_modelo(self, consulta):
+        """El ejecutor comprueba también las llamadas recibidas del modelo."""
+        casos = [
+            (llamada_simulada(nombre="leer_archivo"), "herramienta_no_disponible"),
+            (llamada_simulada(argumentos='{"fecha":"2026-11-15","inicio":true,"fin":22}'), "argumentos_invalidos"),
+        ]
+        for llamada, codigo in casos:
+            with self.subTest(codigo=codigo):
+                self.cliente.responses.create.side_effect = [
+                    respuesta_simulada(elementos=[llamada]),
+                    respuesta_simulada("No se ha podido realizar esa consulta."),
+                ]
+                resultado = responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
+                self.assertEqual(resultado["llamada"]["resultado"]["codigo"], codigo)
+        consulta.assert_not_called()
+
+    @patch("asistente.tools.obtener_precios_con_cache", side_effect=ValueError("detalle-interno"))
+    def test_fallo_de_precios_se_envia_como_error_sin_cifras(self, consulta):
+        """El segundo mensaje recibe el problema controlado, sin inventar costes."""
+        self.cliente.responses.create.side_effect = [
+            respuesta_simulada(elementos=[llamada_simulada()]),
+            respuesta_simulada("No hay precios disponibles para ese horario."),
+        ]
+        resultado = responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
+        salida = self.cliente.responses.create.call_args.kwargs["input"][-1]["output"]
+        self.assertEqual(json.loads(salida)["estado"], "error")
+        self.assertNotIn("detalle-interno", salida)
+        self.assertNotIn("coste_referencia_eur", salida)
+        self.assertEqual(resultado["llamada"]["resultado"]["codigo"], "precios_no_disponibles")
+
+    @patch("asistente.chat.ejecutar_herramienta")
+    def test_multiples_llamadas_no_ejecutan_ninguna(self, ejecutar):
+        """Incluso si el proveedor incumple la opción, solo se permite una llamada."""
+        self.cliente.responses.create.return_value = respuesta_simulada(
+            elementos=[llamada_simulada(), llamada_simulada()],
+        )
+        with self.assertRaisesMessage(ErrorChat, "una sola llamada"):
+            responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
+        ejecutar.assert_not_called()
+
+    @patch("asistente.chat.ejecutar_herramienta", return_value={"estado": "error"})
+    def test_no_hay_tercera_peticion_ni_segunda_ejecucion(self, ejecutar):
+        """Una nueva llamada tras devolver el resultado se detiene, sin formar un bucle."""
+        self.cliente.responses.create.side_effect = [
+            respuesta_simulada(elementos=[llamada_simulada()]),
+            respuesta_simulada(elementos=[llamada_simulada()]),
+        ]
+        with self.assertRaisesMessage(ErrorChat, "más herramientas"):
+            responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
+        self.assertEqual(self.cliente.responses.create.call_count, 2)
+        ejecutar.assert_called_once()
+
+    @patch("asistente.chat.ejecutar_herramienta")
+    def test_respuestas_incompletas_o_vacias_no_se_presentan_como_resultado(self, ejecutar):
+        """No se ejecutan llamadas truncadas ni se acepta texto vacío."""
+        for respuesta in [
+            respuesta_simulada(elementos=[llamada_simulada()], estado="incomplete"),
+            respuesta_simulada(estado="failed"), respuesta_simulada("  "),
+        ]:
+            with self.subTest(estado=respuesta.status):
+                self.cliente.responses.create.return_value = respuesta
+                with self.assertRaises(ErrorChat):
+                    responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
+        ejecutar.assert_not_called()
