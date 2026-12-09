@@ -30,3 +30,5 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — POST/redirect/GET: tras una consulta de pago se redirige, para que recargar la página no repita la petición.
 - 09-12-2026 — Streaming: con `stream=True` la API devuelve un iterable de eventos con tipo; `response.output_text.delta` trae un trozo de texto y `response.completed` la respuesta entera al final.
 - 09-12-2026 — Streaming en la web: el navegador no puede recibir trozos con un formulario normal; hace falta una respuesta que se envía por partes (StreamingHttpResponse) y JavaScript que la lea.
+- 09-12-2026 — Generador con resultado: `yield` saca trozos según llegan y `return` entrega un valor final; `x = yield from gen()` reenvía los trozos hacia fuera y guarda ese `return` en `x`.
+- 09-12-2026 — Streaming web: cada parte es una línea JSON (NDJSON) con su tipo (texto, fin, error); un error a mitad va como línea porque el estado HTTP 200 ya se envió. La sesión se guarda a mano dentro del generador.

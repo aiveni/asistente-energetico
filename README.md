@@ -514,6 +514,9 @@ siendo una página informativa con enlace al acceso. Necesita `OPENAI_API_KEY` y
 - Cada conversación admite 20 preguntas; «Nueva conversación» borra la memoria.
 - Tras una respuesta la página redirige, para que recargar no repita la consulta.
 - Si OpenAI falla, se explica el error y la memoria queda como estaba.
+- Con JavaScript, la respuesta aparece a trozos según llega (`/asistente/stream/`
+  envía líneas JSON). Sin JavaScript, el formulario funciona igual pero espera la
+  respuesta completa. El turno solo se guarda si la respuesta termina bien.
 
 ## Evaluar el chat con el modelo real
 
@@ -539,10 +542,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 198 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 206 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, diecinueve de integración, consola y memoria del chat, siete de la vista del chat y doce de autenticación. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, doce de la vista del chat y doce de autenticación. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -618,10 +621,11 @@ src/
         tests/test_views.py    Acceso, memoria en sesión, límites y errores de la web
         apps.py                Registro de la app del chat
         views.py               Página informativa sin sesión y conversación con sesión
-        urls.py                Ruta asistente:chat en /asistente/
+        urls.py                Rutas asistente:chat y asistente:chat_stream
         templates/asistente/chat.html Página informativa y enlace al acceso
         templates/asistente/conversation.html Conversación y formulario
         static/asistente/chat.css Estilos de la conversación
+        static/asistente/chat.js  Envío con fetch y respuesta a trozos
     cuentas/
         models.py              Usuario propio basado en AbstractUser
         admin.py               Registro del usuario con UserAdmin

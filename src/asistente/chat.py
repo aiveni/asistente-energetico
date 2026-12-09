@@ -33,8 +33,8 @@ class ErrorChat(Exception):
     """Indica que no se ha podido completar el recorrido de forma utilizable."""
 
 
-def _solicitar_respuesta(cliente, modelo, historial, instrucciones, permitir_herramienta):
-    """Envía una petición limitada y conserva el historial en esta ejecución local."""
+def _solicitar_respuesta(cliente, modelo, historial, instrucciones, permitir_herramienta, en_stream=False):
+    """Envía una petición limitada; con en_stream devuelve un iterable de eventos."""
     return cliente.responses.create(
         model=modelo,
         instructions=instrucciones,
@@ -44,12 +44,13 @@ def _solicitar_respuesta(cliente, modelo, historial, instrucciones, permitir_her
         parallel_tool_calls=False,
         max_output_tokens=MAXIMO_TOKENS_RESPUESTA,
         store=False,
+        **({"stream": True} if en_stream else {}),
     )
 
 
 def _comprobar_respuesta(respuesta):
     """Impide usar mensajes o llamadas parciales por un límite de generación."""
-    if respuesta.status != "completed":
+    if respuesta is None or respuesta.status != "completed":
         raise ErrorChat("El modelo no ha terminado la respuesta. Prueba con una pregunta más sencilla.")
 
 
@@ -76,6 +77,41 @@ def actualizar_historial(historial, pregunta, respuesta, maximo=MAXIMO_MENSAJES_
     return nueva_historial
 
 
+def _leer_stream(eventos):
+    """Generador: produce cada trozo de texto y devuelve la respuesta final.
+
+    Recibe el iterable de eventos de responses.create(..., stream=True).
+    Va haciendo `yield` de cada trozo de texto según llega y, al terminar,
+    hace `return` de la respuesta completa (evento.response del evento
+    "response.completed"), o de None si ese evento no ha llegado.
+
+    Quien lo usa escribe `respuesta = yield from _leer_stream(eventos)`:
+    los trozos pasan hacia fuera y el `return` queda en `respuesta`.
+    """
+    # Generador y no print: la vista web no imprime, reenvía cada trozo al
+    # navegador; así cada uso decide qué hacer con los trozos.
+    final = None
+    for evento in eventos:
+        if evento.type == "response.output_text.delta":
+            yield evento.delta
+        elif evento.type == "response.completed":
+            final = evento.response
+    return final
+
+def _pedir(cliente, modelo, historial, instrucciones, permitir_herramienta, en_stream):
+    """Generador: hace una petición y devuelve su respuesta completa.
+
+    Sin stream no produce trozos; con stream los reenvía desde _leer_stream.
+    """
+    respuesta = _solicitar_respuesta(
+        cliente, modelo, historial, instrucciones, permitir_herramienta, en_stream,
+    )
+    if en_stream:
+        respuesta = yield from _leer_stream(respuesta)
+    _comprobar_respuesta(respuesta)
+    return respuesta
+
+
 def responder_pregunta(pregunta, cliente, modelo, historial_previo=()):
     """Realiza como máximo dos peticiones al modelo y una llamada a Python.
 
@@ -86,6 +122,26 @@ def responder_pregunta(pregunta, cliente, modelo, historial_previo=()):
     Se devuelve el texto del modelo junto a la llamada y el resultado de Python,
     para que la demostración permita contrastar las cifras por separado.
     """
+    recorrido = _recorrido(pregunta, cliente, modelo, historial_previo, en_stream=False)
+    try:
+        while True:
+            next(recorrido)  # Sin stream no hay trozos: solo avanza hasta el final.
+    except StopIteration as fin:
+        return fin.value
+
+
+def responder_pregunta_en_stream(pregunta, cliente, modelo, historial_previo=()):
+    """Igual que responder_pregunta, pero va produciendo el texto a trozos.
+
+    Produce cadenas (trozos de texto) y, como último elemento, el mismo
+    diccionario que devuelve responder_pregunta. Lanza ErrorChat si algo falla.
+    """
+    resultado = yield from _recorrido(pregunta, cliente, modelo, historial_previo, en_stream=True)
+    yield resultado
+
+
+def _recorrido(pregunta, cliente, modelo, historial_previo, en_stream):
+    """Generador con el recorrido completo: pregunta, herramienta y respuesta."""
     if not isinstance(pregunta, str) or not pregunta.strip():
         raise ErrorChat("Escribe una pregunta antes de consultar al asistente.")
     if len(pregunta) > MAXIMO_CARACTERES_PREGUNTA:
@@ -94,8 +150,7 @@ def responder_pregunta(pregunta, cliente, modelo, historial_previo=()):
     fecha_actual = datetime.now(ZoneInfo("Europe/Madrid")).date()
     instrucciones = f"{INSTRUCCIONES}\nFecha de referencia en Madrid: {fecha_actual.isoformat()}."
     historial = [*historial_previo, {"role": "user", "content": pregunta.strip()}]
-    respuesta = _solicitar_respuesta(cliente, modelo, historial, instrucciones, True)
-    _comprobar_respuesta(respuesta)
+    respuesta = yield from _pedir(cliente, modelo, historial, instrucciones, True, en_stream)
 
     llamadas = [elemento for elemento in respuesta.output if elemento.type == "function_call"]
     if len(llamadas) > 1:
@@ -122,8 +177,7 @@ def responder_pregunta(pregunta, cliente, modelo, historial_previo=()):
             "call_id": llamada.call_id,
             "output": json.dumps(resultado, ensure_ascii=False),
         })
-        respuesta = _solicitar_respuesta(cliente, modelo, historial, instrucciones, False)
-        _comprobar_respuesta(respuesta)
+        respuesta = yield from _pedir(cliente, modelo, historial, instrucciones, False, en_stream)
         if any(elemento.type == "function_call" for elemento in respuesta.output):
             raise ErrorChat("El modelo ha solicitado más herramientas de las permitidas.")
 

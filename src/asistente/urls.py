@@ -8,4 +8,5 @@ app_name = "asistente"
 
 urlpatterns = [
     path("asistente/", views.chat, name="chat"),
+    path("asistente/stream/", views.chat_stream, name="chat_stream"),
 ]

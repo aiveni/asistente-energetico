@@ -1,5 +1,6 @@
 """Pruebas de la vista del chat con sesión, memoria y errores, sin consultar al modelo."""
 
+import json
 import os
 from unittest.mock import patch
 
@@ -134,3 +135,93 @@ class TestVistaChat(TestCase):
         self.assertRedirects(respuesta, self.url, fetch_redirect_response=False)
         self.assertNotIn(CLAVE_HISTORIAL, self.client.session)
         self.assertNotIn(CLAVE_PREGUNTAS, self.client.session)
+
+
+@patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia", "OPENAI_MODEL": "modelo-prueba"})
+@patch("asistente.views.OpenAI")
+class TestVistaChatEnStream(TestCase):
+    """Comprueba la ruta que envía la respuesta en partes, sin consultar al modelo."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Crea un usuario ficticio solo en la base de datos de pruebas."""
+        cls.usuario = get_user_model().objects.create_user(
+            username="usuario_stream", password="ClaveFicticia-SoloPruebas-2026!",
+        )
+
+    def setUp(self):
+        """Prepara la ruta en partes; cada prueba decide si inicia sesión."""
+        self.url = reverse("asistente:chat_stream")
+
+    def _lineas(self, respuesta):
+        """Lee todas las partes enviadas y las convierte de JSON a diccionarios."""
+        contenido = b"".join(respuesta.streaming_content).decode()
+        return [json.loads(linea) for linea in contenido.splitlines() if linea]
+
+    @patch("asistente.views.responder_pregunta_en_stream")
+    def test_sin_sesion_no_consulta(self, stream, cliente):
+        """Sin sesión se responde 401 y no se crea ningún cliente."""
+        respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        self.assertEqual(respuesta.status_code, 401)
+        stream.assert_not_called()
+        cliente.assert_not_called()
+
+    @patch("asistente.views.responder_pregunta_en_stream")
+    def test_envia_los_trozos_y_guarda_el_turno_al_final(self, stream, cliente):
+        """El texto sale línea a línea y el turno se guarda solo tras la última parte."""
+        stream.return_value = iter(["De 19:00 ", "a 21:00.", {"respuesta": "De 19:00 a 21:00.", "llamada": None}])
+        self.client.force_login(self.usuario)
+
+        respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        self.assertEqual(respuesta["Content-Type"], "application/x-ndjson; charset=utf-8")
+        self.assertEqual(self._lineas(respuesta), [
+            {"tipo": "texto", "texto": "De 19:00 "},
+            {"tipo": "texto", "texto": "a 21:00."},
+            {"tipo": "fin"},
+        ])
+        self.assertEqual(self.client.session[CLAVE_HISTORIAL], [
+            {"role": "user", "content": PREGUNTA},
+            {"role": "assistant", "content": "De 19:00 a 21:00."},
+        ])
+        self.assertEqual(self.client.session[CLAVE_PREGUNTAS], 1)
+
+    @patch("asistente.views.responder_pregunta_en_stream")
+    def test_un_fallo_a_mitad_se_explica_y_no_guarda(self, stream, cliente):
+        """Si el stream falla, se envía una línea de error y la memoria no cambia."""
+        def trozos_y_fallo(*argumentos):
+            yield "De 19"
+            raise ErrorChat("El modelo no ha terminado la respuesta.")
+
+        stream.side_effect = trozos_y_fallo
+        self.client.force_login(self.usuario)
+        respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        lineas = self._lineas(respuesta)
+        self.assertEqual(lineas[-1], {"tipo": "error", "mensaje": "El modelo no ha terminado la respuesta."})
+        self.assertNotIn(CLAVE_HISTORIAL, self.client.session)
+
+    @patch("asistente.views.responder_pregunta_en_stream")
+    def test_errores_previos_no_abren_el_stream(self, stream, cliente):
+        """Pregunta vacía, límite alcanzado o falta de clave responden 400 sin consultar."""
+        self.client.force_login(self.usuario)
+        respuesta = self.client.post(self.url, {"pregunta": "  "})
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn("Escribe una pregunta", respuesta.json()["mensaje"])
+
+        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
+            respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        self.assertIn("no está configurado", respuesta.json()["mensaje"])
+
+        sesion = self.client.session
+        sesion[CLAVE_PREGUNTAS] = MAXIMO_PREGUNTAS
+        sesion.save()
+        respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        self.assertIn("máximo de preguntas", respuesta.json()["mensaje"])
+        stream.assert_not_called()
+        cliente.assert_not_called()
+
+    def test_la_pagina_enlaza_el_stream_y_el_script(self, cliente):
+        """La conversación indica la ruta en partes y carga el JavaScript."""
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("asistente:chat"))
+        self.assertContains(respuesta, f'data-stream="{self.url}"')
+        self.assertContains(respuesta, "asistente/chat")
