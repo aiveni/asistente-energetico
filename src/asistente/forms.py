@@ -6,7 +6,7 @@ from .chat import MAXIMO_CARACTERES_PREGUNTA
 
 
 class FormularioPregunta(forms.Form):
-    """Recibe una pregunta de texto con el mismo límite que acepta el chat."""
+    """La caja de texto donde escribes la pregunta (máximo 4.000 caracteres)."""
 
     pregunta = forms.CharField(
         label="Tu pregunta",

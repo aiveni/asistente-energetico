@@ -21,11 +21,11 @@ MENSAJE_LIMITE = "Has llegado al máximo de preguntas de esta conversación. Emp
 
 
 class ErrorConfiguracion(Exception):
-    """Falta la configuración privada necesaria para consultar al modelo."""
+    """Error: falta la clave de OpenAI o el modelo en el .env."""
 
 
 def _configuracion():
-    """Lee la clave y el modelo al usarlos, nunca al importar el módulo."""
+    """Lee la clave y el modelo del .env justo cuando hacen falta."""
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
     modelo = os.environ.get("OPENAI_MODEL", "gpt-6-luna").strip()
     if not clave or not modelo:
@@ -39,14 +39,14 @@ def _cliente(clave):
 
 
 def _consultar_modelo(pregunta, historial):
-    """Pregunta al modelo con la memoria actual y espera la respuesta completa."""
+    """Pregunta a la IA con la memoria actual y espera la respuesta entera."""
     clave, modelo = _configuracion()
     with _cliente(clave) as cliente:
         return responder_pregunta(pregunta, cliente, modelo, historial)
 
 
 def _explicar_fallo(fallo):
-    """Convierte cualquier fallo esperado del chat en un mensaje para el usuario."""
+    """Traduce un fallo del chat a un mensaje que el usuario entienda."""
     if isinstance(fallo, APIStatusError):
         return explicar_error_http(fallo)
     if isinstance(fallo, APIError):
@@ -55,7 +55,7 @@ def _explicar_fallo(fallo):
 
 
 def _guardar_turno(request, historial, preguntas, pregunta, respuesta):
-    """Guarda el turno completado en la memoria y cuenta la pregunta."""
+    """Apunta pregunta y respuesta en la memoria y suma una pregunta al contador."""
     request.session[CLAVE_HISTORIAL] = actualizar_historial(historial, pregunta, respuesta)
     request.session[CLAVE_PREGUNTAS] = preguntas + 1
 
@@ -111,7 +111,7 @@ def _linea(**datos):
 
 
 def _transmitir(request, clave, modelo, pregunta, historial, preguntas):
-    """Generador de la respuesta en partes: texto, y al final fin o error.
+    """Envía la respuesta al navegador a trozos y, al final, avisa de fin o de error.
 
     La sesión se guarda aquí a mano: el middleware de sesiones ya ha terminado
     cuando se envían estas partes, así que no vería los cambios.

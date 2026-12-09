@@ -1,4 +1,4 @@
-"""Coordina el formulario, la consulta de precios y el resultado de la web."""
+"""Páginas de energía: el planificador de horas baratas y el análisis de consumos."""
 
 from decimal import Decimal, DecimalException
 
@@ -20,7 +20,7 @@ from .servicios.scenarios import comparar_desplazamiento
 
 
 def planificador(request):
-    """Muestra el formulario GET y calcula si fecha y horario son válidos.
+    """Página «¿cuándo me sale más barato?»: pides día y horario y te da las 2 mejores horas.
 
     Reutiliza los precios mediante la caché y calcula cada horario por separado.
     Entrega el resultado y los precios del horario a la plantilla. Los errores
@@ -86,7 +86,9 @@ def planificador(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def consumos(request):
-    """Presenta la sección pública y analiza CSV solo para sesiones autenticadas.
+    """Página «mis consumos»: subes tu CSV y te dice cuánto gastaste y cuánto te costó.
+
+    Sin sesión solo explica qué hace; para subir un archivo hay que entrar.
 
     El resultado pertenece a esta petición: no se guarda en modelos, sesiones
     o caché. Los archivos temporales de la petición los cierra Django.
@@ -144,7 +146,7 @@ def consumos(request):
 
 
 def _mostrar_comparacion(request):
-    """Recupera la consulta firmada y compara usando su misma referencia de precios."""
+    """Responde al «¿y si muevo consumo?» usando los datos que ya subiste antes."""
     contexto = {
         "formulario": ConsumosForm(), "resumen": None, "estimacion": None,
         "error_coste": None, "comparacion": None, "formulario_comparacion": None,

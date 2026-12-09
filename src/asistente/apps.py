@@ -4,6 +4,6 @@ from django.apps import AppConfig
 
 
 class ConfiguracionAsistente(AppConfig):
-    """Identifica la aplicación que alojará el chat sobre herramientas de energía."""
+    """Registra en Django la app del chat."""
 
     name = "asistente"

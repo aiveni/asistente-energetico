@@ -1,4 +1,4 @@
-"""Lectura, validación y resumen de consumos horarios independientes de Django."""
+"""Lee tu archivo de consumos (CSV) y saca el resumen: total, por día y hora punta."""
 
 import csv
 from datetime import datetime, timedelta, timezone
@@ -11,7 +11,7 @@ MAXIMO_HORAS = 7 * 24
 
 
 def leer_consumos_csv(archivo):
-    """Convierte un CSV de texto en registros de consumo horario.
+    """Lee tu archivo de consumos y comprueba que cada hora esté bien y en orden.
 
     Args:
         archivo: Flujo de texto ya abierto, con las columnas fecha_hora y
@@ -118,14 +118,14 @@ def leer_consumos_csv(archivo):
 
 
 def _fin_intervalo(inicio):
-    """Devuelve el final de una hora real en Madrid, respetando cambios de hora."""
+    """Dice cuándo acaba una hora de consumo, teniendo en cuenta los cambios de hora."""
     return (
         inicio.astimezone(timezone.utc) + timedelta(hours=1)
     ).astimezone(ZoneInfo("Europe/Madrid"))
 
 
 def resumir_consumos(consumos):
-    """Resume una lista de registros previamente validada por leer_consumos_csv.
+    """Saca las cifras del archivo: total, consumo de cada día y hora de más gasto.
 
     Args:
         consumos: Lista no vacía, ordenada y continua que devuelve el lector.

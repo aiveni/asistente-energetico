@@ -1,1 +1,1 @@
-"""Sección del futuro asistente que utilizará las herramientas de energía."""
+"""El chat: preguntas en lenguaje normal que se responden con las herramientas de energía."""

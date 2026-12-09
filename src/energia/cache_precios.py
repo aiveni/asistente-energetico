@@ -1,4 +1,4 @@
-"""Reutiliza precios diarios desde Django sin acoplar los servicios a la web."""
+"""Guarda los precios de cada día un rato para no pedirlos a REE en cada visita."""
 
 from django.conf import settings
 from django.core.cache import cache
@@ -7,7 +7,7 @@ from .servicios.consultar_precios import obtener_precios
 
 
 def obtener_precios_con_cache(fecha):
-    """Devuelve precios validados de la fecha, reutilizando un día completo vigente.
+    """Devuelve los precios del día: de la caché si ya los tenemos, si no, de REE.
 
     La vista entrega fecha en formato YYYY-MM-DD. La clave identifica el PVPC
     peninsular, su zona y la versión del formato. La duración se configura en
