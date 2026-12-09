@@ -1,15 +1,22 @@
 """Coordina el formulario, la consulta de precios y el resultado de la web."""
 
+from decimal import Decimal, DecimalException
+
 import httpx
 from django.contrib.auth.views import redirect_to_login
+from django.core import signing
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .cache_precios import obtener_precios_con_cache
 from .consumption_prices import CambioHoraNoAdmitido, estimar_coste_pvpc
-from .forms import ConsumosForm, FranjaForm
+from .forms import ConsumosForm, DesplazamientoForm, FranjaForm
+from .scenario_context import crear_contexto_comparacion, recuperar_contexto_comparacion
+from .servicios.consumption import resumir_consumos
+from .servicios.costs import estimar_coste_energia
 from .servicios.motor import buscar_mejor_franja
+from .servicios.scenarios import comparar_desplazamiento
 
 
 def planificador(request):
@@ -88,6 +95,8 @@ def consumos(request):
     """
     if request.method == "POST" and not request.user.is_authenticated:
         return redirect_to_login(request.path)
+    if request.method == "POST" and request.POST.get("accion") == "comparar":
+        return _mostrar_comparacion(request)
 
     formulario = ConsumosForm(
         request.POST if request.method == "POST" else None,
@@ -96,11 +105,18 @@ def consumos(request):
     resumen = None
     estimacion = None
     error_coste = None
+    formulario_comparacion = None
     if request.method == "POST" and formulario.is_valid():
         resumen = formulario.cleaned_data["resumen"]
         if formulario.cleaned_data["estimar_pvpc"]:
             try:
                 estimacion = estimar_coste_pvpc(formulario.cleaned_data["consumos"])
+                contexto = crear_contexto_comparacion(
+                    formulario.cleaned_data["consumos"], estimacion, request.user.pk,
+                )
+                formulario_comparacion = DesplazamientoForm(
+                    formulario.cleaned_data["consumos"], initial={"contexto": contexto},
+                )
             except CambioHoraNoAdmitido:
                 error_coste = (
                     "Tu archivo incluye un día en que cambia la hora. Podemos mostrar tus consumos, "
@@ -122,4 +138,49 @@ def consumos(request):
         "resumen": resumen,
         "estimacion": estimacion,
         "error_coste": error_coste,
+        "formulario_comparacion": formulario_comparacion,
+        "comparacion": None,
     })
+
+
+def _mostrar_comparacion(request):
+    """Recupera la consulta firmada y compara usando su misma referencia de precios."""
+    contexto = {
+        "formulario": ConsumosForm(), "resumen": None, "estimacion": None,
+        "error_coste": None, "comparacion": None, "formulario_comparacion": None,
+    }
+    try:
+        consumos, precios = recuperar_contexto_comparacion(request.POST.get("contexto", ""), request.user.pk)
+        contexto["resumen"] = resumir_consumos(consumos)
+        contexto["estimacion"] = estimar_coste_energia(consumos, precios)
+    except (signing.BadSignature, ValueError, DecimalException, OverflowError):
+        contexto.update({
+            "resumen": None, "estimacion": None,
+            "error_contexto": "Esta consulta ha caducado o ya no es válida. Vuelve a subir el archivo para comparar.",
+        })
+        return render(request, "energia/consumption.html", contexto)
+
+    formulario = DesplazamientoForm(consumos, request.POST)
+    contexto["formulario_comparacion"] = formulario
+    if formulario.is_valid():
+        datos = formulario.cleaned_data
+        try:
+            comparacion = comparar_desplazamiento(
+                consumos, precios, consumos[datos["origen"]]["fecha_hora"],
+                consumos[datos["destino"]]["fecha_hora"], datos["energia_kwh"],
+            )
+        except ValueError:
+            formulario.add_error(None, "No hemos podido calcular este cambio con esa cantidad. Prueba con otra cantidad de energía.")
+        else:
+            diferencia = abs(comparacion["ahorro_eur"])
+            contexto.update({
+                "comparacion": comparacion,
+                "diferencia_absoluta_eur": diferencia,
+                "cambio_menor_centimo": diferencia < Decimal("0.01"),
+                "cambios": [{
+                    "fecha_hora": consumos[indice]["fecha_hora"],
+                    "antes_kwh": consumos[indice]["consumo_kwh"],
+                    "despues_kwh": comparacion["consumos_simulados"][indice]["consumo_kwh"],
+                } for indice in (datos["origen"], datos["destino"])],
+            })
+    return render(request, "energia/consumption.html", contexto)

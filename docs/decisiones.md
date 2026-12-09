@@ -1,6 +1,6 @@
 # Decisiones del proyecto
 
-Actualizado: 07-12-2026. Contexto para retomar el trabajo y revisar sus motivos.
+Actualizado: 09-12-2026. Contexto para retomar el trabajo y revisar sus motivos.
 
 ## Producto y ritmo
 
@@ -340,6 +340,46 @@ cantidades y horas inválidas, energía insuficiente, horas repetidas de otoño,
 precios incompletos, entrada vacía, precisión y conservación de las entradas.
 Pasan collectstatic y 148 pruebas con DEBUG desactivado, sin red ni dependencias
 nuevas. README incluye la cuenta y el ejemplo ejecutable.
+
+## Comparación web sin historial de consumos
+
+El 07-12-2026 se conecta el comparador a `/consumos/`. Tras obtener una
+estimación PVPC válida se presenta `DesplazamientoForm`: dos horas del archivo,
+una cantidad positiva de energía y la indicación de que esa parte del consumo
+puede moverse. Se muestran consumos originales en las opciones. Se admite coma
+o punto decimal, hasta seis decimales y seis cifras enteras, y se comprueba
+que las horas sean diferentes y la cantidad no supere la disponible.
+
+Para repetir cambios sin reenviar el CSV y sin guardar historial, se añade
+`scenario_context.py`. La página incluye un campo oculto con consumos y precios
+de la estimación, serializados como fechas ISO y cadenas Decimal. Se firma y
+comprime con Django, con usuario, versión y fecha de emisión. La firma detecta
+alteraciones; no cifra el contenido. No contiene el nombre del archivo ni se
+guarda en sesión, modelos o caché. Se limita a 150.000 caracteres y 168 filas;
+se comprueba la misma cuenta y una vigencia de 15 minutos antes de revalidar
+los consumos y reconstruir precios. Una consulta no válida pide volver a subir.
+
+Cada POST de comparación usa los precios originales, sin consultar de nuevo
+la API, y parte siempre de los consumos originales. No acumula desplazamientos
+ni renueva la vigencia. Se mantiene la sesión y CSRF obligatorios y no-store.
+El formulario recoge entradas; el comparador calcula y la vista prepara la
+presentación, con resultados y tabla de las dos horas antes/después.
+
+El frontal distingue ahorro, aumento y empate. Para diferencias inferiores a
+un céntimo evita anunciar un cambio de 0,00 €. Explica que los importes se
+muestran redondeados y la diferencia se calcula antes de redondearlos. Se
+conserva el análisis ante errores del formulario. Se declara que la simulación
+supone un cambio posible para el usuario y el aparato, sin modelar su potencia.
+
+Dieciocho pruebas nuevas cubren campos, formato decimal, firma, otra cuenta,
+caducidad, 168 horas, resultados, repetición desde el original, CSRF y ausencia
+de persistencia o nuevas consultas. Pasan collectstatic y 166 pruebas con
+DEBUG desactivado. Se revisan 24 capturas de seis estados a cuatro anchuras.
+La comprobación manual con API real y el CSV ficticio, moviendo 0,40 kWh de
+19:00 a 21:00, mantiene 2,80 kWh y pasa de 0,6556240 € a 0,6450480 €.
+La selección usa índices internos y la salida se explica en fechas y horas.
+La comprobación personal de Aitor queda confirmada el 09-12-2026. El contraste
+con otros datos y la integración de los últimos cambios en CI siguen pendientes.
 
 ## Motor determinista separado de la web
 

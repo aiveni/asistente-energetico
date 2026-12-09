@@ -1,7 +1,7 @@
 """Datos y validaciones de los formularios del planificador y de consumos."""
 
 import csv
-from decimal import DecimalException
+from decimal import Decimal, DecimalException
 from io import StringIO
 from pathlib import Path
 
@@ -57,6 +57,55 @@ class FranjaForm(forms.Form):
                     "El horario debe permitir al menos dos horas consecutivas."
                 )
 
+        return datos
+
+
+class DesplazamientoForm(forms.Form):
+    """Recoge una cantidad flexible y dos horas existentes en la consulta original."""
+
+    contexto = forms.CharField(widget=forms.HiddenInput, max_length=150_000)
+    origen = forms.TypedChoiceField(label="¿De qué hora moverías consumo?", coerce=int)
+    destino = forms.TypedChoiceField(label="¿A qué hora lo moverías?", coerce=int)
+    energia_kwh = forms.DecimalField(
+        label="¿Cuánta energía puedes mover? (kWh)",
+        min_value=Decimal("0.000001"), max_digits=12, decimal_places=6, localize=True,
+        help_text="Por ejemplo, 0,40 kWh. No puede superar el consumo de la hora de origen.",
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "0,40"}),
+        error_messages={
+            "invalid": "Introduce una cantidad válida, por ejemplo 0,40.",
+            "min_value": "Indica una cantidad mayor que cero.",
+            "max_digits": "La cantidad es demasiado grande.",
+            "max_decimal_places": "Usa como máximo seis decimales.",
+        },
+    )
+    confirmar_flexibilidad = forms.BooleanField(
+        label="Esta parte del consumo podría realizarse en la hora elegida.",
+        help_text="Solo tú puedes indicar qué consumo es flexible; la herramienta no identifica aparatos.",
+        error_messages={"required": "Indica si realmente puedes mover esta parte del consumo."},
+    )
+
+    def __init__(self, consumos, *args, **kwargs):
+        """Ofrece solo las horas del archivo e indica su consumo original."""
+        super().__init__(*args, **kwargs)
+        self.consumos = consumos
+        opciones = [("", "Elige una hora del archivo")]
+        opciones.extend(
+            (indice, f'{fila["fecha_hora"]:%d/%m/%Y %H:%M} — {str(fila["consumo_kwh"]).replace(".", ",")} kWh')
+            for indice, fila in enumerate(consumos)
+        )
+        self.fields["origen"].choices = opciones
+        self.fields["destino"].choices = opciones
+
+    def clean(self):
+        """Presenta errores comprensibles para horas iguales o cantidad no disponible."""
+        datos = super().clean()
+        origen, destino = datos.get("origen"), datos.get("destino")
+        cantidad = datos.get("energia_kwh")
+        if origen is not None and destino is not None and origen == destino:
+            self.add_error("destino", "Elige una hora diferente de la de origen.")
+        if origen is not None and cantidad is not None:
+            if cantidad > self.consumos[origen]["consumo_kwh"]:
+                self.add_error("energia_kwh", "No puedes mover más energía de la que consumiste en esa hora.")
         return datos
 
 

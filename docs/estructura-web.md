@@ -1,8 +1,9 @@
 # Estructura de la aplicación web
 
 Estado: **bloque 4b completado: pasos 1, 1b, 2, 3, 4, 5 y 6 implementados y
-comprobados.** En el bloque 5 ya funcionan la subida CSV y el resumen básico.
-Actualizado el 07-12-2026.
+comprobados.** El recorrido local del bloque 5 está comprobado por Aitor:
+CSV, análisis, coste PVPC y comparación. Integración en CI pendiente.
+Actualizado el 09-12-2026.
 Aitor aprueba las secciones; cada una puede llegar ahora o con su
 hito. Se avanza por pasos (sección 10), con cambios del asistente cuando Aitor
 los pide y commits únicamente cuando los autorice. La reorganización en `src/`
@@ -42,6 +43,9 @@ planificador ni los servicios.
   CSRF para subir, y muestra total, cobertura, máximo y tablas horarias/diarias.
   Una opción permite estimar el coste con PVPC peninsular y conserva el resumen
   si falla la consulta. `consumption_prices.py` coordina caché y motor de coste.
+  Tras estimar el coste, un formulario permite elegir un desplazamiento entre
+  dos horas. `scenario_context.py` conserva la consulta firmada en la página
+  durante 15 minutos, sin historial en el servidor y con los mismos precios.
   Conserva su GET público y añade `energia/consumption.css` a `web/info.css`.
   Asistente mantiene «En desarrollo»; todavía no hay chat ni llamadas a IA.
 - Las páginas de error están en `templates/404.html` y `templates/500.html`.
@@ -61,7 +65,7 @@ La extracción de la **plantilla base** y los **partials** reutilizables ya evit
 copiar la cabecera y el pie al añadir páginas. El menú, la portada y la URL
 propia del planificador, la separación del CSS y las páginas informativas de
 consumos y asistente, las páginas de error y las cuentas ya están implementados.
-El bloque 5 continúa con la comparación de escenarios;
+El recorrido local del bloque 5 queda comprobado el 09-12-2026;
 la muestra CSV ya se puede analizar desde la web. Después llegará el chat.
 
 Los nombres nuevos de archivo se escribirán en inglés. Se conservan los módulos
@@ -74,7 +78,7 @@ se han separado en `base.css` y `planner.css`, con sus referencias actualizadas.
 | --- | --- | --- | --- | --- | --- |
 | Portada | `/` | `web:portada` | `web` | Qué es el asistente, qué herramientas tiene, enlaces y límites generales. | Implementada |
 | Planificador | `/planificador/` | `energia:planificador` | `energia` | El planificador actual, sin cambios funcionales. | Implementado en su URL propia |
-| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | GET público, subida con sesión, resumen, desglose y coste opcional con PVPC peninsular. | Implementados; escenarios pendientes |
+| Análisis de consumos | `/consumos/` | `energia:consumos` | `energia` | GET público, subida con sesión, resumen, desglose, coste PVPC y comparación de un desplazamiento. | Recorrido local comprobado por Aitor; CI pendiente |
 | Asistente | `/asistente/` | `asistente:chat` | `asistente` | Página «En desarrollo» con preguntas previstas, criterios de respuesta y enlace al planificador. | Página implementada; chat real en el bloque 6 |
 | Cuentas | `/cuentas/login/`, `/cuentas/logout/` | `login`, `logout` (globales) | `cuentas` + `django.contrib.auth` | Acceso y salida por POST, sin registro público. | Implementadas y comprobadas |
 | Administración | `/admin/` | — | Django | Ya existe. | Ya existe |
@@ -339,7 +343,8 @@ Consumos ya ofrece subida y resumen en el bloque 5. Comparten `web/info.css`.
   `energia/consumption.html` en `/consumos/`. `ConsumosForm` valida el archivo y
   llama al lector y al resumen; la vista controla el acceso y prepara contexto.
   Los datos se procesan solo para la petición, sin historial; la respuesta usa
-  no-store. Incluye tablas horarias/diarias y coste PVPC opcional; escenarios pendientes.
+  no-store. Incluye tablas horarias/diarias, coste PVPC y comparación de un cambio
+  elegido entre dos horas, conservando el consumo total y la referencia de precios.
 - **Asistente, estado actual:** `asistente.views.chat` muestra
   `asistente/chat.html` en `/asistente/`. Explica las preguntas previstas y que
   las cifras deberán proceder de herramientas probadas. Todavía no hay

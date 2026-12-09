@@ -7,11 +7,11 @@ que permita practicar IA aplicada sobre datos. Actualmente se trabaja en local.
 
 ## Objetivo y entregas previstas
 
-El planificador es la base que ya funciona en local. La siguiente prioridad es
-cerrar un recorrido de análisis de consumos y comparación de escenarios. La
-publicación en Google Cloud se aplaza hasta tener ese hito local comprobado.
-El chat podrá incorporarse después sobre los servicios validados, también en
-local. Autoconsumo y simulación solar quedan para ampliaciones posteriores.
+El planificador y el recorrido de análisis de consumos y comparación de
+escenarios funcionan en local. Aitor confirma el recorrido completo el
+09-12-2026 y elige continuar con el chat en local antes de preparar la
+publicación en Google Cloud. Autoconsumo y simulación solar quedan para
+ampliaciones posteriores. La integración de estos cambios en Git y CI sigue pendiente.
 
 Aitor es quien utiliza y prueba el proyecto durante su desarrollo. El alcance
 se guía por casos prácticos y resultados comprobables. Los usos profesionales
@@ -21,7 +21,7 @@ perfil comercial definido para avanzar.
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
-| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Subida, resumen, desglose y estimación opcional con PVPC peninsular; escenarios pendientes. |
+| Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
@@ -32,7 +32,7 @@ el resultado. Los consumos que se puedan desplazar y sus límites deberán
 confirmarse con el usuario. Cada comparación conservará la misma energía y
 explicará qué precios y conceptos de coste utiliza.
 
-## Base actual y próximo hito local
+## Alcance del recorrido local comprobado
 
 La base actual ofrece un formulario de fecha y horario dentro de un
 mismo día, precios PVPC peninsulares, recomendación de dos horas consecutivas,
@@ -40,27 +40,26 @@ tabla para comprobarla y mensajes cuando falten datos o la entrada no sea válid
 El coste de referencia corresponde a 1 kW constante durante las dos horas.
 La interfaz se adapta a móvil y explica las limitaciones de horario y cálculo.
 
-El alcance propuesto para el siguiente hito local es:
+El recorrido implementado de Consumos incluye:
 
 - Importar un formato CSV definido de consumo horario en kWh, de un solo suministro
   y con periodos cortos de hasta una semana para la primera versión.
 - Validar fechas, unidades, duplicados y ausencias; explicar los datos no admitidos.
 - Mostrar consumo total, distribución por horas y días y periodos de mayor consumo.
-- Estimar el coste de la energía con precios compatibles con esas fechas; se
-  propone empezar por PVPC peninsular para reutilizar la consulta existente.
+- Estimar el coste de la energía con PVPC peninsular para esas fechas,
+  reutilizando la consulta existente y explicando su alcance.
 - Comparar un desplazamiento de consumo elegido por el usuario, conservando la
   energía total y mostrando horarios, restricciones, supuestos y diferencia de coste.
 
-El hito termina cuando Aitor puede completar ese recorrido en la web local,
-contrastar los resultados con un ejemplo verificable a mano y revisar los
-supuestos desde la pantalla; los errores deben ser claros y las nuevas pruebas
-deben pasar en CI. Se empezará con datos ficticios y se contrastará después con
-datos reales anonimizados o públicos cuando estén disponibles.
+El 09-12-2026 Aitor confirma que ha probado el recorrido completo en el
+navegador: CSV, coste PVPC y comparación de un cambio de horario. La muestra
+ficticia y sus cálculos manuales están comprobados. Quedan la integración en
+CI y el contraste con datos reales anonimizados o públicos cuando estén disponibles.
 
 Los formatos adicionales, la identificación automática de aparatos, la factura
 completa, las duraciones configurables del planificador, RAG y la simulación
-solar quedan fuera de este hito. Tras validarlo se decidirá cuándo publicar y
-se retomará la preparación del servidor y del alojamiento.
+solar quedan fuera de este hito. La publicación y la preparación del servidor
+se retomarán después; la prioridad elegida es aprender function calling en local.
 
 ## Qué hace actualmente
 
@@ -238,13 +237,16 @@ el MIME declarado por el navegador no se considera prueba de formato.
 Ante un error se indica el problema y hay que volver a seleccionar el archivo.
 La lectura CSV es estricta para detectar comillas sin cerrar.
 
-El análisis se limita a la petición: no se guarda el archivo, su nombre, sus
+El servidor procesa cada petición sin guardar el archivo, su nombre, sus
 registros ni el resumen en modelos, sesiones o caché de la aplicación.
 Django cierra los archivos de la petición y elimina los temporales que haya
 necesitado. La respuesta lleva `Cache-Control: no-store`; un GET nuevo comienza
 sin resultados. Las muestras solo contienen fechas y energía, sin identificadores.
 El límite de archivo se valida en el formulario; los límites de recepción del
-servidor se prepararán al retomar el despliegue. Los escenarios siguen pendientes.
+servidor se prepararán al retomar el despliegue. Para repetir comparaciones,
+la página conserva durante 15 minutos un contexto firmado con consumos y
+precios, ligado a la misma cuenta. No es un historial en el servidor ni un
+contenido cifrado: son datos que ya están presentes en la página del usuario.
 
 El resultado incluye «Consumo por día», con energía y horas incluidas por fecha
 de Madrid, y «Ver detalle horario», que despliega cada intervalo con inicio,
@@ -371,10 +373,36 @@ print("Energia total:", sum(fila["consumo_kwh"] for fila in comparacion["consumo
 '@ | uv run --directory src python -
 ```
 
-Este primer comparador está disponible como servicio Python probado. El
-formulario para elegir cantidad y horas y mostrar la comparación sigue pendiente.
+Este comparador se utiliza también desde el formulario web descrito a continuación.
 El coste tiene el mismo alcance que los precios aportados; no representa una
 factura completa ni una garantía de ahorro real.
+
+## Comparar un cambio de horario en la web
+
+1. Sube la muestra y marca la estimación PVPC para obtener precios reales.
+2. En «Prueba un cambio de horario», elige de qué hora mover energía y a cuál.
+3. Indica los kWh que podrías mover y marca que esa parte del consumo es flexible.
+4. Pulsa «Comparar cambio» para ver costes original/simulado, diferencia y
+   consumos de ambas horas antes y después.
+
+Puedes probar varios cambios sin reenviar el CSV. Cada uno parte del archivo
+original y de los mismos precios del análisis inicial. No se acumulan cambios.
+Las dos horas deben estar en el archivo y la cantidad no puede superar el
+consumo del origen. Se admite coma o punto decimal, hasta seis decimales y
+seis cifras enteras. Esta versión simula un único movimiento entre dos horas;
+no identifica aparatos ni comprueba sus límites de potencia.
+
+Se explican aumentos, empates y reducciones de coste. Las diferencias inferiores
+a un céntimo se indican expresamente; la diferencia se calcula antes de redondear
+los importes que se muestran. Si un dato no es válido, se conserva el análisis.
+Si la consulta caduca a los 15 minutos, hay que volver a subir el archivo.
+
+Comprobación manual con la muestra y la API real del 07-12-2026: mover
+0,40 kWh de las 19:00 a las 21:00 mantiene 2,80 kWh y pasa de 0,6556240 €
+a 0,6450480 €. En pantalla se ven 0,66 €, 0,65 € y un ahorro de 0,01 €.
+Es una simulación bajo la disponibilidad indicada, no una garantía de ahorro.
+Solo se ofrece tras una estimación PVPC válida; sigue aplicándose la limitación
+del conector de precios para los días de cambio de hora.
 
 ## Ejecutar las pruebas
 
@@ -386,10 +414,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 148 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 166 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios y doce de autenticación. Las de autenticación usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, doce de autenticación. Las de autenticación usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -433,6 +461,7 @@ src/
         views.py               Coordinación entre formulario, servicios y plantilla
         cache_precios.py        Reutilización temporal de precios mediante Django
         consumption_prices.py Conexión del coste con los precios diarios del PVPC
+        scenario_context.py    Consulta temporal firmada para repetir comparaciones
         urls.py                Rutas de la aplicación
         servicios/
             motor.py           Cálculo independiente de Django y de la red
@@ -447,6 +476,7 @@ src/
             test_consumption_upload.py Archivos, sesión, CSRF y resultado web
             test_costs.py      Cobertura de precios y cálculo verificable a mano
             test_scenarios.py  Conservación de energía y comparación de costes
+            test_scenario_web.py Formulario, vigencia, aislamiento y resultado web
             test_consumption_prices.py Fechas, caché y coste PVPC en la web
             data/consumption_example.csv Muestra ficticia verificable a mano
         templates/energia/     Plantillas de esta aplicación
@@ -615,10 +645,10 @@ no certifica la fecha de última publicación de los datos en la fuente.
 
 ## Próximos pasos
 
-1. Conectar el comparador al formulario para elegir la energía desplazable y las horas permitidas, manteniendo los mismos precios para ambos casos.
-2. Implementar importación, resúmenes y comparación de un escenario en la web local.
-3. Validar el recorrido y sus pruebas; revisar entonces el momento de publicar en Google Cloud.
-4. Incorporar el chat sobre los servicios comprobados, con independencia del despliegue, y ampliar después hacia autoconsumo.
+1. Guardar los cambios revisados y comprobar la CI remota cuando se autorice su subida.
+2. Elegir proveedor e integración del modelo, revisar costes y acordar las dependencias.
+3. Conectar el modelo con la primera herramienta y comprobar que la respuesta respeta sus resultados.
+4. Ampliar el chat hacia los consumos validados y contrastar el prototipo con otros datos; publicación y autoconsumo quedan para después.
 
 La estructura prevista de la aplicación web está en
 [docs/estructura-web.md](docs/estructura-web.md): plantilla base, menú y las

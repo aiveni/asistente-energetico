@@ -15,11 +15,12 @@
         <h1 id="consumption-title">Entiende tu <em>consumo.</em></h1>
         <p class="info-lead">Sube tus consumos horarios para conocer cuánta energía utilizaste y en qué intervalo consumiste más.</p>
         <p class="info-note">El archivo se analiza para esta consulta. No guardamos un historial de tus consumos.</p>
+        {% if error_contexto %}<p id="comparacion-titulo" class="consumption-errors" role="alert">{{ error_contexto }}</p>{% endif %}
     </section>
 
     <div class="info-grid">
         <section class="info-card" aria-labelledby="analysis-title">
-            <h2 id="analysis-title">Analiza tu archivo</h2>
+            <h2 id="analysis-title">{% if resumen %}Analizar otro archivo{% else %}Analiza tu archivo{% endif %}</h2>
             {% if user.is_authenticated %}
             <form method="post" action="{% url 'energia:consumos' %}" enctype="multipart/form-data" class="consumption-form">
                 {% csrf_token %}
@@ -102,6 +103,56 @@
             <p>{{ error_coste }}</p>
         </section>
         {% endif %}
+        {% if formulario_comparacion %}
+        <section class="consumption-scenario" aria-labelledby="comparacion-titulo">
+            <h3 id="comparacion-titulo">Prueba un cambio de horario</h3>
+            <p>Elige una parte del consumo que podrías mover. Comparamos el cambio con tu archivo original y con los mismos precios utilizados arriba.</p>
+            {% if comparacion %}
+            <div class="scenario-result" role="status">
+                <h4>Si hicieras este cambio</h4>
+                <p>Moverías {{ comparacion.energia_desplazada_kwh }} kWh de {{ comparacion.origen|fecha_hora_local }} a {{ comparacion.destino|fecha_hora_local }}.</p>
+                <dl class="consumption-summary">
+                    <div><dt>Coste original de la energía</dt><dd>{{ comparacion.coste_actual_eur|floatformat:2 }} €</dd></div>
+                    <div><dt>Coste con el cambio</dt><dd>{{ comparacion.coste_simulado_eur|floatformat:2 }} €</dd></div>
+                </dl>
+                <p>Los importes se muestran redondeados a céntimos; la diferencia se calcula antes de redondear.</p>
+                {% if comparacion.ahorro_eur > 0 %}
+                    {% if cambio_menor_centimo %}<p><strong>El ahorro sería inferior a 0,01 €.</strong></p>
+                    {% else %}<p><strong>Ahorrarías {{ diferencia_absoluta_eur|floatformat:2 }} € en la energía de este periodo.</strong></p>{% endif %}
+                {% elif comparacion.ahorro_eur < 0 %}
+                    {% if cambio_menor_centimo %}<p><strong>El aumento sería inferior a 0,01 €.</strong></p>
+                    {% else %}<p><strong>El coste aumentaría {{ diferencia_absoluta_eur|floatformat:2 }} €.</strong></p>{% endif %}
+                {% else %}<p><strong>El coste de la energía sería el mismo con estos precios.</strong></p>{% endif %}
+                <p>El consumo total seguiría siendo {{ resumen.consumo_total_kwh }} kWh. La diferencia se debe al horario elegido.</p>
+                <div class="consumption-table-wrap" tabindex="0" role="region" aria-label="Consumo antes y después del cambio">
+                    <table class="consumption-table">
+                        <caption>Cómo quedaría el consumo en esas dos horas</caption>
+                        <thead><tr><th scope="col">Hora de inicio</th><th scope="col">Antes (kWh)</th><th scope="col">Después (kWh)</th></tr></thead>
+                        <tbody>{% for cambio in cambios %}<tr><th scope="row">{{ cambio.fecha_hora|fecha_hora_local }}</th><td>{{ cambio.antes_kwh }}</td><td>{{ cambio.despues_kwh }}</td></tr>{% endfor %}</tbody>
+                    </table>
+                </div>
+                <p>Es una simulación: revisa que el aparato pueda realizar ese consumo en el horario elegido. No se comprueban sus límites de potencia.</p>
+            </div>
+            {% endif %}
+            <form method="post" action="{% url 'energia:consumos' %}#comparacion-titulo" class="scenario-form">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="comparar">
+                {{ formulario_comparacion.contexto }}
+                {% if formulario_comparacion.non_field_errors %}<div class="consumption-errors" role="alert">{{ formulario_comparacion.non_field_errors }}</div>{% endif %}
+                {% for campo in formulario_comparacion.visible_fields %}
+                <div class="scenario-field">
+                    {% if campo.field.widget.input_type == "checkbox" %}
+                    <div class="consumption-price-option">{{ campo }}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label></div>
+                    {% else %}<label for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}{% endif %}
+                    {% if campo.help_text %}<p id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>{% endif %}
+                    {% if campo.errors %}<ul class="consumption-errors" id="{{ campo.auto_id }}_error" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                {% endfor %}
+                <button class="info-primary" type="submit">Comparar cambio</button>
+            </form>
+            <p>Puedes probar varios cambios sobre esta consulta. Cada uno parte del consumo original. Para analizar otro archivo, utiliza el formulario de arriba.</p>
+        </section>
+        {% endif %}
         <div class="consumption-table-wrap" tabindex="0" role="region" aria-label="Consumo por día">
             <table class="consumption-table">
                 <caption>Consumo por día</caption>
@@ -133,7 +184,7 @@
     {% endif %}
 
     <section class="info-actions" aria-label="Herramientas disponibles">
-        <p>El siguiente paso será comparar cambios de horario para el consumo que puedas mover. También puedes buscar las horas más baratas con el planificador.</p>
+        <p>También puedes buscar las horas más baratas con el planificador.</p>
         <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
     </section>
 </div>
