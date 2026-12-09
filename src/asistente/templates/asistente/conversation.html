@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Asistente · Asistente energético{% endblock %}
+{% block descripcion %}Pregunta qué dos horas consecutivas son más baratas en una fecha y un horario.{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{% static 'web/info.css' %}">
+<link rel="stylesheet" href="{% static 'asistente/chat.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="info-page chat-page">
+    <section class="info-intro" aria-labelledby="chat-title">
+        <p class="info-state">En pruebas</p>
+        <h1 id="chat-title">Pregunta al <em>asistente.</em></h1>
+        <p class="info-lead">Por ahora busca las dos horas consecutivas más baratas de un día, con precios PVPC. Las cifras salen siempre del planificador, no del modelo.</p>
+        <p class="info-note">Recuerda los últimos turnos de esta conversación. Tus preguntas y respuestas se envían a OpenAI.</p>
+    </section>
+
+    <section class="info-card chat-card" aria-labelledby="conversation-title">
+        <h2 id="conversation-title" class="sr-only">Conversación</h2>
+
+        {% if historial %}
+        <ol class="chat-messages">
+            {% for mensaje in historial %}
+            <li class="chat-message chat-message--{% if mensaje.role == 'user' %}user{% else %}assistant{% endif %}">
+                <p class="chat-author">{% if mensaje.role == "user" %}Tú{% else %}Asistente{% endif %}</p>
+                <p>{{ mensaje.content|linebreaksbr }}</p>
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="chat-empty">Aún no hay mensajes. Prueba con «¿Qué dos horas son más baratas el 15 de noviembre entre las 18 y las 22?».</p>
+        {% endif %}
+
+        {% if error %}<p class="chat-error" role="alert">{{ error }}</p>{% endif %}
+
+        <form method="post" action="{% url 'asistente:chat' %}" class="chat-form">
+            {% csrf_token %}
+            <label for="{{ formulario.pregunta.id_for_label }}">{{ formulario.pregunta.label }}</label>
+            {{ formulario.pregunta }}
+            {% if formulario.pregunta.errors %}
+            <ul class="chat-error" role="alert">
+                {% for fallo in formulario.pregunta.errors %}<li>{{ fallo }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            <div class="chat-actions">
+                <button type="submit" class="info-primary">Enviar</button>
+                <p>Te quedan {{ restantes }} preguntas en esta conversación.</p>
+            </div>
+        </form>
+
+        {% if historial %}
+        <form method="post" action="{% url 'asistente:chat' %}" class="chat-reset">
+            {% csrf_token %}
+            <button type="submit" name="reiniciar" value="1" class="account-button">Nueva conversación</button>
+        </form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

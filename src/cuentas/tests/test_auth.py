@@ -268,7 +268,8 @@ class TestAutenticacion(TestCase):
                 ]
                 self.assertEqual(len(salidas), 1)
                 self.assertEqual(salidas[0].get("method", "").lower(), "post")
-                self._token_csrf(respuesta, esperados=2 if nombre == "energia:consumos" else 1)
+                con_formulario = {"energia:consumos", "asistente:chat"}
+                self._token_csrf(respuesta, esperados=2 if nombre in con_formulario else 1)
                 destinos = [enlace["atributos"].get("href") for enlace in pagina.enlaces]
                 self.assertNotIn(reverse("login"), destinos)
                 self.assertNotIn(reverse("logout"), destinos)
