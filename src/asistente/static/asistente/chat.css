@@ -3,6 +3,7 @@
 .chat-messages { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .chat-message { max-width: 85%; padding: 14px 18px; border-radius: 12px; overflow-wrap: anywhere; }
 .chat-message p { margin: 0; }
+.chat-text { white-space: pre-wrap; }
 .chat-message--user { justify-self: end; background: var(--selected); }
 .chat-message--assistant { justify-self: start; border: 1px solid var(--line); }
 .info-card .chat-message p { color: var(--ink); }
@@ -16,6 +17,7 @@
 .chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .info-card .chat-actions p { margin: 0; font-size: 14px; }
 .chat-actions button { border: 0; font: inherit; cursor: pointer; }
+.chat-actions button:disabled { opacity: .6; cursor: progress; }
 .chat-reset { margin: 0; }
 
 @media (max-width: 540px) {

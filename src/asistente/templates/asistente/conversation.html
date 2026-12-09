@@ -25,7 +25,7 @@
             {% for mensaje in historial %}
             <li class="chat-message chat-message--{% if mensaje.role == 'user' %}user{% else %}assistant{% endif %}">
                 <p class="chat-author">{% if mensaje.role == "user" %}Tú{% else %}Asistente{% endif %}</p>
-                <p>{{ mensaje.content|linebreaksbr }}</p>
+                <p class="chat-text">{{ mensaje.content }}</p>
             </li>
             {% endfor %}
         </ol>
@@ -35,7 +35,7 @@
 
         {% if error %}<p class="chat-error" role="alert">{{ error }}</p>{% endif %}
 
-        <form method="post" action="{% url 'asistente:chat' %}" class="chat-form">
+        <form method="post" action="{% url 'asistente:chat' %}" class="chat-form" data-stream="{% url 'asistente:chat_stream' %}">
             {% csrf_token %}
             <label for="{{ formulario.pregunta.id_for_label }}">{{ formulario.pregunta.label }}</label>
             {{ formulario.pregunta }}
@@ -59,3 +59,5 @@
     </section>
 </div>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'asistente/chat.js' %}" defer></script>{% endblock %}

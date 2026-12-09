@@ -2,6 +2,7 @@
 
 import json
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import httpx2
@@ -9,7 +10,9 @@ from django.test import SimpleTestCase
 from openai import OpenAI
 from openai.types.responses import Response
 
-from asistente.chat import ErrorChat, actualizar_historial, responder_pregunta
+from asistente.chat import (
+    ErrorChat, actualizar_historial, responder_pregunta, responder_pregunta_en_stream,
+)
 
 
 def respuesta_simulada(texto=None, elementos=None, estado="completed"):
@@ -250,3 +253,55 @@ class TestActualizarHistorial(SimpleTestCase):
             historial = actualizar_historial(historial, f"p{numero}", f"r{numero}", maximo=4)
         self.assertEqual([mensaje["content"] for mensaje in historial], ["p3", "r3", "p4", "r4"])
         self.assertEqual(historial[0]["role"], "user")
+
+
+def eventos_simulados(*trozos, final=None):
+    """Representa el stream de la API: deltas de texto y, si hay, el evento final."""
+    eventos = [SimpleNamespace(type="response.created")]
+    eventos += [SimpleNamespace(type="response.output_text.delta", delta=trozo) for trozo in trozos]
+    if final is not None:
+        eventos.append(SimpleNamespace(type="response.completed", response=final))
+    return iter(eventos)
+
+
+class TestChatEnStream(SimpleTestCase):
+    """Comprueba que el texto sale a trozos y que el resultado final es el mismo."""
+
+    def setUp(self):
+        """Prepara un cliente sustituible que devuelve eventos en lugar de respuestas."""
+        self.cliente = Mock()
+
+    def test_produce_los_trozos_y_al_final_el_resultado(self):
+        """Los deltas salen en orden y el último elemento es el diccionario final."""
+        self.cliente.responses.create.return_value = eventos_simulados(
+            "¿Para qué ", "fecha?", final=respuesta_simulada("¿Para qué fecha?"),
+        )
+        elementos = list(responder_pregunta_en_stream("Dos horas baratas", self.cliente, "modelo-prueba"))
+        self.assertEqual(elementos, [
+            "¿Para qué ", "fecha?", {"respuesta": "¿Para qué fecha?", "llamada": None},
+        ])
+        self.assertTrue(self.cliente.responses.create.call_args.kwargs["stream"])
+
+    def test_sin_evento_final_no_hay_resultado(self):
+        """Un stream cortado antes de response.completed no se da por bueno."""
+        self.cliente.responses.create.return_value = eventos_simulados("La franja es")
+        with self.assertRaisesMessage(ErrorChat, "no ha terminado"):
+            list(responder_pregunta_en_stream("Dos horas baratas", self.cliente, "modelo-prueba"))
+
+    @patch("asistente.tools.obtener_precios_con_cache")
+    def test_con_herramienta_transmite_la_segunda_respuesta(self, consulta):
+        """La primera petición pide la herramienta; el texto llega en la segunda."""
+        consulta.return_value = {
+            18: Decimal("0.20"), 19: Decimal("0.12"), 20: Decimal("0.08"), 21: Decimal("0.15"),
+        }
+        self.cliente.responses.create.side_effect = [
+            eventos_simulados(final=respuesta_simulada(elementos=[llamada_simulada()])),
+            eventos_simulados("De 19:00 ", "a 21:00.", final=respuesta_simulada("De 19:00 a 21:00.")),
+        ]
+        *trozos, resultado = responder_pregunta_en_stream(
+            "Dos horas baratas el 15 de noviembre de 2026 entre las 18 y las 22.",
+            self.cliente, "modelo-prueba",
+        )
+        self.assertEqual(trozos, ["De 19:00 ", "a 21:00."])
+        self.assertEqual(resultado["llamada"]["resultado"]["resultado"]["inicio"], 19)
+        self.assertEqual(self.cliente.responses.create.call_count, 2)

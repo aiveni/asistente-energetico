@@ -514,7 +514,16 @@ Se conservan los últimos 10 mensajes (ventana: acota el coste de cada petición
 se admiten 20 preguntas por conversación (tope: acota el gasto total). Tras una
 respuesta se redirige para que recargar no repita la consulta; ante un error la
 memoria no cambia. Los mensajes de error de OpenAI pasan a `asistente/errores.py`,
-compartido por la consola y la web. Sin JavaScript ni streaming todavía.
+compartido por la consola y la web.
+
+La respuesta web llega a trozos (streaming). `chat.py` pasa a ser un recorrido con
+generadores: el mismo código sirve sin stream (consola, evals) y con stream, donde
+`yield from` reenvía los trozos y el `return` entrega la respuesta completa.
+`/asistente/stream/` responde con NDJSON (una línea JSON por trozo, error o fin):
+es más simple que SSE para un POST con CSRF y se lee con `fetch`. La sesión se
+guarda a mano al final del generador, porque el middleware ya ha terminado cuando
+se envía el cuerpo; si falla a mitad se manda una línea de error y no se guarda
+el turno. Es una mejora progresiva: sin JavaScript sigue el formulario normal.
 
 ## Motor determinista separado de la web
 
