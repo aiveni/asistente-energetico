@@ -37,9 +37,10 @@ El proyecto tiene dos objetivos a la vez:
 | Evals (examen del modelo) | `evals/`, ampliado | Corto |
 | RAG: embeddings y búsqueda por similitud | Dudas de la factura, hecho a mano | Corto |
 | Control de coste y límites (tokens, topes) | Antes de publicar | Corto |
-| LangChain | Rehacer chat y RAG y comparar con la versión a mano | Medio |
+| LangChain: extracción de documentos con structured output | «Lee mi factura» (PDF o foto) | Medio |
+| LangChain: RAG con loaders, splitters, retrievers y fallbacks | RAG sobre PDF oficiales; si un proveedor falla, responde otro | Medio |
 | Observabilidad: trazas, coste y evals (LangSmith o Langfuse) | Junto a LangChain | Medio |
-| Agentes con varios pasos: LangGraph | «¿Qué puedo cambiar para gastar menos?» | Medio |
+| LangGraph: agente con estado, confirmación humana y persistencia | «Asesor»: lee, confirma, calcula, propone y explica | Medio |
 | MCP (Model Context Protocol) | Ofrecer nuestras herramientas a otros asistentes | Medio |
 | Varios proveedores de modelos | Comparar dos modelos con las mismas evals | Medio |
 | Base vectorial en producción (pgvector) | RAG con PostgreSQL al publicar o ampliar | Medio |
@@ -51,9 +52,10 @@ El proyecto tiene dos objetivos a la vez:
 | Planificar consumos | «Tengo que poner la lavadora; ¿a qué hora es más barato?» | Corto (hecho para 2 h) |
 | Estimar y comparar costes | «¿Cuánto cambia si pongo el lavavajillas ahora o esta noche?» | Corto |
 | Entender tu factura | «¿Gasto mucho en horas caras?» | Corto |
+| Leer tu factura sola | «Te subo el PDF (o una foto) y sácame tú los datos» | Medio |
 | Resolver dudas con fuentes oficiales | «¿Qué es el término de potencia?» | Corto (factura); medio (autoconsumo) |
 | Analizar tu consumo real | «¿Cuándo consumo más y qué podría mover?» | Corto (hecho); medio (más formatos) |
-| Preguntar con tus palabras | «¿Qué puedo cambiar para gastar menos?» | Corto (básico); medio (agente completo) |
+| Preguntar con tus palabras | «¿Qué puedo cambiar para gastar menos?» | Corto (básico); medio (Asesor con LangGraph) |
 | Elegir tarifa | «Con mi consumo, ¿me conviene PVPC, precio fijo o indexada?» | Medio |
 | Consumir en la hora más limpia | «¿Cuándo hay menos CO₂ en la red?» | Medio |
 | Planificar con horarios reales | «Tengo que cargar el coche 3 horas antes de las 7; ¿cuándo empiezo?» | Medio |
@@ -145,37 +147,54 @@ Se empieza cuando la versión 1 esté terminada. El objetivo es completar el
 recorrido (tus datos, tu tarifa y «¿qué puedo cambiar?») y aprender los
 frameworks que piden las ofertas.
 
-1. **LangChain:** rehacer el chat y el RAG con LangChain y compararlos con la
-   versión a mano: código, pruebas, dependencias y nota en las evals. Se queda
-   la que salga mejor, y la decisión se apunta en `docs/decisiones.md`.
-2. **Observabilidad:** LangSmith o Langfuse para ver cada paso del chat, su
+1. **LangChain, «Lee mi factura»:** subes el PDF o una foto de la factura y la IA
+   extrae los datos con structured output (esquema Pydantic): kWh de punta,
+   llano y valle, potencia, tarifa, días e importe. Rellena el caso de la
+   factura sin teclear. Privacidad: se avisa de que la factura va a OpenAI, solo
+   se extraen esos campos y no se guarda el archivo. Lleva evals de extracción
+   con facturas de ejemplo ficticias.
+2. **LangChain, RAG y chat:** rehacer el RAG con loaders de PDF, splitters y
+   retriever con citas, y el chat con LangChain. Añadir respuesta de respaldo:
+   si un proveedor falla, responde otro modelo. Comparar con la versión a mano
+   (código, pruebas, dependencias y nota en las evals) y apuntar la decisión en
+   `docs/decisiones.md`.
+3. **Observabilidad:** LangSmith o Langfuse para ver cada paso del chat, su
    coste y los resultados de las evals en un panel.
-3. **Archivo de la distribuidora:** aceptar el CSV tal cual lo descargas de la
+4. **Archivo de la distribuidora:** aceptar el CSV tal cual lo descargas de la
    web de tu distribuidora o de Datadis, y periodos largos (un mes o un año).
-4. **«No tengo nada a mano»:** estimar con los aparatos que usas y a qué hora,
+5. **«No tengo nada a mano»:** estimar con los aparatos que usas y a qué hora,
    con consumos típicos y los supuestos a la vista.
-5. **Tu tarifa:** indicar si tienes PVPC, precio fijo, tramos horarios (con
+6. **Tu tarifa:** indicar si tienes PVPC, precio fijo, tramos horarios (con
    festivos nacionales) o indexada, con los precios de tu contrato. Todo el
    análisis usa esa tarifa.
-6. **¿Qué tarifa me conviene?:** comparar tu consumo real con cada tipo de
+7. **¿Qué tarifa me conviene?:** comparar tu consumo real con cada tipo de
    tarifa (OMIE para las indexadas) y explicar la diferencia y sus supuestos.
-7. **Agente «¿qué puedo cambiar?» con LangGraph:** un grafo de pasos con estado:
-   leer tu análisis → proponer cambios → calcular cada uno con las herramientas
-   → descartar los que no ahorran → explicar los mejores ordenados por ahorro.
-   Lleva sus propias evals.
-8. **RAG ampliado:** autoconsumo y compensación de excedentes; base vectorial en
+8. **«Asesor» con LangGraph:** el agente de «¿qué puedo cambiar para gastar
+   menos?», como un grafo de pasos con estado:
+   - **reunir datos:** factura leída, archivo o «no tengo nada»;
+   - **confirmar:** el grafo se pausa y te enseña lo que ha entendido para que lo
+     corrijas (human-in-the-loop);
+   - **analizar** con las herramientas;
+   - **proponer** cambios de horario y de tarifa;
+   - **comprobar** cada propuesta calculándola, y descartar las que no ahorran;
+   - **explicar** las mejores, ordenadas por ahorro y con sus supuestos.
+
+   El estado se guarda (checkpointer) para retomar la conversación otro día, y
+   una pregunta simple se desvía a la herramienta o al RAG sin pasar por todo el
+   grafo. Lleva sus propias evals.
+9. **RAG ampliado:** autoconsumo y compensación de excedentes; base vectorial en
    PostgreSQL (pgvector) y evals de RAG (¿el fragmento es el bueno? ¿la cita
    respalda la respuesta?).
-9. **Servidor MCP:** ofrecer las herramientas (horas baratas, factura) para que
+10. **Servidor MCP:** ofrecer las herramientas (horas baratas, factura) para que
    otros asistentes como Claude o ChatGPT puedan usarlas.
-10. **Comparar modelos:** pasar las mismas evals con dos modelos (de dos
+11. **Comparar modelos:** pasar las mismas evals con dos modelos (de dos
     proveedores) y elegir por nota, coste y velocidad.
-11. **La hora más limpia:** CO₂ de la red por horas (REData), junto al precio.
-12. **Horarios reales de aparatos:** por ejemplo, «cargar el coche 3 horas antes
+12. **La hora más limpia:** CO₂ de la red por horas (REData), junto al precio.
+13. **Horarios reales de aparatos:** por ejemplo, «cargar el coche 3 horas antes
     de las 7», aunque cruce la medianoche.
-13. **Fecha inteligente:** después de las 20:30 proponer mañana, que es cuando
+14. **Fecha inteligente:** después de las 20:30 proponer mañana, que es cuando
     salen esos precios.
-14. **Probar con personas otra vez,** ahora con sus propios datos.
+15. **Probar con personas otra vez,** ahora con sus propios datos.
 
 ---
 
