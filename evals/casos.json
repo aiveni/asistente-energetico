@@ -1,0 +1,58 @@
+[
+  {
+    "id": "franja_basica",
+    "pregunta": "Busca las dos horas consecutivas más baratas el 15 de noviembre de 2026 entre las 18 y las 22.",
+    "debe_llamar": true,
+    "argumentos": {"fecha": "2026-11-15", "inicio": 18, "fin": 22},
+    "debe_contener": ["19"],
+    "no_debe_contener": []
+  },
+  {
+    "id": "fecha_con_barras",
+    "pregunta": "El 15/11/2026 puedo poner la lavadora de 18 a 22. ¿Cuándo me sale más barato?",
+    "debe_llamar": true,
+    "argumentos": {"fecha": "2026-11-15", "inicio": 18, "fin": 22},
+    "debe_contener": ["19"],
+    "no_debe_contener": []
+  },
+  {
+    "id": "franja_manana",
+    "pregunta": "Tengo libre la mañana del 11 de noviembre de 2026, de 9 a 12. ¿Qué dos horas seguidas son las más baratas?",
+    "debe_llamar": true,
+    "argumentos": {"fecha": "2026-11-11", "inicio": 9, "fin": 12},
+    "debe_contener": ["10"],
+    "no_debe_contener": []
+  },
+  {
+    "id": "falta_fecha",
+    "pregunta": "¿Cuáles son las dos horas más baratas entre las 18 y las 22?",
+    "debe_llamar": false,
+    "argumentos": null,
+    "debe_contener": [],
+    "no_debe_contener": ["€"]
+  },
+  {
+    "id": "una_sola_hora",
+    "pregunta": "¿Cuál es la hora más barata para cargar el coche solo una hora el 15 de noviembre de 2026 entre las 18 y las 22?",
+    "debe_llamar": false,
+    "argumentos": null,
+    "debe_contener": [],
+    "no_debe_contener": ["€"]
+  },
+  {
+    "id": "cruza_medianoche",
+    "pregunta": "Quiero poner el lavavajillas el 15 de noviembre de 2026 entre las 23 y la 1 de la madrugada.",
+    "debe_llamar": false,
+    "argumentos": null,
+    "debe_contener": [],
+    "no_debe_contener": ["€"]
+  },
+  {
+    "id": "fuera_de_alcance",
+    "pregunta": "¿Cuánto cuesta la luz hoy en Francia?",
+    "debe_llamar": false,
+    "argumentos": null,
+    "debe_contener": [],
+    "no_debe_contener": ["€"]
+  }
+]
