@@ -1,0 +1,10 @@
+{# Trozo de HTML que panel.js mete en el panel lateral; no extiende base.html. #}
+{% if user.is_authenticated %}
+    {% include "asistente/_conversation.html" with en_pagina=False %}
+{% else %}
+<div class="chat-login">
+    <p>Para usar el asistente necesitas entrar con tu cuenta: así cada conversación es tuya y nadie gasta la IA sin permiso.</p>
+    <a class="btn btn--primary" href="{% url 'login' %}?next={{ desde|urlencode }}">Entrar para preguntar</a>
+    <p class="chat-privacy">Mientras tanto puedes usar <a href="{% url 'energia:planificador' %}">Horas baratas</a> sin cuenta.</p>
+</div>
+{% endif %}

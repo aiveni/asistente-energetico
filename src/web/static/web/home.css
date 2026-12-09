@@ -1,35 +1,36 @@
-/* Estilos propios de la portada; base.css aporta los estilos compartidos. */
+/* Portada: solo lo propio de esta página. Botones, tarjetas y avisos vienen de base.css. */
 .home-page { font-size: 16px; }
-.home-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 64px; align-items: center; padding: 68px 0; }
-.home-copy { max-width: 43ch; margin: 24px 0; font-size: 18px; line-height: 1.75; color: var(--muted); }
-.home-cta { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 22px; border-radius: 8px; background: var(--green); color: white; font-size: 16px; font-weight: 600; text-decoration: none; }
-.home-cta:hover { background: var(--green-deep); }
-.home-caption { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
-.home-explanation { padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
-.home-status { display: inline-block; margin: 0 0 16px; padding: 4px 10px; border-radius: 6px; background: var(--selected); color: var(--green-deep); font-size: 14px; font-weight: 600; }
-.home-explanation h2 { margin-bottom: 20px; font-size: 26px; line-height: 1.3; letter-spacing: -.5px; }
-.home-explanation ul { display: grid; gap: 12px; margin: 0 0 24px; padding-left: 20px; }
-.home-note { margin: 0; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; line-height: 1.75; }
-.home-roadmap { padding: 36px 0 56px; border-top: 1px solid var(--line); }
-.home-roadmap h2 { max-width: 30ch; margin-bottom: 28px; font-size: 28px; line-height: 1.3; letter-spacing: -.5px; }
-.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.home-card { padding: 26px; border: 1px solid var(--line); border-radius: 12px; }
-.home-status--planned { background: transparent; border: 1px solid var(--line); color: var(--muted); }
-.home-card h3 { margin-bottom: 12px; font-size: 20px; }
-.home-card > p:last-child { margin-bottom: 0; color: var(--muted); line-height: 1.75; }
-.home-card > p:not(.home-status) { color: var(--muted); line-height: 1.75; }
-.home-card-link { display: inline-block; padding-block: 8px; font-size: 14px; font-weight: 600; text-underline-offset: 4px; }
+
+.home-hero { max-width: 760px; padding: var(--space-8) 0 var(--space-6); }
+.home-lead { max-width: 46ch; margin: var(--space-5) 0 0; font-size: 19px; line-height: 1.65; color: var(--muted); }
+
+.home-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+.home-path { display: flex; flex-direction: column; gap: var(--space-3); }
+.home-path h2 { margin: var(--space-2) 0 0; font-size: 23px; line-height: 1.3; letter-spacing: -.4px; }
+.home-path p { margin: 0; color: var(--muted); line-height: 1.7; }
+.home-path .home-question { color: var(--ink); font-family: var(--font-serif); font-size: 18px; font-style: italic; }
+.home-path-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
+
+.home-ask { margin: var(--space-5) 0 0; color: var(--muted); text-align: center; }
+.home-ask a { color: var(--green); font-weight: 600; text-underline-offset: 4px; }
+
+.home-check { margin-top: var(--space-7); }
+.home-check h2 { margin-bottom: var(--space-2); font-size: 18px; }
+.home-check p { max-width: 90ch; color: var(--ink); line-height: 1.7; }
+
+.home-tips { padding-top: var(--space-7); }
+.home-tips > h2 { margin-bottom: var(--space-5); font-size: 28px; line-height: 1.3; letter-spacing: -.5px; }
+.home-tips-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.home-tips-grid h3 { margin-bottom: var(--space-2); font-size: 17px; }
+.home-tips-grid p { margin: 0; color: var(--muted); line-height: 1.7; }
+.home-business { max-width: 90ch; margin: var(--space-5) 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+.home-trust { margin-top: var(--space-7); padding: var(--space-5) 0; border-top: 1px solid var(--line); }
+.home-trust ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.home-trust strong { display: block; color: var(--ink); }
 
 @media (max-width: 800px) {
-    .home-hero { grid-template-columns: 1fr; gap: 32px; padding: 40px 0; }
-    .home-copy { max-width: 52ch; font-size: 16px; }
-    .home-explanation { padding: 26px; }
-}
-
-@media (max-width: 540px) {
-    .home-grid { grid-template-columns: 1fr; gap: 16px; }
-    .home-explanation { padding: 24px; }
-    .home-explanation h2 { font-size: 24px; }
-    .home-roadmap h2 { font-size: 25px; }
-    .home-card { padding: 22px; }
+    .home-hero { padding: var(--space-7) 0 var(--space-5); }
+    .home-lead { font-size: 17px; }
+    .home-paths, .home-tips-grid, .home-trust ul { grid-template-columns: 1fr; }
 }

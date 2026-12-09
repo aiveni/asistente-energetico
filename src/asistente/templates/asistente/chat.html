@@ -2,43 +2,42 @@
 {% load static %}
 
 {% block titulo %}Asistente · Asistente energético{% endblock %}
-{% block descripcion %}Conoce el futuro chat para consultar resultados y planificar consumos con cálculos comprobables.{% endblock %}
+{% block descripcion %}Pregunta con tus palabras cuándo te sale más barato consumir electricidad.{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'web/info.css' %}">{% endblock %}
 
 {% block contenido %}
 <div class="info-page">
     <section class="info-intro" aria-labelledby="assistant-title">
-        <p class="info-state">En desarrollo</p>
-        <h1 id="assistant-title">Pregunta por tus <em>datos.</em></h1>
-        <p class="info-lead">El futuro asistente te permitirá consultar resultados y pedir comparaciones en lenguaje natural, apoyándose en las herramientas de cálculo.</p>
-        <p class="info-note">La primera versión del chat ya busca las dos horas más baratas de un día. Inicia sesión para probarla.</p>
-        <p><a class="info-primary" href="{% url 'login' %}?next={% url 'asistente:chat' %}">Entrar para usar el chat</a></p>
+        <p class="badge">En pruebas</p>
+        <h1 id="assistant-title">Pregunta con tus <em>palabras.</em></h1>
+        <p class="info-lead">Escribe lo que quieres hacer, como «¿cuándo pongo la lavadora mañana por la mañana?», y el asistente lo calcula con los precios de cada hora.</p>
+        <p class="info-note">Para usarlo necesitas entrar con tu cuenta.</p>
+        <p><a class="btn btn--primary" href="{% url 'login' %}?next={% url 'asistente:chat' %}">Entrar para usar el chat</a></p>
     </section>
 
     <div class="info-grid">
-        <section class="info-card" aria-labelledby="questions-title">
-            <h2 id="questions-title">Qué podrás preguntar</h2>
+        <section class="card" aria-labelledby="questions-title">
+            <h2 id="questions-title">Qué puedes preguntar ya</h2>
             <ul class="info-list">
-                <li>«¿Qué dos horas me convienen entre las 18 y las 23?»</li>
-                <li>«¿En qué horas concentro más consumo?»</li>
-                <li>«¿Qué cambia si desplazo este consumo a otro horario?»</li>
+                <li>«¿Qué dos horas son más baratas hoy entre las 18 y las 23?»</li>
+                <li>«Quiero poner el lavavajillas mañana por la noche: ¿cuándo?»</li>
+                <li>«¿Y entre las 8 y las 14?» (recuerda lo que preguntaste antes)</li>
             </ul>
-            <p class="info-detail">Las preguntas sobre tus consumos necesitarán los datos del análisis previsto.</p>
+            <p class="info-detail">Más adelante podrá responder también sobre tus consumos.</p>
         </section>
-        <section class="info-card" aria-labelledby="answers-title">
-            <h2 id="answers-title">Cómo serán las respuestas</h2>
-            <p>El asistente utilizará los resultados de las herramientas para explicar sus recomendaciones.</p>
+        <section class="card" aria-labelledby="answers-title">
+            <h2 id="answers-title">Por qué puedes fiarte de las cifras</h2>
             <ul class="info-list">
-                <li>Con fechas, unidades y supuestos visibles.</li>
-                <li>Con cifras que puedas contrastar con los cálculos.</li>
-                <li>Con una explicación cuando falten datos para responder.</li>
+                <li>La IA no inventa precios: pide el cálculo a la misma calculadora que usa «Horas baratas».</li>
+                <li>Si le falta un dato, como el día o el horario, te lo pregunta.</li>
+                <li>Si algo se sale de lo que sabe hacer, te lo dice.</li>
             </ul>
         </section>
     </div>
 
-    <section class="info-actions" aria-label="Herramientas disponibles">
-        <p>Ya puedes consultar una recomendación y revisar los precios que la explican.</p>
-        <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
+    <section class="info-actions" aria-label="Sin cuenta">
+        <p>¿Sin cuenta? Puedes buscar las horas más baratas igualmente, rellenando un formulario corto.</p>
+        <a class="btn btn--secondary" href="{% url 'energia:planificador' %}">Buscar horas baratas</a>
     </section>
 </div>
 {% endblock %}

@@ -1,3 +1,5 @@
+{% with actual=request.resolver_match.view_name %}
+<div class="site-header-wrap">
 <header class="site-header page-width">
     <a class="brand" href="{% url 'web:portada' %}" aria-label="Asistente energético, inicio">
         <span class="brand-mark" aria-hidden="true">
@@ -5,15 +7,17 @@
         </span>
         <span>Asistente <strong>energético</strong></span>
     </a>
-    {% with actual=request.resolver_match.view_name %}
-        <nav class="site-nav" aria-label="Principal">
-            <a href="{% url 'web:portada' %}"{% if actual == "web:portada" %} aria-current="page"{% endif %}>Inicio</a>
-            <a href="{% url 'energia:planificador' %}"{% if actual == "energia:planificador" %} aria-current="page"{% endif %}>Planificador</a>
-            <a href="{% url 'energia:consumos' %}"{% if actual == "energia:consumos" %} aria-current="page"{% endif %}>Consumos</a>
-            <a href="{% url 'asistente:chat' %}"{% if actual == "asistente:chat" %} aria-current="page"{% endif %}>Asistente</a>
-        </nav>
-    {% endwith %}
+    <nav class="site-nav" aria-label="Principal">
+        <a href="{% url 'web:portada' %}"{% if actual == "web:portada" %} aria-current="page"{% endif %}>Inicio</a>
+        <a href="{% url 'energia:planificador' %}"{% if actual == "energia:planificador" %} aria-current="page"{% endif %}>Horas baratas</a>
+        <a href="{% url 'energia:consumos' %}"{% if actual == "energia:consumos" %} aria-current="page"{% endif %}>Mis consumos</a>
+    </nav>
     <div class="account-actions">
+        {# Sin JavaScript es un enlace normal a /asistente/; con Alpine abre el panel lateral. #}
+        <a class="btn btn--primary btn--sm" href="{% url 'asistente:chat' %}"{% if actual != "asistente:chat" %} x-data @click.prevent="$dispatch('abrir-chat')"{% else %} aria-current="page"{% endif %}>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            Preguntar
+        </a>
         {% if user.is_authenticated %}
             <span class="account-user" title="{{ user.get_username }}">{{ user.get_username }}</span>
             <form class="account-logout" method="post" action="{% url 'logout' %}">
@@ -21,7 +25,9 @@
                 <button class="account-button" type="submit">Salir</button>
             </form>
         {% else %}
-            <a class="account-button" href="{% url 'login' %}"{% if request.resolver_match.view_name == "login" %} aria-current="page"{% endif %}>Entrar</a>
+            <a class="account-button" href="{% url 'login' %}"{% if actual == "login" %} aria-current="page"{% endif %}>Entrar</a>
         {% endif %}
     </div>
 </header>
+</div>
+{% endwith %}

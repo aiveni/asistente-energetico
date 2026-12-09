@@ -525,6 +525,33 @@ guarda a mano al final del generador, porque el middleware ya ha terminado cuand
 se envía el cuerpo; si falla a mitad se manda una línea de error y no se guarda
 el turno. Es una mejora progresiva: sin JavaScript sigue el formulario normal.
 
+## Recorrido lineal, design system y Alpine.js
+
+El 09-12-2026 Aitor ve la web liosa: cuatro pestañas del mismo nivel, ninguna
+dice por dónde empezar y la portada marcaba como «Previsto» lo que ya funcionaba.
+El problema era el recorrido, no la tecnología del CSS:
+
+- La portada pregunta «¿qué quieres saber?» y ofrece dos caminos con nombre de
+  tarea: «Voy a encender un aparato» (Horas baratas) y «Quiero revisar lo que
+  gasto» (Mis consumos). Avisa antes de empezar de que solo sirve con tarifas que
+  cambian cada hora (PVPC o indexadas), porque con precio fijo mover consumo no
+  ahorra nada. Añade consejos generales y una nota para empresas (3.0TD).
+- El menú baja a tres secciones. El chat deja de ser una pestaña y pasa a ser un
+  ayudante disponible en todas las páginas: un panel lateral que se abre con
+  «Preguntar». `/asistente/` sigue existiendo para quien no tiene JavaScript.
+- Mis consumos muestra los pasos 1 → 2 → 3 y explica de dónde sacar el archivo.
+
+Se descarta Tailwind por ahora: añade un paso de compilación (Node o su
+ejecutable) que afecta a CI y a `collectstatic`, y el aspecto profesional se
+consigue igual ordenando el CSS. `web/base.css` pasa a ser el design system:
+tokens y componentes reutilizables. Tailwind y React quedan como mejora futura.
+
+Se adopta Alpine.js para el panel: es un único archivo, sin compilación, y se
+copia en `web/vendor/` con versión fija y hash comprobado, para no depender de
+un CDN. El panel pide `/asistente/panel/`, un trozo de HTML que reutiliza la
+plantilla de la conversación, y `chat.js` se activa dentro. No hay CSP; si se
+añade, la versión normal de Alpine necesitará su variante compatible con CSP.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh
