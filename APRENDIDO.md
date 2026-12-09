@@ -34,3 +34,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — Streaming web: cada parte es una línea JSON (NDJSON) con su tipo (texto, fin, error); un error a mitad va como línea porque el estado HTTP 200 ya se envió. La sesión se guarda a mano dentro del generador.
 - 09-12-2026 — Design system: los valores del diseño (colores, espacios, radios) van en variables CSS («tokens») y las piezas repetidas en componentes (.btn, .card); cambiar un token cambia toda la web a la vez.
 - 09-12-2026 — Alpine.js: interactividad escrita en el propio HTML (`x-data` guarda el estado, `x-show` muestra u oculta, `@click` reacciona, `$dispatch` avisa a otra parte de la página) sin compilar nada.
+- 09-12-2026 — Factura 2.0TD: la energía (kWh) tiene 3 periodos (P1 punta, P2 llano, P3 valle) y la potencia (kW) solo 2; mover consumo de hora cambia la energía, nunca la potencia. Fines de semana y festivos nacionales de fecha fija son valle todo el día.
