@@ -22,7 +22,7 @@ perfil comercial definido para avanzar.
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | OpenAI conectado por consola y probado con respuestas simuladas; consulta real y frontal pendientes. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y la herramienta del planificador; evals 7/7 con precios ficticios. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -502,6 +502,33 @@ Guías: [function calling](https://developers.openai.com/api/docs/guides/functio
 [SDK Python](https://github.com/openai/openai-python) y
 [facturación](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
 
+## Usar el chat en la web
+
+Con la sesión iniciada, `/asistente/` muestra la conversación; sin sesión sigue
+siendo una página informativa con enlace al acceso. Necesita `OPENAI_API_KEY` y
+`OPENAI_MODEL` en el `.env` local, como el comando de consola.
+
+- La memoria vive en la sesión de Django y solo guarda preguntas y respuestas de
+  texto, sin llamadas a herramientas ni razonamiento. Se envían los últimos 10
+  mensajes (5 turnos): así cada petición tiene un coste acotado.
+- Cada conversación admite 20 preguntas; «Nueva conversación» borra la memoria.
+- Tras una respuesta la página redirige, para que recargar no repita la consulta.
+- Si OpenAI falla, se explica el error y la memoria queda como estaba.
+
+## Evaluar el chat con el modelo real
+
+`evals/casos.json` contiene preguntas con lo que debe pasar: si se llama a la
+herramienta, con qué argumentos y qué debe o no debe aparecer en el texto.
+`evals/ejecutar.py` las pasa al modelo con precios ficticios fijos y da una nota:
+
+```powershell
+uv run python evals/ejecutar.py
+```
+
+Pide confirmación antes de empezar: usa la API de pago (hasta dos peticiones por
+caso). El 09-12-2026 la nota base fue 7/7. Repítelo tras cambiar instrucciones,
+modelo o memoria y compara la nota.
+
 ## Ejecutar las pruebas
 
 ```powershell
@@ -512,10 +539,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 187 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 198 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, quince de integración/consola del chat y doce de autenticación. Las de autenticación usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, diecinueve de integración, consola y memoria del chat, siete de la vista del chat y doce de autenticación. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -585,11 +612,16 @@ src/
         management/commands/chat_demo.py Demostración por consola
         tests/test_tools.py    Argumentos, cálculos, errores y nombres permitidos
         tests/test_chat.py     Protocolo del SDK y límites con respuestas simuladas
+        errores.py             Mensajes de errores de OpenAI para consola y web
+        forms.py               Formulario de la pregunta
         tests/test_chat_command.py Configuración y errores del comando
-        apps.py                Registro de la app del futuro chat
-        views.py               Página informativa del asistente
+        tests/test_views.py    Acceso, memoria en sesión, límites y errores de la web
+        apps.py                Registro de la app del chat
+        views.py               Página informativa sin sesión y conversación con sesión
         urls.py                Ruta asistente:chat en /asistente/
-        templates/asistente/chat.html Alcance previsto del chat
+        templates/asistente/chat.html Página informativa y enlace al acceso
+        templates/asistente/conversation.html Conversación y formulario
+        static/asistente/chat.css Estilos de la conversación
     cuentas/
         models.py              Usuario propio basado en AbstractUser
         admin.py               Registro del usuario con UserAdmin
@@ -750,8 +782,8 @@ no certifica la fecha de última publicación de los datos en la fuente.
 ## Próximos pasos
 
 1. Guardar los cambios revisados y comprobar la CI remota cuando se autorice su subida.
-2. Configurar la clave local y probar el comando con OpenAI; comprobar que el texto respeta los resultados de Python, también ante errores y peticiones fuera de alcance.
-3. Tras evaluar el recorrido por consola, preparar la pantalla del chat y su control de acceso y uso.
+2. Añadir a las evals casos de varios turnos («¿y mañana?») para medir la memoria.
+3. Mostrar la respuesta del chat poco a poco (streaming).
 4. Ampliar el chat hacia los consumos validados y contrastar el prototipo con otros datos; publicación y autoconsumo quedan para después.
 
 La estructura prevista de la aplicación web está en

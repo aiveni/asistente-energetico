@@ -9,6 +9,8 @@ from .tools import HERRAMIENTA_PLANIFICADOR, ejecutar_herramienta
 
 MAXIMO_CARACTERES_PREGUNTA = 4_000
 MAXIMO_TOKENS_RESPUESTA = 1_500
+# Ventana de memoria: los últimos 5 turnos (pregunta + respuesta).
+MAXIMO_MENSAJES_HISTORIAL = 10
 
 INSTRUCCIONES = """
 Eres un asistente energético. Responde en español, de forma breve y sencilla.
@@ -51,11 +53,36 @@ def _comprobar_respuesta(respuesta):
         raise ErrorChat("El modelo no ha terminado la respuesta. Prueba con una pregunta más sencilla.")
 
 
-def responder_pregunta(pregunta, cliente, modelo):
+def actualizar_historial(historial, pregunta, respuesta, maximo=MAXIMO_MENSAJES_HISTORIAL):
+    """Devuelve la memoria de la conversación tras un turno completado.
+
+    Recibe:
+        historial: lista de mensajes anteriores, cada uno
+            {"role": "user" | "assistant", "content": "texto"}.
+        pregunta: texto de la pregunta de este turno.
+        respuesta: texto final del modelo en este turno.
+        maximo: número máximo de mensajes que se conservan (par).
+
+    Devuelve una lista NUEVA; no modifica la que recibe.
+    """
+    # Se recorta después de añadir: cada turno se reenvía entero al modelo,
+    # así que la ventana limita lo que cuesta cada petición.
+    nueva_historial = historial[:]
+    nueva_historial.append({"role": "user", "content": pregunta})
+    nueva_historial.append({"role": "assistant", "content": respuesta})
+    if len(nueva_historial) > maximo:
+        nueva_historial = nueva_historial[-maximo:]
+
+    return nueva_historial
+
+
+def responder_pregunta(pregunta, cliente, modelo, historial_previo=()):
     """Realiza como máximo dos peticiones al modelo y una llamada a Python.
 
     El cliente se recibe como argumento para poder probar el recorrido sin red.
-    Cada pregunta empieza desde cero: aún no hay memoria de conversación.
+    historial_previo contiene los turnos anteriores como mensajes de texto
+    (pregunta y respuesta); se envían delante de la pregunta nueva, pero esta
+    función no los modifica: guardar el turno es tarea de actualizar_historial.
     Se devuelve el texto del modelo junto a la llamada y el resultado de Python,
     para que la demostración permita contrastar las cifras por separado.
     """
@@ -66,7 +93,7 @@ def responder_pregunta(pregunta, cliente, modelo):
 
     fecha_actual = datetime.now(ZoneInfo("Europe/Madrid")).date()
     instrucciones = f"{INSTRUCCIONES}\nFecha de referencia en Madrid: {fecha_actual.isoformat()}."
-    historial = [{"role": "user", "content": pregunta.strip()}]
+    historial = [*historial_previo, {"role": "user", "content": pregunta.strip()}]
     respuesta = _solicitar_respuesta(cliente, modelo, historial, instrucciones, True)
     _comprobar_respuesta(respuesta)
 

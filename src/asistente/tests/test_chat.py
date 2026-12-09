@@ -9,7 +9,7 @@ from django.test import SimpleTestCase
 from openai import OpenAI
 from openai.types.responses import Response
 
-from asistente.chat import ErrorChat, responder_pregunta
+from asistente.chat import ErrorChat, actualizar_historial, responder_pregunta
 
 
 def respuesta_simulada(texto=None, elementos=None, estado="completed"):
@@ -208,3 +208,45 @@ class TestChat(SimpleTestCase):
                 with self.assertRaises(ErrorChat):
                     responder_pregunta(self.pregunta, self.cliente, "modelo-prueba")
         ejecutar.assert_not_called()
+
+    def test_envia_la_memoria_antes_de_la_pregunta_sin_modificarla(self):
+        """Los turnos anteriores van delante de la pregunta nueva y no se alteran."""
+        self.cliente.responses.create.return_value = respuesta_simulada("Para el 16, ¿qué horario?")
+        previo = [
+            {"role": "user", "content": "Dos horas baratas el 15 de noviembre de 2026 de 18 a 22."},
+            {"role": "assistant", "content": "De 19:00 a 21:00."},
+        ]
+        copia = [dict(mensaje) for mensaje in previo]
+
+        responder_pregunta("¿Y el 16?", self.cliente, "modelo-prueba", previo)
+
+        enviado = self.cliente.responses.create.call_args.kwargs["input"]
+        self.assertEqual(enviado, [*copia, {"role": "user", "content": "¿Y el 16?"}])
+        self.assertEqual(previo, copia)
+
+
+class TestActualizarHistorial(SimpleTestCase):
+    """Fija el contrato de la memoria: turnos completos, lista nueva y ventana limitada."""
+
+    def test_anade_pregunta_y_respuesta_como_dos_mensajes(self):
+        """Un turno añade primero la pregunta del usuario y después la respuesta."""
+        historial = actualizar_historial([], "Hola", "¡Hola! ¿En qué te ayudo?")
+        self.assertEqual(historial, [
+            {"role": "user", "content": "Hola"},
+            {"role": "assistant", "content": "¡Hola! ¿En qué te ayudo?"},
+        ])
+
+    def test_no_modifica_la_lista_recibida(self):
+        """Devuelve una lista nueva: la memoria anterior sigue intacta."""
+        previo = [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}]
+        nuevo = actualizar_historial(previo, "c", "d")
+        self.assertEqual(len(previo), 2)
+        self.assertIsNot(nuevo, previo)
+
+    def test_conserva_solo_los_mensajes_mas_recientes(self):
+        """Con la ventana llena se descarta el turno más antiguo, nunca medio turno."""
+        historial = []
+        for numero in range(1, 5):
+            historial = actualizar_historial(historial, f"p{numero}", f"r{numero}", maximo=4)
+        self.assertEqual([mensaje["content"] for mensaje in historial], ["p3", "r3", "p4", "r4"])
+        self.assertEqual(historial[0]["role"], "user")

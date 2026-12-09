@@ -493,6 +493,29 @@ Fuentes: [Responses](https://developers.openai.com/api/reference/resources/respo
 [GPT-4o mini](https://developers.openai.com/api/docs/models/gpt-4o-mini) y
 [razonamiento sin respuestas almacenadas](https://developers.openai.com/api/docs/guides/reasoning#preserve-reasoning-without-stored-responses).
 
+## Modo aprendizaje, evals y chat web con memoria
+
+El 09-12-2026 Aitor adopta un modo aprendizaje (reglas en `CLAUDE.md`): él escribe
+el núcleo de IA y los conceptos se apuntan en `APRENDIDO.md`. Como práctica,
+`aprendizaje/chat_minimo.py` llama a la API Responses sin frameworks.
+
+Antes de cambiar el chat se crea un examen con el modelo real: `evals/casos.json`
+y `evals/ejecutar.py`. Fija los precios con valores ficticios para que la nota
+dependa solo del comportamiento del bot. No compara texto exacto: comprueba si
+se llama a la herramienta, con qué argumentos y qué cifras aparecen o no. Nota
+base del 09-12-2026: 7/7 con el modelo configurado por Aitor.
+
+`/asistente/` ofrece el chat solo con sesión iniciada, para que nadie gaste la API
+sin cuenta; sin sesión sigue siendo informativa. La memoria se guarda en la sesión
+de Django y contiene solo preguntas y respuestas de texto: las llamadas a
+herramientas y el razonamiento cifrado no son JSON serializable, ocupan mucho y
+la siguiente pregunta vuelve a llamar a la herramienta si necesita cifras.
+Se conservan los últimos 10 mensajes (ventana: acota el coste de cada petición) y
+se admiten 20 preguntas por conversación (tope: acota el gasto total). Tras una
+respuesta se redirige para que recargar no repita la consulta; ante un error la
+memoria no cambia. Los mensajes de error de OpenAI pasan a `asistente/errores.py`,
+compartido por la consola y la web. Sin JavaScript ni streaming todavía.
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh
