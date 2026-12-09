@@ -22,3 +22,9 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — Alternativa al historial manual: `previous_response_id` con `store=True` deja que OpenAI guarde la conversación en su servidor.
 - 09-12-2026 — El historial solo guarda turnos completos: la pregunta entra junto con su respuesta; un error no se guarda como si lo hubiera dicho el modelo.
 - 09-12-2026 — Errores del SDK de OpenAI: `APIStatusError` = la API respondió con un código HTTP (401, 404, 429...); `APIError` (más general) incluye fallos de conexión. Se captura primero el más concreto.
+- 09-12-2026 — Evals: examen del bot con el modelo real; lista de casos (pregunta + qué debe pasar) y una nota final para saber si un cambio mejora o empeora.
+- 09-12-2026 — En una eval no se compara el texto exacto: se comprueba lo estructurado (¿llamó a la herramienta?, ¿con qué argumentos?) y que el texto contenga o no ciertas cifras.
+- 09-12-2026 — Las evals fijan todo lo que no es el modelo (precios simulados, fecha): si la nota cambia, que sea por el bot y no por el mercado.
+- 09-12-2026 — Ventana de memoria: guardar solo los últimos N mensajes limita lo que cuesta CADA petición; un tope de preguntas limita el gasto TOTAL de la conversación.
+- 09-12-2026 — La memoria del chat web vive en la sesión de Django (JSON): solo pregunta y respuesta de texto; las llamadas a herramientas y el razonamiento no se guardan.
+- 09-12-2026 — POST/redirect/GET: tras una consulta de pago se redirige, para que recargar la página no repita la petición.

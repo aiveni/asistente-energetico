@@ -18,8 +18,11 @@ choquen.
    después se comparan las dos ideas y Claude explica las diferencias.
 3. Cuando algo falle, Claude no lo arregla a la primera: da una pista y deja
    15 minutos para intentarlo. Solo da la solución si Aitor la pide.
-4. Claude NO hace commits. Los hace Aitor, con un mensaje escrito por él que
-   explique el porqué. Si no sabe explicarlo, Claude se lo explica antes.
+4. Desde el 09-12-2026, Claude hace los commits al cerrar cada paso
+   comprobado, sin pedir permiso cada vez. Usa Conventional Commits en
+   español: `tipo(ámbito): descripción en imperativo` (feat, fix, docs, test,
+   refactor, chore), con un cuerpo que explique el porqué. Nunca hace push sin
+   que Aitor lo pida.
 5. Cada concepto nuevo se apunta en `APRENDIDO.md`: una línea por concepto,
    con fecha.
 6. Respuestas cortas y en español. Nada de soltar 300 líneas de golpe: pasos
