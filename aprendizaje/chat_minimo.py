@@ -63,7 +63,17 @@ def main():
                 input=history + [{"role": "user", "content": pregunta}],
                 store=False,
                 max_output_tokens=1000,
+                stream=True,
             )
+            # El texto se imprime a trozos; la respuesta entera llega en el último evento.
+            final = None
+            print("IA: ", end="")
+            for evento in respuesta:
+                if evento.type == "response.output_text.delta":
+                    print(evento.delta, end="", flush=True)
+                elif evento.type == "response.completed":
+                    final = evento.response
+            print()  # Salto de línea tras la respuesta completa.
         except APIStatusError as error:
             # Si falla, se explica y se vuelve a preguntar sin tocar el historial.
             print(_explicar_error_http(error))
@@ -75,13 +85,12 @@ def main():
             )
             continue
 
-        if respuesta.status != "completed":
+        if final is None:
             print("El modelo no ha terminado la respuesta. Prueba con una pregunta más sencilla.")
             continue
 
         history.append({"role": "user", "content": pregunta})
-        history.append({"role": "assistant", "content": respuesta.output_text})
-        print(f"IA: {respuesta.output_text}")
+        history.append({"role": "assistant", "content": final.output_text})
 
 
 if __name__ == "__main__":
