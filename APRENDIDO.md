@@ -28,3 +28,5 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — Ventana de memoria: guardar solo los últimos N mensajes limita lo que cuesta CADA petición; un tope de preguntas limita el gasto TOTAL de la conversación.
 - 09-12-2026 — La memoria del chat web vive en la sesión de Django (JSON): solo pregunta y respuesta de texto; las llamadas a herramientas y el razonamiento no se guardan.
 - 09-12-2026 — POST/redirect/GET: tras una consulta de pago se redirige, para que recargar la página no repita la petición.
+- 09-12-2026 — Streaming: con `stream=True` la API devuelve un iterable de eventos con tipo; `response.output_text.delta` trae un trozo de texto y `response.completed` la respuesta entera al final.
+- 09-12-2026 — Streaming en la web: el navegador no puede recibir trozos con un formulario normal; hace falta una respuesta que se envía por partes (StreamingHttpResponse) y JavaScript que la lea.
