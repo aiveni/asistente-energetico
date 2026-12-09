@@ -381,6 +381,118 @@ La selección usa índices internos y la salida se explica en fechas y horas.
 La comprobación personal de Aitor queda confirmada el 09-12-2026. El contraste
 con otros datos y la integración de los últimos cambios en CI siguen pendientes.
 
+## Validación local y primer paso del chat
+
+El 09-12-2026 Aitor confirma que ha probado el recorrido completo en el
+navegador: subida CSV, coste PVPC y comparación de horario funcionan. Se
+registran las comprobaciones personales del bloque 5. No se da por comprobada
+la CI remota de cambios que todavía no se han guardado ni subido. La muestra
+real o pública de consumo sigue pendiente cuando esté disponible.
+
+Aitor elige continuar con el chat en local antes de publicar en Google Cloud.
+El primer alcance es planificar dos horas consecutivas de un mismo día a partir
+de fecha y horario. No se amplía todavía a otras duraciones, medianoche,
+consumos privados, preguntas documentales o costes reales de aparatos. El coste
+que devuelve esta herramienta es la referencia existente de 1 kW durante dos horas.
+
+`asistente/tools.py` define `buscar_franja_barata` con un esquema JSON y expone
+`ejecutar_herramienta(nombre, argumentos)`. Solo acepta el nombre permitido y
+un diccionario con fecha ISO exacta y horas enteras; rechaza booleanos, tipos
+incorrectos, propiedades adicionales y horarios sin dos horas disponibles.
+La validación se realiza en el servidor antes de consultar la caché diaria.
+La franja y el coste proceden de `buscar_mejor_franja`, con los mismos precios
+del planificador. La salida incluye fecha, zona, unidades, fuente, alcance y
+Decimal como texto para evitar su conversión implícita a float.
+
+Los errores son datos estructurados sin cifras inventadas ni detalles internos.
+No se ejecutan nombres arbitrarios, ni se usa eval, ni hay consultas al importar.
+Se añaden seis pruebas con precios simulados; pasan collectstatic y 172 pruebas
+con DEBUG desactivado. No se añaden dependencias ni se hacen llamadas a modelos.
+
+Este paso prepara el contrato y ejecutor Python de la primera herramienta.
+El SDK, el proveedor y el bucle real de function calling siguen pendientes;
+`/asistente/` permanece informativa. El siguiente paso requiere elegir la
+integración y revisar costes y claves antes de acordar dependencias. El modelo
+explicará los resultados de herramientas, manteniendo los cálculos en Python.
+
+## Primera integración con OpenAI por consola
+
+El 09-12-2026 Aitor aprueba OpenAI y su SDK oficial. Se añade `openai` con uv;
+queda instalada la versión 3.66.0 y sus dependencias en `uv.lock`, sin cambiar
+las versiones anteriores del proyecto. No se añaden LangChain ni LangGraph.
+Para empezar se elige `gpt-6-luna`, configurable mediante `OPENAI_MODEL`, por
+su coste en este caso acotado. La ficha oficial publica a esa fecha 0,10 USD
+por millón de tokens de entrada y 0,50 USD por millón de salida, en estándar
+y contexto corto. No se presupone que una suscripción de ChatGPT cubra la API.
+
+`chat.py` implementa el recorrido con la API Responses. Recibe el cliente como
+argumento para probarlo sin red. La primera petición anuncia la herramienta con
+esquema estricto y permite que el modelo pida aclaraciones o solicite ejecutarla.
+El servidor valida mediante el ejecutor existente y devuelve su resultado como
+`function_call_output` con el mismo `call_id`. Conserva todos los elementos de
+la salida, incluido razonamiento cifrado, en el historial local de esa pregunta.
+La segunda petición no permite herramientas adicionales y redacta el resultado.
+
+Para mantener el alcance comprensible se limita a una ejecución de herramienta
+y dos peticiones al modelo; una respuesta incompleta o múltiples llamadas se
+detienen antes de ejecutarlas. Se limita la pregunta a 4.000 caracteres y la
+salida a 1.500 tokens por petición. No se fuerza una configuración de razonamiento
+común a todos los modelos. El cliente tiene timeout
+de 30 segundos por petición y cero reintentos automáticos. Estos límites no
+constituyen un presupuesto monetario de cuenta ni un límite de tiempo total.
+Todavía no hay conversación entre ejecuciones ni acceso desde la web al modelo.
+
+`manage.py chat_demo` muestra por separado la llamada, los datos calculados en
+Python y el texto del modelo. Las instrucciones exigen usar la herramienta para
+cifras energéticas, pedir datos ausentes y explicar el alcance de 1 kW. Las
+pruebas comprueban el protocolo y la transferencia exacta de cifras; no verifican
+semánticamente cualquier respuesta futura. La consulta real y la evaluación de
+fidelidad, aclaraciones y peticiones fuera de alcance quedan pendientes.
+
+La clave se lee solo al ejecutar el comando. Se documenta `OPENAI_API_KEY` vacía
+en `.env.example`, sin leer ni modificar el `.env` privado. La web y las pruebas
+funcionan sin clave. La API recibe pregunta y resultado, sin CSV ni datos de
+cuenta. Se usa `store=False`, sin persistencia de conversación en la aplicación;
+no se presenta esta opción como garantía de retención cero del proveedor.
+
+Trece pruebas nuevas cubren el SDK real con transporte HTTP simulado, historial,
+call_id, salida Decimal, errores, límites y configuración privada del comando.
+Pasan collectstatic y 185 pruebas con DEBUG desactivado; ninguna usa red real
+ni genera gasto. No se hace commit ni push en este paso.
+
+Fuentes consultadas:
+[function calling](https://developers.openai.com/api/docs/guides/function-calling),
+[GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna),
+[SDK Python](https://github.com/openai/openai-python) y
+[facturación](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
+
+## Compatibilidad del modelo y diagnóstico de errores de API
+
+El 09-12-2026 Aitor prueba el comando con `gpt-4o-mini` y recibe el error genérico
+de la API. Se detecta que nuestra implementación enviaba `reasoning.effort=low`
+a cualquier modelo, aunque GPT-4o mini no es un modelo de razonamiento. Es una
+incompatibilidad del código; el mensaje inicial no permite confirmar si fue la
+causa exacta del fallo real, porque ocultaba el estado y los parámetros del error.
+
+Se retiran `reasoning` e `include` de la petición común. Se usan los valores
+predeterminados del modelo; con `store=False`, los modelos de razonamiento
+actuales devuelven el contenido cifrado necesario sin pedirlo mediante `include`.
+Se sigue conservando la salida completa entre las dos peticiones. No se cambia
+el modelo configurado por Aitor, ni se lee o modifica su `.env`.
+
+El comando diferencia errores HTTP 400, 401, 403, 404, 429 y fallo del servicio,
+además de los problemas de conexión. Distingue la cuota insuficiente de otros
+límites y muestra únicamente nombres de parámetros previamente permitidos.
+No imprime el cuerpo arbitrario del error ni credenciales. Esto permite corregir
+la causa concreta si la próxima consulta sigue fallando, sin probar cambios a ciegas.
+
+Dos pruebas nuevas comprueban la petición del SDK sin parámetros de razonamiento
+para GPT-4o mini y los mensajes HTTP con errores simulados. Pasan collectstatic
+y 187 pruebas. Queda repetir la consulta real; no se hace commit ni push.
+Fuentes: [Responses](https://developers.openai.com/api/reference/resources/responses/methods/create),
+[GPT-4o mini](https://developers.openai.com/api/docs/models/gpt-4o-mini) y
+[razonamiento sin respuestas almacenadas](https://developers.openai.com/api/docs/guides/reasoning#preserve-reasoning-without-stored-responses).
+
 ## Motor determinista separado de la web
 
 `src/energia/servicios/motor.py` solo calcula. Recibe precios como Decimal en €/kWh

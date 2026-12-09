@@ -22,7 +22,7 @@ perfil comercial definido para avanzar.
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Página informativa preparada; chat después de validar los cálculos. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | OpenAI conectado por consola y probado con respuestas simuladas; consulta real y frontal pendientes. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -404,6 +404,104 @@ Es una simulación bajo la disponibilidad indicada, no una garantía de ahorro.
 Solo se ofrece tras una estimación PVPC válida; sigue aplicándose la limitación
 del conector de precios para los días de cambio de hora.
 
+## Primera herramienta del chat
+
+La primera versión del chat ayudará a buscar dos horas consecutivas baratas
+dentro de una fecha y un horario. `asistente/tools.py` contiene la definición
+JSON de `buscar_franja_barata` y su ejecutor, que valida los argumentos y llama
+a la caché y al motor existentes. Devuelve fecha, horario, zona, fuente,
+unidades y coste de referencia para 1 kW; también devuelve errores estructurados.
+Solo se permite ese nombre de herramienta. El servidor rechaza argumentos
+adicionales, tipos incorrectos y horarios inválidos antes de consultar precios.
+
+La herramienta se conecta con OpenAI mediante el SDK oficial y la API Responses.
+`/asistente/` mantiene su página informativa; la primera demostración es por consola.
+Probar solo la herramienta Python no requiere una clave ni llamadas al modelo.
+El primer chat no recibirá el CSV ni analizará documentos: empieza por fecha
+y horario; las herramientas de consumos se incorporarán después.
+
+Para ensayar una petición con precios ficticios desde PowerShell en la raíz:
+
+```powershell
+@'
+import json
+from decimal import Decimal
+from unittest.mock import patch
+from asistente.tools import ejecutar_herramienta
+
+precios = {18: Decimal("0.20"), 19: Decimal("0.12"), 20: Decimal("0.08"), 21: Decimal("0.15")}
+with patch("asistente.tools.obtener_precios_con_cache", return_value=precios):
+    respuesta = ejecutar_herramienta("buscar_franja_barata", {
+        "fecha": "2026-11-15", "inicio": 18, "fin": 22,
+    })
+
+print(json.dumps(respuesta, ensure_ascii=False, indent=2))
+'@ | uv run python manage.py shell
+```
+
+El resultado indica 19:00–21:00 y 0.20 € de referencia para 1 kW constante
+durante dos horas (2 kWh). Los precios de este ensayo son ficticios. El JSON
+es un contrato interno; el modelo recibe esos datos para explicarlos con lenguaje cotidiano.
+
+## Probar function calling desde la consola
+
+Se utiliza el SDK oficial `openai`, declarado en `pyproject.toml` y fijado en
+`uv.lock`. En otra copia del repositorio, `uv sync` instala la misma versión.
+El 09-12-2026 Aitor aprueba esta integración; la consulta real sigue pendiente.
+
+1. Crea una clave en [OpenAI Platform](https://platform.openai.com/api-keys)
+   y comprueba la facturación de tu proyecto. La API se factura por separado
+   de ChatGPT, aunque esta aplicación se ejecute en tu ordenador.
+2. Añade `OPENAI_API_KEY` con tu clave al `.env` local. No compartas su valor.
+   `.env.example` contiene solo el nombre vacío para documentar la configuración.
+3. Usa `OPENAI_MODEL=gpt-6-luna`, o un modelo disponible en tu cuenta compatible
+   con Responses, function calling y esquema estricto. No se envían opciones
+   específicas de razonamiento; por ejemplo, GPT-4o mini no admite `reasoning`.
+4. Desde la raíz, ejecuta una pregunta completa:
+
+```powershell
+uv run python manage.py chat_demo "Busca las dos horas consecutivas mas baratas el 15 de noviembre de 2026 entre las 18 y las 22."
+```
+
+`asistente/chat.py` envía la pregunta y la definición de la herramienta al modelo.
+Si este solicita ejecutarla, Python valida los argumentos, obtiene precios y
+calcula. El resultado se devuelve al modelo, relacionado mediante `call_id`,
+para redactar la respuesta. Se conserva el historial necesario entre esas dos
+peticiones, incluidos los elementos de razonamiento cifrados del SDK.
+
+El comando muestra por separado la llamada y los datos de Python y la respuesta
+del modelo. Comprueba que coincidan fecha, horas y coste, y que explique la
+referencia de 1 kW. Las pruebas simuladas verifican el protocolo y las cifras
+que se entregan al modelo; no garantizan la fidelidad de cualquier texto generado.
+Esa evaluación con un modelo real queda pendiente antes de incorporar el frontal.
+
+Se permite una llamada a Python y como máximo dos peticiones al modelo, con
+30 segundos de timeout por petición al modelo, sin reintentos automáticos y
+1.500 tokens de salida por petición. La pregunta admite hasta 4.000 caracteres.
+Las llamadas múltiples o incompletas se detienen. Cada ejecución empieza desde
+cero, sin memoria entre preguntas. Si pide aclaraciones, repite después la
+pregunta completa con los datos que faltaban. No recibe CSV ni datos de cuenta.
+
+Se usa `store=False` y no se guarda una conversación en la aplicación. La pregunta
+y el resultado sí se envían a OpenAI; esa opción no equivale a retención cero por
+parte del proveedor. Los límites de la caché y de la consulta PVPC siguen vigentes.
+No se ejecutan consultas de pago al importar módulos, arrancar Django o pasar las pruebas.
+
+Si OpenAI rechaza la petición, el comando muestra el estado HTTP y una explicación:
+400 para parámetros incompatibles, 401 para clave rechazada, 403 para permisos,
+404 para recurso/modelo no disponible y 429 para cuota o límite de uso. Cuando la
+API identifica `insufficient_quota`, indica revisar saldo y facturación. No muestra
+el cuerpo completo del error ni credenciales. La conexión fallida se explica aparte.
+
+El modelo inicial se elige por su coste para un caso acotado: el 09-12-2026,
+GPT-6 Luna publica 0,10 USD por millón de tokens de entrada y 0,50 USD por millón
+de salida, en procesamiento estándar y contexto corto. El coste total depende
+de las peticiones y tokens utilizados; comprueba las condiciones actuales en
+la [ficha del modelo](https://developers.openai.com/api/docs/models/gpt-6-luna).
+Guías: [function calling](https://developers.openai.com/api/docs/guides/function-calling),
+[SDK Python](https://github.com/openai/openai-python) y
+[facturación](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
+
 ## Ejecutar las pruebas
 
 ```powershell
@@ -414,10 +512,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 166 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 187 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, doce de autenticación. Las de autenticación usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, quince de integración/consola del chat y doce de autenticación. Las de autenticación usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -482,6 +580,12 @@ src/
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
     asistente/
+        tools.py               Definición y ejecución de la herramienta del planificador
+        chat.py                Recorrido pregunta, herramienta y respuesta con OpenAI
+        management/commands/chat_demo.py Demostración por consola
+        tests/test_tools.py    Argumentos, cálculos, errores y nombres permitidos
+        tests/test_chat.py     Protocolo del SDK y límites con respuestas simuladas
+        tests/test_chat_command.py Configuración y errores del comando
         apps.py                Registro de la app del futuro chat
         views.py               Página informativa del asistente
         urls.py                Ruta asistente:chat en /asistente/
@@ -646,8 +750,8 @@ no certifica la fecha de última publicación de los datos en la fuente.
 ## Próximos pasos
 
 1. Guardar los cambios revisados y comprobar la CI remota cuando se autorice su subida.
-2. Elegir proveedor e integración del modelo, revisar costes y acordar las dependencias.
-3. Conectar el modelo con la primera herramienta y comprobar que la respuesta respeta sus resultados.
+2. Configurar la clave local y probar el comando con OpenAI; comprobar que el texto respeta los resultados de Python, también ante errores y peticiones fuera de alcance.
+3. Tras evaluar el recorrido por consola, preparar la pantalla del chat y su control de acceso y uso.
 4. Ampliar el chat hacia los consumos validados y contrastar el prototipo con otros datos; publicación y autoconsumo quedan para después.
 
 La estructura prevista de la aplicación web está en
