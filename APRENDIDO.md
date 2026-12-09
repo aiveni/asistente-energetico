@@ -32,3 +32,5 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — Streaming en la web: el navegador no puede recibir trozos con un formulario normal; hace falta una respuesta que se envía por partes (StreamingHttpResponse) y JavaScript que la lea.
 - 09-12-2026 — Generador con resultado: `yield` saca trozos según llegan y `return` entrega un valor final; `x = yield from gen()` reenvía los trozos hacia fuera y guarda ese `return` en `x`.
 - 09-12-2026 — Streaming web: cada parte es una línea JSON (NDJSON) con su tipo (texto, fin, error); un error a mitad va como línea porque el estado HTTP 200 ya se envió. La sesión se guarda a mano dentro del generador.
+- 09-12-2026 — Design system: los valores del diseño (colores, espacios, radios) van en variables CSS («tokens») y las piezas repetidas en componentes (.btn, .card); cambiar un token cambia toda la web a la vez.
+- 09-12-2026 — Alpine.js: interactividad escrita en el propio HTML (`x-data` guarda el estado, `x-show` muestra u oculta, `@click` reacciona, `$dispatch` avisa a otra parte de la página) sin compilar nada.

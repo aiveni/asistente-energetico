@@ -1,0 +1,19 @@
+{# Panel lateral del chat. Alpine lo abre al recibir el evento «abrir-chat» y carga su contenido la primera vez. #}
+<div x-data="panelChat('{% url 'asistente:panel' %}')" @abrir-chat.window="abrir()" @keydown.escape.window="cerrar()">
+    <div class="chat-panel-backdrop" x-show="abierto" x-transition.opacity @click="cerrar()" x-cloak></div>
+    <aside class="chat-panel" x-show="abierto" x-cloak
+           x-transition:enter="chat-panel-enter" x-transition:enter-start="chat-panel-hidden"
+           x-transition:leave="chat-panel-enter" x-transition:leave-end="chat-panel-hidden"
+           role="dialog" aria-modal="true" aria-labelledby="chat-panel-title">
+        <div class="chat-panel-header">
+            <div>
+                <h2 id="chat-panel-title">Asistente</h2>
+                <p>Pregunta con tus palabras. Las cifras salen de las herramientas, no de la IA.</p>
+            </div>
+            <button type="button" class="chat-panel-close" @click="cerrar()" aria-label="Cerrar el asistente">&times;</button>
+        </div>
+        <div class="chat-panel-body" x-ref="cuerpo">
+            <p>Cargando…</p>
+        </div>
+    </aside>
+</div>

@@ -32,12 +32,13 @@ class TestAutenticacion(TestCase):
     """Verifica las sesiones sin crear usuarios ni datos fuera de las pruebas."""
 
     CLAVE_FICTICIA = "ClaveFicticia-SoloPruebas-2026!"
-    PAGINAS_PUBLICAS = (
+    MENU = (
         ("Inicio", "web:portada"),
-        ("Planificador", "energia:planificador"),
-        ("Consumos", "energia:consumos"),
-        ("Asistente", "asistente:chat"),
+        ("Horas baratas", "energia:planificador"),
+        ("Mis consumos", "energia:consumos"),
     )
+    # El asistente es público, pero se abre con «Preguntar», fuera del menú.
+    PAGINAS_PUBLICAS = (*MENU, ("Asistente", "asistente:chat"))
 
     @classmethod
     def setUpTestData(cls):
@@ -68,13 +69,16 @@ class TestAutenticacion(TestCase):
         return tokens[0]
 
     def _comprobar_menu_publico(self, pagina, ruta):
-        """Exige las cuatro secciones y una única página actual en el menú principal."""
+        """Exige las tres secciones y, si la página está en el menú, que sea la única actual."""
         enlaces = [enlace for enlace in pagina.enlaces if enlace["navegacion"]]
         self.assertCountEqual([
             (enlace["texto"].strip(), enlace["atributos"].get("href"))
             for enlace in enlaces
-        ], [(texto, reverse(nombre)) for texto, nombre in self.PAGINAS_PUBLICAS])
+        ], [(texto, reverse(nombre)) for texto, nombre in self.MENU])
         actuales = [enlace for enlace in enlaces if "aria-current" in enlace["atributos"]]
+        if ruta not in [reverse(nombre) for _, nombre in self.MENU]:
+            self.assertEqual(actuales, [])
+            return
         self.assertEqual(len(actuales), 1)
         self.assertEqual(actuales[0]["atributos"]["aria-current"], "page")
         self.assertEqual(actuales[0]["atributos"]["href"], ruta)

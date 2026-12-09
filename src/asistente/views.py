@@ -6,7 +6,8 @@ import os
 from django.contrib.auth.views import redirect_to_login
 from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from openai import APIError, APIStatusError, OpenAI
 
 from .chat import ErrorChat, actualizar_historial, responder_pregunta, responder_pregunta_en_stream
@@ -101,6 +102,28 @@ def chat(request):
         "historial": historial,
         "formulario": formulario,
         "error": error,
+        "restantes": max(MAXIMO_PREGUNTAS - preguntas, 0),
+    })
+
+
+@never_cache
+@require_GET
+def panel(request):
+    """Trozo de HTML para el panel lateral: la conversación, o un aviso para entrar.
+
+    Lo pide panel.js al abrir el panel desde cualquier página. «desde» es la página
+    en la que está el usuario, para volver a ella después de entrar; la vista de
+    acceso de Django descarta direcciones de otros sitios.
+    """
+    if not request.user.is_authenticated:
+        return render(request, "asistente/panel.html", {
+            "desde": request.GET.get("desde") or "/",
+        })
+
+    preguntas = request.session.get(CLAVE_PREGUNTAS, 0)
+    return render(request, "asistente/panel.html", {
+        "historial": request.session.get(CLAVE_HISTORIAL, []),
+        "formulario": FormularioPregunta(),
         "restantes": max(MAXIMO_PREGUNTAS - preguntas, 0),
     })
 

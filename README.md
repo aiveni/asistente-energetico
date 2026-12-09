@@ -63,10 +63,13 @@ se retomarán después; la prioridad elegida es aprender function calling en loc
 
 ## Qué hace actualmente
 
-La portada en `/` presenta las herramientas disponibles y enlaza al planificador.
-`/consumos/` permite subir un CSV y ver su resumen tras iniciar sesión.
-`/asistente/` explica su función prevista con el estado «En desarrollo».
-El menú conecta las cuatro secciones y marca la página actual.
+La portada en `/` pregunta «¿qué quieres saber?» y ofrece dos caminos: «Horas
+baratas» (el planificador, sin cuenta) y «Mis consumos» (subir un CSV, con cuenta).
+Debajo explica a quién le sirve (tarifas que cambian cada hora, como el PVPC) y da
+cuatro consejos para pagar menos luz.
+El menú tiene tres secciones: Inicio, Horas baratas y Mis consumos. El asistente no
+es una pestaña: el botón «Preguntar» de la cabecera abre un panel lateral con el
+chat desde cualquier página (sin JavaScript lleva a `/asistente/`).
 El planificador en `/planificador/` recibe fecha y horas mediante un formulario GET, valida la búsqueda,
 obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
@@ -129,7 +132,7 @@ uv run python manage.py runserver
 en la base SQLite local. Todavía no hay modelos propios de consumo o precios.
 `db.sqlite3` está excluido de Git.
 
-Abre http://127.0.0.1:8000/ para ver la portada. El enlace «Planificador» lleva
+Abre http://127.0.0.1:8000/ para ver la portada. El enlace «Horas baratas» lleva
 a http://127.0.0.1:8000/planificador/, donde eliges fecha y horario del mismo día.
 Para detener el servidor, pulsa Ctrl+C. Las descargas y actualizaciones necesitan
 internet; una copia vigente permite reutilizar los precios. Las pruebas automáticas
@@ -511,12 +514,15 @@ siendo una página informativa con enlace al acceso. Necesita `OPENAI_API_KEY` y
 - La memoria vive en la sesión de Django y solo guarda preguntas y respuestas de
   texto, sin llamadas a herramientas ni razonamiento. Se envían los últimos 10
   mensajes (5 turnos): así cada petición tiene un coste acotado.
-- Cada conversación admite 20 preguntas; «Nueva conversación» borra la memoria.
+- Cada conversación admite 20 preguntas; «Empezar una conversación nueva» borra la memoria.
 - Tras una respuesta la página redirige, para que recargar no repita la consulta.
 - Si OpenAI falla, se explica el error y la memoria queda como estaba.
 - Con JavaScript, la respuesta aparece a trozos según llega (`/asistente/stream/`
   envía líneas JSON). Sin JavaScript, el formulario funciona igual pero espera la
   respuesta completa. El turno solo se guarda si la respuesta termina bien.
+- El panel lateral pide `/asistente/panel/`, un trozo de HTML con la misma
+  conversación (o el aviso para entrar), y lo abre y cierra con Alpine.js.
+  Con la conversación vacía propone tres preguntas de ejemplo.
 
 ## Evaluar el chat con el modelo real
 
@@ -542,10 +548,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 206 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 211 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, doce de la vista del chat y doce de autenticación. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat y doce de autenticación. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -626,6 +632,9 @@ src/
         templates/asistente/conversation.html Conversación y formulario
         static/asistente/chat.css Estilos de la conversación
         static/asistente/chat.js  Envío con fetch y respuesta a trozos
+        static/asistente/panel.js Componente Alpine del panel lateral del chat
+        templates/asistente/_conversation.html Conversación compartida por página y panel
+        templates/asistente/panel.html Trozo de HTML del panel lateral
     cuentas/
         models.py              Usuario propio basado en AbstractUser
         admin.py               Registro del usuario con UserAdmin
@@ -696,6 +705,12 @@ El CSS fuente está repartido entre `src/web/static/web/` y
 `src/energia/static/energia/`. `web/base.css` aporta paleta, tipografía,
 accesibilidad, cabecera, menú y pie. Cada página añade su hoja propia:
 `web/home.css`, `energia/planner.css`, `web/info.css` o `web/errors.css`.
+`web/base.css` es también el design system: tokens (colores, espacios, radios y
+sombras) y componentes `.btn`, `.card`, `.badge`, `.callout`, `.steps` e
+`.icon-badge`. Las páginas nuevas usan esos componentes y solo añaden lo propio.
+`asistente/chat.css` se carga en todas las páginas por el panel del chat.
+Alpine.js 3.17.6 (MIT) está copiado en `web/vendor/`, sin CDN ni paso de
+compilación; se comprobó su hash sha512 con el publicado en npm.
 La página 500 incluye sus estilos para poder mostrarse sin otros recursos.
 `collectstatic` reúne
 los archivos de las aplicaciones en `staticfiles/`, que está excluido de Git.

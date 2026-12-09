@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static energy_format %}
 
-{% block titulo %}Consumos · Asistente energético{% endblock %}
+{% block titulo %}Mis consumos · Asistente energético{% endblock %}
 {% block descripcion %}Sube tus consumos horarios y revisa el total, el periodo cubierto y la hora de mayor consumo.{% endblock %}
 {% block estilos %}
 <link rel="stylesheet" href="{% static 'web/info.css' %}">
@@ -11,10 +11,15 @@
 {% block contenido %}
 <div class="info-page">
     <section class="info-intro" aria-labelledby="consumption-title">
-        <p class="info-state">Análisis de consumos</p>
+        <p class="badge">Mis consumos</p>
         <h1 id="consumption-title">Entiende tu <em>consumo.</em></h1>
-        <p class="info-lead">Sube tus consumos horarios para conocer cuánta energía utilizaste y en qué intervalo consumiste más.</p>
+        <p class="info-lead">Sube tus consumos por horas y te decimos cuánta energía usaste, cuánto te costó y cuánto ahorrarías moviendo consumo a otra hora.</p>
         <p class="info-note">El archivo se analiza para esta consulta. No guardamos un historial de tus consumos.</p>
+        <ol class="steps" aria-label="Pasos">
+            <li{% if not resumen %} aria-current="step"{% endif %}><span>1</span>Sube tu archivo</li>
+            <li{% if resumen and not comparacion %} aria-current="step"{% endif %}><span>2</span>Mira tu consumo y su coste</li>
+            <li{% if comparacion %} aria-current="step"{% endif %}><span>3</span>Prueba un cambio de horario</li>
+        </ol>
         {% if error_contexto %}<p id="comparacion-titulo" class="consumption-errors" role="alert">{{ error_contexto }}</p>{% endif %}
     </section>
 
@@ -55,6 +60,7 @@
                 <dd>Energía consumida durante esa hora, expresada en kWh.</dd>
             </dl>
             <p class="info-detail">Usa punto decimal y horas consecutivas, ordenadas y sin repetir. Máximo 64 KiB y 168 horas reales. Incluye solo estas dos columnas, sin nombres ni identificadores personales.</p>
+            <p class="info-detail"><strong>¿De dónde saco mis consumos?</strong> Tu distribuidora (la empresa de los cables, no la que te cobra) los guarda hora a hora gracias al contador inteligente. Puedes descargarlos gratis en su web o en Datadis, la plataforma común de las distribuidoras. Después, deja solo la fecha y hora y el consumo en kWh.</p>
             <pre class="consumption-example" aria-label="Ejemplo del formato CSV">fecha_hora,consumo_kwh
 2026-11-15T18:00:00+01:00,0.40
 2026-11-15T19:00:00+01:00,1.20</pre>
@@ -184,8 +190,8 @@
     {% endif %}
 
     <section class="info-actions" aria-label="Herramientas disponibles">
-        <p>También puedes buscar las horas más baratas con el planificador.</p>
-        <a class="info-primary" href="{% url 'energia:planificador' %}">Usar el planificador</a>
+        <p>¿Solo quieres saber cuándo encender un aparato hoy o mañana?</p>
+        <a class="btn btn--secondary" href="{% url 'energia:planificador' %}">Buscar horas baratas</a>
     </section>
 </div>
 {% endblock %}

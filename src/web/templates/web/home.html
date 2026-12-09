@@ -1,49 +1,87 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titulo %}Asistente energético · Decide cuándo consumir{% endblock %}
-{% block descripcion %}Planifica tu consumo con precios PVPC y revisa los datos que explican cada recomendación.{% endblock %}
+{% block titulo %}Asistente energético · Cuándo te sale más barata la luz{% endblock %}
+{% block descripcion %}Descubre a qué hora te sale más barato poner la lavadora o cargar el coche, y cuánto ahorrarías cambiando de horario, con los precios PVPC.{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'web/home.css' %}">{% endblock %}
 
 {% block contenido %}
 <div class="home-page">
     <section class="home-hero" aria-labelledby="home-title">
-        <div>
-            <p class="eyebrow">DATOS CLAROS PARA DECIDIR</p>
-            <h1 id="home-title">Un mejor momento<br>para <em>consumir.</em></h1>
-            <p class="home-copy">Compara los precios de la electricidad y encuentra las dos horas consecutivas más baratas dentro de tu disponibilidad.</p>
-            <a class="home-cta" href="{% url 'energia:planificador' %}">Abrir el planificador</a>
-            <p class="home-caption">Precios PVPC · España peninsular</p>
-        </div>
-        <aside class="home-explanation" aria-labelledby="explanation-title">
-            <p class="home-status">Disponible</p>
-            <h2 id="explanation-title">Una recomendación<br>que puedes comprobar.</h2>
-            <ul>
-                <li>Elige un día y tu horario disponible.</li>
-                <li>Consulta las dos horas recomendadas.</li>
-                <li>Revisa los precios que explican el resultado.</li>
-            </ul>
-            <p class="home-note">El coste supone un aparato de 1 kW constante durante dos horas. Representa la energía consumida, no una factura completa.</p>
-        </aside>
+        <p class="eyebrow">Precios de la luz hora a hora · PVPC</p>
+        <h1 id="home-title">La luz no cuesta lo mismo<br>a todas <em>horas.</em></h1>
+        <p class="home-lead">Te ayudamos a encender lo que gasta mucho cuando la luz está más barata. ¿Qué quieres saber?</p>
     </section>
 
-    <section class="home-roadmap" aria-labelledby="roadmap-title">
-        <p class="eyebrow">EL SIGUIENTE PASO</p>
-        <h2 id="roadmap-title">Entender tu consumo, con más contexto.</h2>
-        <div class="home-grid">
-            <article class="home-card">
-                <p class="home-status home-status--planned">Previsto</p>
-                <h3>Análisis de consumos</h3>
-                <p>Importar tus consumos, revisar cuándo utilizas más energía y comparar cambios de horario bajo unos supuestos claros.</p>
-                <a class="home-card-link" href="{% url 'energia:consumos' %}">Conocer el análisis de consumos</a>
+    <section class="home-paths" aria-label="Elige qué quieres hacer">
+        <article class="card card--interactive home-path">
+            <span class="icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Voy a encender un aparato</h2>
+            <p class="home-question">«¿A qué hora pongo la lavadora, el lavavajillas o cargo el coche?»</p>
+            <p>Elige el día y las horas en que puedes; te decimos las <strong>dos horas seguidas más baratas</strong> y cuánto cuestan.</p>
+            <div class="home-path-footer">
+                <a class="btn btn--primary" href="{% url 'energia:planificador' %}">Buscar horas baratas</a>
+                <span class="badge badge--neutral">Sin cuenta · 1 minuto</span>
+            </div>
+        </article>
+
+        <article class="card card--interactive home-path">
+            <span class="icon-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <h2>Quiero revisar lo que gasto</h2>
+            <p class="home-question">«¿Cuánto me costó la luz y cuánto ahorraría cambiando de horario?»</p>
+            <p>Sube el archivo de consumos por horas de tu distribuidora; lo cruzamos con el precio de cada hora y pruebas cambios.</p>
+            <div class="home-path-footer">
+                <a class="btn btn--secondary" href="{% url 'energia:consumos' %}">Analizar mis consumos</a>
+                <span class="badge badge--neutral">Con cuenta · archivo CSV</span>
+            </div>
+        </article>
+    </section>
+
+    <p class="home-ask">
+        ¿Prefieres preguntarlo con tus palabras?
+        <a href="{% url 'asistente:chat' %}" x-data @click.prevent="$dispatch('abrir-chat')">Abre el asistente</a>
+    </p>
+
+    <aside class="callout callout--warning home-check" aria-labelledby="check-title">
+        <h2 id="check-title">Antes de empezar: ¿esto te sirve?</h2>
+        <p>Sirve si tu tarifa cambia de precio cada hora: la <strong>tarifa regulada (PVPC)</strong> o una tarifa indexada. En tu factura lo verás como «PVPC» o «precio voluntario para el pequeño consumidor». Si pagas un precio fijo todo el día, cambiar de hora no te ahorra nada; con una tarifa de tramos horarios, solo ahorras al pasar de un tramo a otro.</p>
+    </aside>
+
+    <section class="home-tips" aria-labelledby="tips-title">
+        <p class="eyebrow">Lo que conviene saber</p>
+        <h2 id="tips-title">Cuatro ideas para pagar menos luz</h2>
+        <div class="home-tips-grid">
+            <article class="card">
+                <h3>Mueve lo que gasta mucho y no tiene prisa</h3>
+                <p>Lavadora, lavavajillas, secadora, termo eléctrico y carga del coche. La nevera o la iluminación no se pueden mover, y no compensa intentarlo.</p>
             </article>
-            <article class="home-card">
-                <p class="home-status home-status--planned">Previsto</p>
-                <h3>Asistente con chat</h3>
-                <p>Preguntar por tus resultados y solicitar comparaciones a partir de los cálculos de las herramientas.</p>
-                <a class="home-card-link" href="{% url 'asistente:chat' %}">Conocer el asistente</a>
+            <article class="card">
+                <h3>Las horas baratas cambian cada día</h3>
+                <p>Suele ser más barato de madrugada y el fin de semana. En días de mucho sol, el mediodía también baja por la energía solar. Por eso conviene mirarlo antes.</p>
+            </article>
+            <article class="card">
+                <h3>Los precios de mañana salen hoy</h3>
+                <p>Red Eléctrica publica los precios del día siguiente por la tarde-noche, hacia las 20:30. Antes de esa hora solo puedes planificar el día de hoy.</p>
+            </article>
+            <article class="card">
+                <h3>Revisa también la potencia contratada</h3>
+                <p>Es una parte fija de la factura que pagas aunque no consumas. Si nunca te salta el automático, quizá tengas más de la que necesitas: pregunta a tu comercializadora.</p>
             </article>
         </div>
+        <p class="home-business"><strong>¿Eres una empresa?</strong> La idea es la misma, mover consumo a las horas baratas, pero las empresas suelen tener la tarifa 3.0TD, con seis periodos y contratos ligados al mercado. Esta versión calcula con el PVPC doméstico.</p>
+    </section>
+
+    <section class="home-trust" aria-labelledby="trust-title">
+        <h2 id="trust-title" class="sr-only">Por qué fiarte de los resultados</h2>
+        <ul>
+            <li><strong>Precios oficiales.</strong> Los descargamos de Red Eléctrica de España.</li>
+            <li><strong>Cálculos comprobables.</strong> Siempre ves los precios hora a hora que explican el resultado.</li>
+            <li><strong>Tus datos no se guardan.</strong> El archivo de consumos se analiza y se descarta.</li>
+        </ul>
     </section>
 </div>
 {% endblock %}

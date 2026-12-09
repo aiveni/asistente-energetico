@@ -76,7 +76,7 @@ class TestVistaChat(TestCase):
 
         pagina = self.client.get(self.url)
         self.assertContains(pagina, "19:00 a 21:00")
-        self.assertContains(pagina, "Nueva conversación")
+        self.assertContains(pagina, "Empezar una conversación nueva")
 
         self.client.post(self.url, {"pregunta": "¿Y el 16?"})
         self.assertEqual(consultar.call_args.args, ("¿Y el 16?", turno))
@@ -224,4 +224,70 @@ class TestVistaChatEnStream(TestCase):
         self.client.force_login(self.usuario)
         respuesta = self.client.get(reverse("asistente:chat"))
         self.assertContains(respuesta, f'data-stream="{self.url}"')
+        self.assertContains(respuesta, "data-chat-page")
         self.assertContains(respuesta, "asistente/chat")
+
+
+class TestPanelChat(TestCase):
+    """Comprueba el trozo de HTML que se carga en el panel lateral del chat."""
+
+    @classmethod
+    def setUpTestData(cls):
+        """Crea un usuario ficticio solo en la base de datos de pruebas."""
+        cls.usuario = get_user_model().objects.create_user(
+            username="usuario_panel", password="ClaveFicticia-SoloPruebas-2026!",
+        )
+
+    def setUp(self):
+        """Prepara la ruta del panel."""
+        self.url = reverse("asistente:panel")
+
+    def test_sin_sesion_invita_a_entrar_y_vuelve_a_la_pagina(self):
+        """Sin sesión no hay formulario: solo el acceso, que vuelve a la página de origen."""
+        respuesta = self.client.get(self.url, {"desde": "/planificador/"})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateNotUsed(respuesta, "base.html")
+        self.assertContains(respuesta, f'{reverse("login")}?next=/planificador/')
+        self.assertNotContains(respuesta, "<form")
+        self.assertNotContains(respuesta, "<textarea")
+
+    def test_con_sesion_muestra_la_conversacion_y_el_formulario(self):
+        """Con sesión pinta la memoria guardada y el formulario que usa el stream."""
+        self.client.force_login(self.usuario)
+        sesion = self.client.session
+        sesion[CLAVE_HISTORIAL] = [
+            {"role": "user", "content": PREGUNTA},
+            {"role": "assistant", "content": RESPUESTA["respuesta"]},
+        ]
+        sesion[CLAVE_PREGUNTAS] = 1
+        sesion.save()
+
+        respuesta = self.client.get(self.url)
+        self.assertTemplateNotUsed(respuesta, "base.html")
+        self.assertContains(respuesta, RESPUESTA["respuesta"])
+        self.assertContains(respuesta, f'data-stream="{reverse("asistente:chat_stream")}"')
+        self.assertContains(respuesta, f"Te quedan {MAXIMO_PREGUNTAS - 1} preguntas")
+        self.assertContains(respuesta, "Empezar una conversación nueva")
+        self.assertNotContains(respuesta, "data-chat-page")
+        self.assertIn("no-store", respuesta["Cache-Control"])  # Es privada: no se guarda en caché.
+
+    def test_sin_mensajes_propone_preguntas_de_ejemplo(self):
+        """Una conversación vacía ofrece ejemplos para empezar con un clic."""
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, 'class="chat-suggestion"', count=3)
+
+    def test_solo_admite_get(self):
+        """El panel solo se lee; las preguntas van por /asistente/ o el stream."""
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.post(self.url).status_code, 405)
+
+    def test_las_paginas_traen_el_panel_salvo_la_del_asistente(self):
+        """Todas las páginas incluyen el panel y Alpine, menos /asistente/, que ya es el chat."""
+        for nombre in ["web:portada", "energia:planificador", "energia:consumos"]:
+            with self.subTest(nombre=nombre):
+                respuesta = self.client.get(reverse(nombre))
+                self.assertContains(respuesta, f"panelChat('{self.url}')")
+                self.assertContains(respuesta, "web/vendor/alpine-3.17.6")
+        respuesta = self.client.get(reverse("asistente:chat"))
+        self.assertNotContains(respuesta, "panelChat(")

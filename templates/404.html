@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block titulo %}Página no encontrada · Asistente energético{% endblock %}
-{% block descripcion %}Esta dirección no está disponible. Puedes volver al inicio o abrir el planificador.{% endblock %}
+{% block descripcion %}Esta dirección no está disponible. Puedes volver al inicio o buscar las horas más baratas.{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'web/errors.css' %}">{% endblock %}
 
 {% block contenido %}
@@ -12,7 +12,7 @@
     <p class="error-description">Puede que haya cambiado de dirección o que el enlace esté incompleto. Puedes comprobar la dirección o continuar desde una de estas páginas.</p>
     <div class="error-actions">
         <a class="error-primary" href="{% url 'web:portada' %}">Volver al inicio</a>
-        <a class="error-secondary" href="{% url 'energia:planificador' %}">Abrir el planificador</a>
+        <a class="error-secondary" href="{% url 'energia:planificador' %}">Buscar horas baratas</a>
     </div>
 </section>
 {% endblock %}

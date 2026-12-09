@@ -105,7 +105,7 @@ class TestPaginas(SimpleTestCase):
 
     @patch("energia.views.obtener_precios_con_cache")
     def test_paginas_en_desarrollo_son_informativas(self, consulta):
-        """El asistente explica su estado y los consumos ofrecen acceso para analizar."""
+        """El asistente sin sesión explica qué hace y ofrece la alternativa sin cuenta."""
         paginas = [
             ("asistente:chat", "asistente/chat.html"),
         ]
@@ -116,7 +116,8 @@ class TestPaginas(SimpleTestCase):
                 self.assertEqual(respuesta.status_code, 200)
                 self.assertTemplateUsed(respuesta, plantilla)
                 self.assertTemplateUsed(respuesta, "base.html")
-                self.assertContains(respuesta, "En desarrollo")
+                self.assertContains(respuesta, "En pruebas")
+                self.assertContains(respuesta, "Entrar para usar el chat")
                 pagina = AnalizadorPagina(respuesta.content.decode())
                 self.assertEqual(pagina.formularios, [])
                 self.assertEqual(pagina.controles, [])
@@ -141,7 +142,7 @@ class TestPaginas(SimpleTestCase):
 
                 self.assertEqual(respuesta.status_code, 200)
                 if nombre == "asistente:chat":
-                    self.assertContains(respuesta, "En desarrollo")
+                    self.assertContains(respuesta, "Entrar para usar el chat")
                 else:
                     self.assertContains(respuesta, "Entrar para analizar")
                 pagina = AnalizadorPagina(respuesta.content.decode())
@@ -152,7 +153,7 @@ class TestPaginas(SimpleTestCase):
 
     @patch("energia.views.obtener_precios_con_cache")
     def test_menu_marca_la_pagina_actual_y_la_marca_lleva_a_portada(self, consulta):
-        """El menú enlaza las cuatro páginas y solo marca como actual la abierta."""
+        """El menú enlaza tres secciones y marca la abierta; el asistente va en «Preguntar»."""
         portada = reverse("web:portada")
         planificador = reverse("energia:planificador")
         consumos = reverse("energia:consumos")
@@ -163,12 +164,11 @@ class TestPaginas(SimpleTestCase):
         self.assertEqual(asistente, "/asistente/")
         enlaces_esperados = [
             ("Inicio", portada),
-            ("Planificador", planificador),
-            ("Consumos", consumos),
-            ("Asistente", asistente),
+            ("Horas baratas", planificador),
+            ("Mis consumos", consumos),
         ]
 
-        for _, ruta in enlaces_esperados:
+        for ruta in [portada, planificador, consumos, asistente]:
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 200)
@@ -184,9 +184,20 @@ class TestPaginas(SimpleTestCase):
                     enlace for enlace in enlaces_menu
                     if "aria-current" in enlace["atributos"]
                 ]
-                self.assertEqual(len(enlaces_actuales), 1)
-                self.assertEqual(enlaces_actuales[0]["atributos"]["aria-current"], "page")
-                self.assertEqual(enlaces_actuales[0]["atributos"]["href"], ruta)
+                if ruta == asistente:
+                    # El asistente no está en el menú: lo abre el botón «Preguntar».
+                    self.assertEqual(enlaces_actuales, [])
+                else:
+                    self.assertEqual(len(enlaces_actuales), 1)
+                    self.assertEqual(enlaces_actuales[0]["atributos"]["aria-current"], "page")
+                    self.assertEqual(enlaces_actuales[0]["atributos"]["href"], ruta)
+                preguntar = [
+                    enlace for enlace in pagina.enlaces
+                    if not enlace["navegacion"] and not enlace["contenido"]
+                    and enlace["atributos"].get("href") == asistente
+                ]
+                self.assertEqual(len(preguntar), 1)
+                self.assertEqual(preguntar[0]["texto"].strip(), "Preguntar")
                 marcas = [
                     enlace for enlace in pagina.enlaces
                     if "brand" in enlace["atributos"].get("class", "").split()
