@@ -1,4 +1,4 @@
-"""Conecta el coste de consumos con la caché diaria del PVPC peninsular."""
+"""Junta tus consumos con los precios de esos días para saber cuánto te costaron."""
 
 from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
@@ -8,11 +8,11 @@ from .servicios.costs import estimar_coste_energia
 
 
 class CambioHoraNoAdmitido(ValueError):
-    """Indica que el conector diario de precios no representa ese cambio de hora."""
+    """Error para los días de cambio de hora (23 o 25 horas), que aún no calculamos."""
 
 
 def estimar_coste_pvpc(consumos):
-    """Obtiene precios por fecha y calcula el coste de registros ya validados.
+    """Busca los precios de cada día de tu archivo y calcula lo que te costó.
 
     Reutiliza una consulta por día local de Madrid y convierte sus horas a
     instantes UTC para el servicio de cálculo. Los errores HTTP y de datos se

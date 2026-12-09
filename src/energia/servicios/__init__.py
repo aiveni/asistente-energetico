@@ -1,1 +1,1 @@
-"""Cálculo y obtención de precios independientes de formularios y vistas Django."""
+"""Los cálculos de energía en Python puro: no saben nada de la web ni de Django."""

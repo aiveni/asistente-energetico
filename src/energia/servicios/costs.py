@@ -1,4 +1,4 @@
-"""Estimación del coste de la energía a partir de consumos y precios por intervalo."""
+"""Calcula cuánto te ha costado la energía que consumiste, hora a hora."""
 
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, DecimalException

@@ -1,4 +1,8 @@
-"""Contexto temporal firmado para comparar sin guardar consumos en el servidor."""
+"""Guarda tus consumos en la propia página (firmados) para no guardarlos en el servidor.
+
+Así puedes probar varios «¿y si...?» sin volver a subir el archivo, y nadie
+puede cambiar los datos por el camino: la firma lo detectaría.
+"""
 
 import csv
 from datetime import datetime, timezone
@@ -16,7 +20,7 @@ MAXIMO_TEXTO_CONTEXTO = 150_000
 
 
 def crear_contexto_comparacion(consumos, estimacion, usuario_id):
-    """Firma consumos y precios usados, ligados al usuario y con fecha de emisión.
+    """Empaqueta tus consumos y precios en un texto firmado que viaja en la página.
 
     El resultado se devuelve en un campo oculto de la página, no se guarda en
     sesión, modelos o caché. La firma detecta alteraciones; no cifra los datos.
@@ -34,7 +38,7 @@ def crear_contexto_comparacion(consumos, estimacion, usuario_id):
 
 
 def recuperar_contexto_comparacion(contexto, usuario_id):
-    """Verifica firma, usuario y vigencia y reconstruye consumos y precios.
+    """Desempaqueta ese texto, comprobando que no se ha tocado, es tuyo y no ha caducado.
 
     Revalida el formato horario con el lector existente. No consulta la red.
     Lanza signing.BadSignature, incluida SignatureExpired, si el contexto

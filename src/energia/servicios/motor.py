@@ -1,4 +1,4 @@
-"""Motor del planificador energético con un ejemplo de precios ficticios.
+"""El corazón del planificador: busca las dos horas seguidas más baratas.
 
 Calcula la franja de dos horas consecutivas más barata sin depender de Django
 ni de internet. El ejemplo se ejecuta solo al lanzar este archivo directamente.
@@ -17,7 +17,9 @@ precios = {
 
 
 def buscar_mejor_franja(tarifas, inicio, fin):
-    """Devuelve la pareja de horas consecutivas más barata del horario indicado.
+    """Busca las dos horas seguidas más baratas dentro del horario que te viene bien.
+
+    Prueba cada pareja de horas (18-20, 19-21...) y se queda con la que suma menos.
 
     Args:
         tarifas: Diccionario de horas de inicio enteras a precios Decimal en

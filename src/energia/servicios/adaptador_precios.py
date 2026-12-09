@@ -1,4 +1,4 @@
-"""Convierte y valida registros PVPC para el motor, sin consultar internet."""
+"""Traduce los precios que da Red Eléctrica al formato del motor: {hora: €/kWh}."""
 
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -9,7 +9,7 @@ ZONA_PENINSULAR = ZoneInfo("Europe/Madrid")
 
 
 def _normalizar_fecha_hora(fecha_texto):
-    """Interpreta un instante ISO con desplazamiento y lo convierte a Madrid.
+    """Lee una fecha y hora escrita como texto y la pasa a la hora de Madrid.
 
     Exige zona explícita para no depender de la configuración del equipo.
     astimezone conserva el instante y ajusta fecha, hora y horario de verano.
@@ -29,7 +29,9 @@ def _normalizar_fecha_hora(fecha_texto):
 
 
 def convertir_precios(registros, fecha_esperada):
-    """Convierte registros PVPC de €/MWh a un diccionario de horas y €/kWh.
+    """Pasa los precios de Red Eléctrica a {hora: €/kWh}, sin huecos ni horas repetidas.
+
+    Red Eléctrica da el precio en €/MWh; aquí se divide entre 1.000 para tener €/kWh.
 
     Pensado para la muestra horaria de un solo día que hemos revisado.
     Rechaza registros fuera del inicio de una hora y horas repetidas para

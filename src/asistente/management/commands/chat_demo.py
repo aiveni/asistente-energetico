@@ -1,4 +1,4 @@
-"""Demostración local de function calling con OpenAI y el planificador."""
+"""Comando para probar el chat desde la terminal con una sola pregunta."""
 
 import json
 import os
@@ -11,7 +11,7 @@ from asistente.errores import MENSAJE_CONEXION, explicar_error_http
 
 
 class Command(BaseCommand):
-    """Permite observar una pregunta completa sin preparar todavía el frontal."""
+    """manage.py chat_demo "pregunta": enseña la respuesta y la herramienta usada."""
 
     help = "Pregunta al asistente y muestra la llamada a Python y la respuesta del modelo. Usa la API de pago."
 

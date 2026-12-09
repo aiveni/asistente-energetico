@@ -1,4 +1,6 @@
-"""Consulta el PVPC peninsular y permite ejecutar un ejemplo de planificación.
+"""Pide a Red Eléctrica (REE) los precios de la luz de un día.
+
+El PVPC es la tarifa regulada: cada hora tiene un precio distinto.
 
 Importar este módulo no consulta la API. El ejemplo se ejecuta únicamente
 al lanzar el archivo directamente.
@@ -15,7 +17,7 @@ URL = "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real"
 
 
 def obtener_precios(fecha):
-    """Consulta el PVPC peninsular y devuelve precios horarios en €/kWh.
+    """Descarga los precios de la luz de un día y los devuelve como {hora: €/kWh}.
 
     Recibe la fecha en formato YYYY-MM-DD. Propaga los errores de conexión,
     de estado HTTP y de validación para que quien la llame pueda tratarlos.

@@ -10,7 +10,7 @@ MENSAJE_CONEXION = (
 
 
 def explicar_error_http(error):
-    """Explica el estado sin volcar el cuerpo de la respuesta ni credenciales."""
+    """Traduce un error de OpenAI (401, 429...) a una frase que se entienda."""
     mensajes = {
         400: "OpenAI ha rechazado los parámetros. Revisa su compatibilidad con el modelo.",
         401: "OpenAI ha rechazado la clave. Comprueba OPENAI_API_KEY en tu .env local.",

@@ -1,4 +1,4 @@
-"""Comparación de un desplazamiento de energía elegido, independiente de Django."""
+"""Responde a «¿y si muevo consumo de una hora a otra, cuánto ahorro?»."""
 
 from datetime import datetime, timezone
 from decimal import Decimal, DecimalException
@@ -7,7 +7,9 @@ from .costs import estimar_coste_energia
 
 
 def comparar_desplazamiento(consumos, precios, origen, destino, energia_kwh):
-    """Compara mover una cantidad de energía entre dos intervalos del archivo.
+    """Calcula cuánto ahorras (o pierdes) si mueves unos kWh de una hora a otra.
+
+    Ejemplo: poner la lavadora a las 3:00 en vez de a las 20:00.
 
     Args:
         consumos: Lista no vacía, validada por leer_consumos_csv.

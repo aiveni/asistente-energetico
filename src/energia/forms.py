@@ -15,7 +15,7 @@ MAXIMO_BYTES_CSV = 64 * 1024
 
 
 class FranjaForm(forms.Form):
-    """Recoge una fecha y un horario entero para buscar dos horas consecutivas."""
+    """Formulario del planificador: qué día y entre qué horas puedes encender el aparato."""
 
     fecha = forms.DateField(
         label="Fecha",
@@ -61,7 +61,7 @@ class FranjaForm(forms.Form):
 
 
 class DesplazamientoForm(forms.Form):
-    """Recoge una cantidad flexible y dos horas existentes en la consulta original."""
+    """Formulario del «¿y si...?»: cuántos kWh mueves, desde qué hora y a cuál."""
 
     contexto = forms.CharField(widget=forms.HiddenInput, max_length=150_000)
     origen = forms.TypedChoiceField(label="¿De qué hora moverías consumo?", coerce=int)
@@ -110,7 +110,7 @@ class DesplazamientoForm(forms.Form):
 
 
 class ConsumosForm(forms.Form):
-    """Valida un CSV UTF-8 de hasta 64 KiB y prepara su resumen en memoria."""
+    """Formulario para subir tu archivo de consumos (CSV pequeño, hasta 64 KiB)."""
 
     archivo = forms.FileField(
         label="Archivo de consumos",

@@ -1,4 +1,7 @@
-"""Primera herramienta del chat: valida una petición y reutiliza el planificador."""
+"""Las herramientas que la IA puede pedir: por ahora, buscar las dos horas más baratas.
+
+Aquí se describe la herramienta a la IA y se ejecuta con el planificador ya probado.
+"""
 
 from datetime import date
 from decimal import DecimalException
@@ -36,7 +39,7 @@ HERRAMIENTA_PLANIFICADOR = {
 
 
 def _argumentos_validos(argumentos):
-    """Exige el contrato JSON antes de consultar precios, sin coerciones de tipos."""
+    """Comprueba que la IA ha pedido la herramienta con datos correctos antes de usarlos."""
     if not isinstance(argumentos, dict) or set(argumentos) != {"fecha", "inicio", "fin"}:
         return False
     fecha = argumentos["fecha"]
@@ -55,12 +58,12 @@ def _argumentos_validos(argumentos):
 
 
 def _error(codigo, mensaje):
-    """Devuelve un error JSON sin resultados numéricos ni detalles internos."""
+    """Prepara un error para la IA, sin cifras ni detalles internos."""
     return {"estado": "error", "codigo": codigo, "mensaje": mensaje}
 
 
 def ejecutar_herramienta(nombre, argumentos):
-    """Ejecuta únicamente la herramienta permitida y devuelve datos serializables.
+    """Ejecuta la herramienta que ha pedido la IA y le devuelve el resultado.
 
     Recibe el nombre y un diccionario ya decodificado de JSON. Comprueba los
     argumentos en el servidor aunque exista un esquema para el futuro modelo.
