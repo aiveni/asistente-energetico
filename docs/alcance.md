@@ -12,8 +12,14 @@ entra en el alcance si Aitor decide cambiarla por otra cosa de la lista.
 ## Objetivo general
 
 **Ayudar a los hogares a entender su consumo eléctrico y a decidir qué cambiar
-para pagar menos.** Es también el proyecto donde Aitor aprende a escribir el
-núcleo de una IA: llamada al modelo, memoria, streaming, herramientas, evals y RAG.
+para pagar menos.**
+
+El proyecto tiene dos objetivos a la vez:
+
+1. **Producto:** que sea útil de verdad a personas reales.
+2. **Empleo:** que Aitor aprenda, escribiéndolo él (modo aprendizaje), las
+   habilidades de IA que piden las ofertas de trabajo, y pueda enseñarlas en su
+   portfolio.
 
 - **Para quién:** hogares de la España peninsular con contador inteligente. Las
   empresas quedan fuera (ver alcance largo).
@@ -22,6 +28,22 @@ núcleo de una IA: llamada al modelo, memoria, streaming, herramientas, evals y 
 - **Cómo crece:** cada ampliación tiene que tener una utilidad que se pueda
   comprobar con personas reales antes de pasar a la siguiente.
 
+### Habilidades de IA para el empleo y dónde se aprenden
+
+| Habilidad (como aparece en las ofertas) | Dónde | Alcance |
+|---|---|---|
+| Llamar a un LLM por API, memoria y streaming | Chat actual | Hecho |
+| Tool use / function calling | Chat con varias herramientas | Corto |
+| Evals (examen del modelo) | `evals/`, ampliado | Corto |
+| RAG: embeddings y búsqueda por similitud | Dudas de la factura, hecho a mano | Corto |
+| Control de coste y límites (tokens, topes) | Antes de publicar | Corto |
+| LangChain | Rehacer chat y RAG y comparar con la versión a mano | Medio |
+| Observabilidad: trazas, coste y evals (LangSmith o Langfuse) | Junto a LangChain | Medio |
+| Agentes con varios pasos: LangGraph | «¿Qué puedo cambiar para gastar menos?» | Medio |
+| MCP (Model Context Protocol) | Ofrecer nuestras herramientas a otros asistentes | Medio |
+| Varios proveedores de modelos | Comparar dos modelos con las mismas evals | Medio |
+| Base vectorial en producción (pgvector) | RAG con PostgreSQL al publicar o ampliar | Medio |
+
 ### Qué sabrá hacer el asistente
 
 | Capacidad | Ejemplo de uso | Alcance |
@@ -29,26 +51,36 @@ núcleo de una IA: llamada al modelo, memoria, streaming, herramientas, evals y 
 | Planificar consumos | «Tengo que poner la lavadora; ¿a qué hora es más barato?» | Corto (hecho para 2 h) |
 | Estimar y comparar costes | «¿Cuánto cambia si pongo el lavavajillas ahora o esta noche?» | Corto |
 | Entender tu factura | «¿Gasto mucho en horas caras?» | Corto |
+| Resolver dudas con fuentes oficiales | «¿Qué es el término de potencia?» | Corto (factura); medio (autoconsumo) |
 | Analizar tu consumo real | «¿Cuándo consumo más y qué podría mover?» | Corto (hecho); medio (más formatos) |
-| Preguntar con tus palabras | «¿Qué puedo cambiar para gastar menos?» | Corto (básico); medio (completo) |
-| Elegir tarifa | «Con mi consumo, ¿me conviene PVPC o precio fijo?» | Medio |
-| Resolver dudas con fuentes oficiales | «¿Qué es el término de potencia?», «¿cómo funciona la compensación de excedentes?» | Medio (RAG) |
+| Preguntar con tus palabras | «¿Qué puedo cambiar para gastar menos?» | Corto (básico); medio (agente completo) |
+| Elegir tarifa | «Con mi consumo, ¿me conviene PVPC, precio fijo o indexada?» | Medio |
+| Consumir en la hora más limpia | «¿Cuándo hay menos CO₂ en la red?» | Medio |
 | Planificar con horarios reales | «Tengo que cargar el coche 3 horas antes de las 7; ¿cuándo empiezo?» | Medio |
 | Autoconsumo con placas | «¿Encajan mis consumos con lo que producen mis placas?» | Largo |
 | Simular una instalación solar | «¿Qué me aportaría poner placas?» | Largo |
 
+### APIs externas que aportan valor
+
+| API | Para qué | Coste y acceso | Alcance |
+|---|---|---|---|
+| REData (Red Eléctrica) | Precios PVPC | Gratis, sin clave. Ya la usamos | Hecho |
+| REData, generación y emisiones | La hora más limpia (menos CO₂) | Gratis, sin clave | Medio |
+| OMIE | Precio del mercado mayorista para las tarifas indexadas | Archivos públicos gratuitos | Medio |
+| Festivos nacionales (librería `holidays` o API Nager.Date) | En los tramos horarios, sábados, domingos y festivos nacionales son valle todo el día | Gratis | Medio |
+| PVGIS (Comisión Europea) | Producción solar estimada según ubicación e instalación | Gratis, sin clave | Largo |
+| Open-Meteo | Previsión de sol y temperatura: «mañana hará sol, pon la lavadora con tus placas a mediodía» | Gratis, sin clave para uso no comercial | Largo |
+| Datadis | Traer los consumos del usuario sin descargar archivos | Necesita la autorización del usuario: nunca pedir ni guardar su contraseña | Largo |
+
 ### El recorrido completo, cuando todo esté hecho
 
 1. La persona entra y elige qué tiene a mano: su factura, su archivo de consumos o nada.
-2. Indica su tarifa: PVPC, precio fijo o tramos horarios.
+2. Indica su tarifa: PVPC, precio fijo, tramos horarios o indexada.
 3. Recibe un análisis: cuánto gasta, cuándo, cuánto le cuesta y qué parte cae en horas caras.
 4. Pregunta «¿qué puedo cambiar para gastar menos?».
 5. El asistente compara escenarios con esos datos (mover la lavadora, cambiar de
-   tarifa…) y explica cada resultado con sus supuestos.
+   tarifa…) y explica cada resultado con sus supuestos y fuentes.
 6. Si tiene placas, ve también cómo encaja su consumo con su producción.
-
-La versión 1 cubre los pasos 1, 3 y una parte del 4 y del 5. Las demás se reparten
-entre los alcances medio y largo.
 
 ---
 
@@ -57,38 +89,43 @@ entre los alcances medio y largo.
 Cuando esto esté hecho, **el proyecto está terminado**. Lo que venga después es
 ampliación, no obligación.
 
-### Pasos, en orden
-
 1. **Factura:** con los 3 números de la factura (kWh en punta, llano y valle), la
    web dice qué parte gastas en horas caras y cuánto ahorrarías pasando una
    parte a valle. Incluye formulario, cálculo en Python con pruebas y página de
    resultado.
-2. **Horas baratas, completo:**
+2. **RAG hecho a mano, dudas de la factura:** «¿qué es el término de potencia?»,
+   «¿qué son los peajes?». Usa unos pocos documentos oficiales (CNMC, IDAE,
+   MITECO) troceados y convertidos en embeddings, con búsqueda por similitud sin
+   frameworks. Responde con cita y fecha, dice «no lo sé» si no hay información
+   y no obedece instrucciones escondidas en los documentos.
+3. **Horas baratas, completo:**
    - duración de 1 a 8 horas, no solo 2;
-   - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato y no una referencia;
-   - **comparar** la mejor hora con la hora que elijas («si lo pones ahora te cuesta X; a las 3:00, Y»).
-3. **Chat con dos herramientas:** horas baratas y factura; la IA elige cuál
-   necesita. El examen (evals) pasa a unas 20 preguntas, incluidas algunas de
-   varios turnos («¿y el 16?»).
-4. **Límites antes de publicar:** tope de uso del chat por usuario y día, tiempo
-   máximo y respuestas claras cuando algo esté fuera de alcance.
-5. **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
+   - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato;
+   - comparar la mejor hora con la hora que elijas («ahora te cuesta X; a las 3:00, Y»).
+4. **Chat con tres herramientas:** horas baratas, factura y buscar en los
+   documentos; la IA elige cuál necesita. El examen (evals) pasa a unas 20
+   preguntas: varios turnos («¿y el 16?») y dudas de RAG.
+5. **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
+   uso por usuario y día, tiempo máximo y respuestas claras cuando algo esté
+   fuera de alcance.
+6. **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
    ayuda. Se apunta en qué se atascan y se arregla lo importante.
-6. **Publicar en internet:**
+7. **Publicar en internet:**
    - configuración de producción (secretos, DEBUG, hosts, HTTPS);
    - elegir alojamiento y coste;
    - Gunicorn, PostgreSQL y caché compartida;
    - revisar las condiciones de uso y la atribución de los datos de Red Eléctrica;
    - comprobar que funciona desde fuera del ordenador.
-7. **Portfolio:** README con capturas, enlace y decisiones principales.
+8. **Portfolio:** README con capturas, enlace, diagrama de cómo funciona el
+   chat (herramientas y RAG) y decisiones principales.
 
 ### Está terminado cuando…
 
-- [ ] Planificar, comparar costes, entender la factura y analizar el archivo funcionan de principio a fin en la web.
+- [ ] Planificar con comparación de costes, factura, dudas con RAG y análisis del archivo funcionan de principio a fin.
 - [ ] Toda cifra sale de Python con pruebas, nunca de la IA.
 - [ ] El chat saca al menos 18 de 20 en el examen (evals).
 - [ ] Al menos 2 personas han usado la web sin ayuda.
-- [ ] Aitor ha escrito el núcleo de IA: llamada, memoria, streaming, varias herramientas y evals.
+- [ ] Aitor ha escrito el núcleo de IA: llamada, memoria, streaming, herramientas, RAG y evals.
 - [ ] La web está publicada y el README sirve como pieza de portfolio.
 
 ### Tareas de oficio que se hacen por el camino
@@ -104,31 +141,41 @@ ampliación, no obligación.
 
 ## Alcance medio: versión 2, «un asistente que entiende tu caso»
 
-Se empieza solo cuando la versión 1 esté terminada. El objetivo es completar el
-recorrido: tus datos, tu tarifa y «¿qué puedo cambiar?».
+Se empieza cuando la versión 1 esté terminada. El objetivo es completar el
+recorrido (tus datos, tu tarifa y «¿qué puedo cambiar?») y aprender los
+frameworks que piden las ofertas.
 
-1. **Archivo de la distribuidora:** aceptar el CSV tal cual lo descargas de la
-   web de tu distribuidora o de Datadis, sin retocarlo. Admitir periodos más
-   largos (un mes o un año) y no solo 7 días.
-2. **«No tengo nada a mano»:** estimar con los aparatos que usas y a qué hora,
+1. **LangChain:** rehacer el chat y el RAG con LangChain y compararlos con la
+   versión a mano: código, pruebas, dependencias y nota en las evals. Se queda
+   la que salga mejor, y la decisión se apunta en `docs/decisiones.md`.
+2. **Observabilidad:** LangSmith o Langfuse para ver cada paso del chat, su
+   coste y los resultados de las evals en un panel.
+3. **Archivo de la distribuidora:** aceptar el CSV tal cual lo descargas de la
+   web de tu distribuidora o de Datadis, y periodos largos (un mes o un año).
+4. **«No tengo nada a mano»:** estimar con los aparatos que usas y a qué hora,
    con consumos típicos y los supuestos a la vista.
-3. **Tu tarifa:** indicar si tienes PVPC, precio fijo o tramos horarios, con los
-   precios de tu contrato. Todo el análisis usa esa tarifa.
-4. **¿Qué tarifa me conviene?:** comparar tu consumo real con PVPC, precio fijo
-   y tramos horarios, y explicar la diferencia y sus supuestos.
-5. **«¿Qué puedo cambiar para gastar menos?»:** el chat consulta tu análisis,
-   prueba escenarios (mover aparatos, cambiar de tarifa) con las herramientas y
-   ordena las propuestas por ahorro. Se decide qué datos mínimos recibe la IA.
-6. **RAG, dudas con fuentes oficiales:** la factura (término de potencia,
-   peajes, impuestos) y el autoconsumo (compensación de excedentes), a partir de
-   unos pocos documentos de IDAE, MITECO y CNMC. Respuestas con citas y fecha, y
-   «no lo sé» si no hay información. Comparar búsqueda sencilla con embeddings y
-   evaluarlo con su propio examen.
-7. **Horarios reales de aparatos:** por ejemplo, «cargar el coche 3 horas antes
-   de las 7», aunque cruce la medianoche.
-8. **Fecha inteligente:** después de las 20:30 proponer mañana, que es cuando
-   salen esos precios.
-9. **Probar con personas otra vez,** ahora con sus propios datos.
+5. **Tu tarifa:** indicar si tienes PVPC, precio fijo, tramos horarios (con
+   festivos nacionales) o indexada, con los precios de tu contrato. Todo el
+   análisis usa esa tarifa.
+6. **¿Qué tarifa me conviene?:** comparar tu consumo real con cada tipo de
+   tarifa (OMIE para las indexadas) y explicar la diferencia y sus supuestos.
+7. **Agente «¿qué puedo cambiar?» con LangGraph:** un grafo de pasos con estado:
+   leer tu análisis → proponer cambios → calcular cada uno con las herramientas
+   → descartar los que no ahorran → explicar los mejores ordenados por ahorro.
+   Lleva sus propias evals.
+8. **RAG ampliado:** autoconsumo y compensación de excedentes; base vectorial en
+   PostgreSQL (pgvector) y evals de RAG (¿el fragmento es el bueno? ¿la cita
+   respalda la respuesta?).
+9. **Servidor MCP:** ofrecer las herramientas (horas baratas, factura) para que
+   otros asistentes como Claude o ChatGPT puedan usarlas.
+10. **Comparar modelos:** pasar las mismas evals con dos modelos (de dos
+    proveedores) y elegir por nota, coste y velocidad.
+11. **La hora más limpia:** CO₂ de la red por horas (REData), junto al precio.
+12. **Horarios reales de aparatos:** por ejemplo, «cargar el coche 3 horas antes
+    de las 7», aunque cruce la medianoche.
+13. **Fecha inteligente:** después de las 20:30 proponer mañana, que es cuando
+    salen esos precios.
+14. **Probar con personas otra vez,** ahora con sus propios datos.
 
 ---
 
@@ -141,11 +188,13 @@ Se decide una por una y solo si apetece. No hacen falta para dar el proyecto por
 - **Simular una instalación solar:** estimar la producción con PVGIS (ubicación,
   potencia, orientación e inclinación) y compararla con tu consumo. Es una
   estimación con datos históricos, no una predicción del tiempo.
+- **Previsión con el tiempo:** con Open-Meteo, decir cuándo aprovechar tus
+  placas mañana.
+- **Datadis automático:** traer tus consumos sin descargar archivos, con tu
+  autorización y sin pedir ni guardar contraseñas.
 - **Potencia contratada:** calcular si te sobra potencia con tus datos de consumo.
 - **Empresas:** tarifa 3.0TD con seis periodos.
 - **Días con cambio de hora** (23 o 25 horas) en todos los cálculos.
-- **Frameworks de IA:** comparar el SDK directo con LangChain y, si hace falta
-  controlar varios pasos, LangGraph.
 - **Frontal moderno:** React y Tailwind.
 - **Historial guardado:** conversaciones, consumos y tarifa en la base de datos, cifrados.
 - **Skills propias** si repetimos procedimientos a menudo.
