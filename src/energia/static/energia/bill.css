@@ -1,0 +1,29 @@
+/* Página «Mi factura»: formulario a la izquierda, resultado a la derecha. */
+.bill-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.bill-results { display: grid; gap: var(--space-5); }
+.bill-heading { margin-bottom: var(--space-4); font-size: 21px; line-height: 1.35; letter-spacing: -.3px; }
+
+.bill-form { display: grid; gap: var(--space-5); }
+.bill-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.bill-form legend { margin-bottom: var(--space-2); padding: 0; font-weight: 600; }
+.bill-group { display: grid; gap: var(--space-5); }
+.bill-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-3); }
+.bill-help { margin: 0 0 var(--space-3); color: var(--muted); font-size: 14px; line-height: 1.6; }
+.bill-field { display: grid; gap: 6px; align-content: start; }
+.bill-field label { font-size: 14px; font-weight: 600; }
+.bill-field .bill-help { margin: 0; font-size: 13px; }
+.bill-field input, .bill-field select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); }
+.bill-form button { justify-self: start; }
+
+.bill-options { display: grid; gap: var(--space-2); }
+.bill-option { display: flex; gap: var(--space-3); align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; }
+.bill-option:has(input:checked) { border-color: var(--green); background: var(--selected); font-weight: 600; }
+
+.bill-saving { border-left: 4px solid var(--green); }
+.bill-saving p { color: var(--muted); line-height: 1.7; }
+.bill-disclaimer { line-height: 1.6; }
+.consumption-table tfoot th, .consumption-table tfoot td { font-weight: 700; border-top: 2px solid var(--line); }
+
+@media (max-width: 800px) {
+    .bill-layout { grid-template-columns: 1fr; }
+}

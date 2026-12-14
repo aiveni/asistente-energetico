@@ -64,12 +64,22 @@ se retomarán después; la prioridad elegida es aprender function calling en loc
 ## Qué hace actualmente
 
 La portada en `/` pregunta «¿qué quieres saber?» y ofrece dos caminos: «Horas
-baratas» (el planificador, sin cuenta) y «Mis consumos» (subir un CSV, con cuenta).
+baratas» (el planificador, sin cuenta) y «Quiero revisar lo que gasto», que lleva a
+«Mi factura» (sin cuenta) o, si tienes el archivo por horas, a «Mis consumos» (con cuenta).
 Debajo explica a quién le sirve (tarifas que cambian cada hora, como el PVPC) y da
 cuatro consejos para pagar menos luz.
 El menú tiene tres secciones: Inicio, Horas baratas y Mis consumos. El asistente no
 es una pestaña: el botón «Preguntar» de la cabecera abre un panel lateral con el
 chat desde cualquier página (sin JavaScript lleva a `/asistente/`).
+
+«Mi factura», en `/factura/`, pide la tarifa y los kWh de punta, llano y valle
+(P1, P2 y P3) de tu factura. Devuelve qué parte gastas en cada periodo, su coste
+y cuánto ahorrarías moviendo un 10, 20 o 30 % de punta a valle, con el coste
+antes y después. Con PVPC usa el precio medio de cada periodo en las fechas de la
+factura (Red Eléctrica, 1 o 2 peticiones por factura y caché); con mercado libre,
+los tres precios que escribes. Con precio único explica que la hora no cambia el
+precio, y «No lo sé» enseña cómo mirarlo en la factura. Solo cuenta la energía:
+la potencia, los impuestos y el contador no cambian por usar la luz a otra hora.
 El planificador en `/planificador/` recibe fecha y horas mediante un formulario GET, valida la búsqueda,
 obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
@@ -548,10 +558,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 211 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 244 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat y doce de autenticación. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura y diez de la página «Mi factura». Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 

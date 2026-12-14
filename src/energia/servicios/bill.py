@@ -36,8 +36,8 @@ def repartir_consumo(kwh, precios_medios):
     """Dice qué parte de tu consumo va a cada periodo y cuánto te cuesta.
 
     kwh y precios_medios son diccionarios {"punta": ..., "llano": ..., "valle": ...}
-    en kWh y €/kWh. Devuelve, por periodo, los kWh, el porcentaje del total y
-    el coste (kWh × precio medio), más los totales.
+    en kWh y €/kWh. Devuelve, por periodo, los kWh, el precio, el porcentaje del
+    total y el coste (kWh × precio medio), más los totales.
     """
     kwh_total = sum((kwh[periodo] for periodo in PERIODOS), Decimal("0"))
     if kwh_total <= 0:
@@ -47,6 +47,7 @@ def repartir_consumo(kwh, precios_medios):
     for periodo in PERIODOS:
         periodos[periodo] = {
             "kwh": kwh[periodo],
+            "precio": precios_medios[periodo],
             "porcentaje": kwh[periodo] * 100 / kwh_total,
             "coste": kwh[periodo] * precios_medios[periodo],
         }

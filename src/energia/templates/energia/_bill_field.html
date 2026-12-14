@@ -1,0 +1,6 @@
+<div class="bill-field">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.errors %}<ul class="consumption-errors" id="{{ campo.auto_id }}_error" role="alert">{% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    {% if campo.help_text %}<p class="bill-help">{{ campo.help_text }}</p>{% endif %}
+</div>

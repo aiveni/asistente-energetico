@@ -91,7 +91,7 @@ El proyecto tiene dos objetivos a la vez:
 Cuando esto esté hecho, **el proyecto está terminado**. Lo que venga después es
 ampliación, no obligación.
 
-1. **Factura:** con los 3 números de la factura (kWh en punta, llano y valle), la
+1. ✅ *(14-12-2026)* **Factura:** con los 3 números de la factura (kWh en punta, llano y valle), la
    web dice qué parte gastas en horas caras y cuánto ahorrarías pasando una
    parte a valle. Incluye formulario, cálculo en Python con pruebas y página de
    resultado.

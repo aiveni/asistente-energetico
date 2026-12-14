@@ -9,4 +9,5 @@ app_name = "energia"
 urlpatterns = [
     path("planificador/", views.planificador, name="planificador"),
     path("consumos/", views.consumos, name="consumos"),
+    path("factura/", views.factura, name="factura"),
 ]

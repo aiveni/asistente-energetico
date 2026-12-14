@@ -20,6 +20,7 @@
             <li{% if resumen and not comparacion %} aria-current="step"{% endif %}><span>2</span>Mira tu consumo y su coste</li>
             <li{% if comparacion %} aria-current="step"{% endif %}><span>3</span>Prueba un cambio de horario</li>
         </ol>
+        {% if not resumen %}<p class="callout consumption-alternative">¿No tienes el archivo de consumos? Con tu factura basta: <a href="{% url 'energia:factura' %}">revisar mi factura</a>.</p>{% endif %}
         {% if error_contexto %}<p id="comparacion-titulo" class="consumption-errors" role="alert">{{ error_contexto }}</p>{% endif %}
     </section>
 

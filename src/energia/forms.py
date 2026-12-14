@@ -1,4 +1,4 @@
-"""Datos y validaciones de los formularios del planificador y de consumos."""
+"""Datos y validaciones de los formularios del planificador, de consumos y de la factura."""
 
 import csv
 from decimal import Decimal, DecimalException
@@ -156,3 +156,101 @@ class ConsumosForm(forms.Form):
             except (DecimalException, OverflowError):
                 self.add_error("archivo", "Las fechas o cantidades exceden el rango admitido.")
         return datos
+
+
+TARIFAS = [
+    ("pvpc", "PVPC (tarifa regulada)"),
+    ("periodos", "Mercado libre con un precio para cada periodo"),
+    ("unico", "Precio único o tarifa plana"),
+    ("no_se", "No lo sé"),
+]
+PORCENTAJES = [("10", "10 %"), ("20", "20 %"), ("30", "30 %")]
+DIAS_MINIMOS_FACTURA = 7
+DIAS_MAXIMOS_FACTURA = 70
+
+
+def _campo_decimal(etiqueta, ayuda, ejemplo):
+    """Crea un campo de número con coma decimal, opcional y mayor o igual que cero."""
+    return forms.DecimalField(
+        label=etiqueta, help_text=ayuda, required=False,
+        min_value=Decimal("0"), max_digits=12, decimal_places=6, localize=True,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": ejemplo}),
+        error_messages={
+            "invalid": f"Escribe un número, por ejemplo {ejemplo}.",
+            "min_value": "No puede ser negativo.",
+            "max_digits": "El número es demasiado grande.",
+            "max_decimal_places": "Usa como máximo seis decimales.",
+        },
+    )
+
+
+class FacturaForm(forms.Form):
+    """Formulario «revisa tu factura»: tarifa, kWh de cada periodo y fechas.
+
+    Qué se pide depende de la tarifa: el PVPC necesita las fechas (los precios
+    salen de Red Eléctrica), el mercado libre necesita los tres precios de la
+    factura y «No lo sé» no pide nada más.
+    """
+
+    tarifa = forms.ChoiceField(label="¿Qué tarifa tienes?", choices=TARIFAS,
+                               initial="pvpc",
+                               # Alpine muestra solo los campos de la tarifa elegida.
+                               widget=forms.RadioSelect(attrs={"x-model": "tarifa"}))
+    kwh_punta = _campo_decimal("Punta (P1)", "Las horas más caras.", "120")
+    kwh_llano = _campo_decimal("Llano (P2)", "Las horas intermedias.", "80")
+    kwh_valle = _campo_decimal("Valle (P3)", "Noches y fines de semana.", "200")
+    fecha_inicio = forms.DateField(
+        label="Desde", required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    fecha_fin = forms.DateField(
+        label="Hasta", required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    precio_punta = _campo_decimal("Precio punta (€/kWh)", "", "0,18")
+    precio_llano = _campo_decimal("Precio llano (€/kWh)", "", "0,14")
+    precio_valle = _campo_decimal("Precio valle (€/kWh)", "", "0,09")
+    porcentaje = forms.TypedChoiceField(
+        label="¿Cuánto consumo de punta podrías mover a valle?",
+        choices=PORCENTAJES, coerce=Decimal, initial="20",
+        help_text="Por ejemplo, poner la lavadora o el lavavajillas por la noche.",
+    )
+
+    def clean(self):
+        """Exige solo los datos que necesita la tarifa elegida."""
+        datos = super().clean()
+        tarifa = datos.get("tarifa")
+        if tarifa in (None, "no_se"):
+            return datos
+
+        requeridos = ["kwh_punta", "kwh_llano", "kwh_valle"]
+        if tarifa == "pvpc":
+            requeridos += ["fecha_inicio", "fecha_fin"]
+        elif tarifa == "periodos":
+            requeridos += ["precio_punta", "precio_llano", "precio_valle"]
+        for campo in requeridos:
+            if datos.get(campo) is None and campo not in self.errors:
+                self.add_error(campo, "Este dato hace falta para tu tarifa.")
+
+        if all(datos.get(c) is not None for c in ("kwh_punta", "kwh_llano", "kwh_valle")):
+            if datos["kwh_punta"] + datos["kwh_llano"] + datos["kwh_valle"] <= 0:
+                self.add_error(None, "Escribe al menos un consumo mayor que cero.")
+
+        if tarifa == "pvpc":
+            self._validar_fechas(datos)
+        return datos
+
+    def _validar_fechas(self, datos):
+        """Las fechas de una factura: ya pasadas, en orden y de 7 a 70 días."""
+        inicio, fin = datos.get("fecha_inicio"), datos.get("fecha_fin")
+        if inicio is None or fin is None:
+            return
+        dias = (fin - inicio).days + 1
+        if fin < inicio:
+            self.add_error("fecha_fin", "Tiene que ser posterior a la fecha de inicio.")
+        elif fin >= timezone.localdate():
+            self.add_error("fecha_fin", "Usa una fecha ya pasada: tu factura es de días anteriores.")
+        elif dias < DIAS_MINIMOS_FACTURA:
+            self.add_error("fecha_fin", f"Las fechas deben cubrir al menos {DIAS_MINIMOS_FACTURA} días.")
+        elif dias > DIAS_MAXIMOS_FACTURA:
+            self.add_error("fecha_fin", f"Las fechas pueden cubrir como mucho {DIAS_MAXIMOS_FACTURA} días.")
