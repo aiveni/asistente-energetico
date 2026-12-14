@@ -35,3 +35,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — Design system: los valores del diseño (colores, espacios, radios) van en variables CSS («tokens») y las piezas repetidas en componentes (.btn, .card); cambiar un token cambia toda la web a la vez.
 - 09-12-2026 — Alpine.js: interactividad escrita en el propio HTML (`x-data` guarda el estado, `x-show` muestra u oculta, `@click` reacciona, `$dispatch` avisa a otra parte de la página) sin compilar nada.
 - 09-12-2026 — Factura 2.0TD: la energía (kWh) tiene 3 periodos (P1 punta, P2 llano, P3 valle) y la potencia (kW) solo 2; mover consumo de hora cambia la energía, nunca la potencia. Fines de semana y festivos nacionales de fecha fija son valle todo el día.
+- 14-12-2026 — Instantes en UTC: el último domingo de octubre las 02:00 de Madrid pasan dos veces; guardando cada precio con su instante UTC (y no con «hora 0–23») los días de 23 o 25 horas funcionan sin casos especiales.

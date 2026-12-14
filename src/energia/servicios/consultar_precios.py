@@ -1,4 +1,4 @@
-"""Pide a Red Eléctrica (REE) los precios de la luz de un día.
+"""Pide a Red Eléctrica (REE) los precios de la luz de un día o de un rango de días.
 
 El PVPC es la tarifa regulada: cada hora tiene un precio distinto.
 
@@ -8,12 +8,18 @@ al lanzar el archivo directamente.
 Desde la raíz: uv run --directory src python -m energia.servicios.consultar_precios.
 """
 
+from datetime import timedelta
+
 import httpx
 
-from .adaptador_precios import convertir_precios
+from .adaptador_precios import convertir_precios, convertir_precios_rango
 from .motor import buscar_mejor_franja
 
 URL = "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real"
+
+# Con datos por horas, REData limita cuántos días caben en una petición.
+# Partimos los rangos largos en bloques de un mes como mucho.
+MAXIMO_DIAS_POR_PETICION = 31
 
 
 def obtener_precios(fecha):
@@ -21,12 +27,48 @@ def obtener_precios(fecha):
 
     Recibe la fecha en formato YYYY-MM-DD. Propaga los errores de conexión,
     de estado HTTP y de validación para que quien la llame pueda tratarlos.
-    Exige un objeto JSON con una lista included y una serie PVPC identificable;
-    los atributos y registros necesarios se validan antes de utilizarlos.
+    """
+    registros = _pedir_registros_pvpc(f"{fecha}T00:00", f"{fecha}T23:59")
+    # El motor recibe {hora_de_inicio: precio_en_euros_por_kWh}.
+    return convertir_precios(registros, fecha_esperada=fecha)
+
+
+def obtener_precios_rango(inicio, fin):
+    """Devuelve [(instante, €/kWh), ...] de todas las horas entre dos fechas.
+
+    inicio y fin son objetos date, ambos incluidos, en hora de Madrid. Sirve
+    para una factura de 30 o 60 días: pide los días por bloques en vez de uno
+    a uno, y admite los días de cambio de hora (23 o 25 horas) porque cada
+    precio va con su instante y no con un número de hora del 0 al 23.
+    """
+    if fin < inicio:
+        raise ValueError("La fecha final no puede ser anterior a la inicial.")
+
+    precios = []
+    bloque_inicio = inicio
+    while bloque_inicio <= fin:
+        bloque_fin = min(
+            bloque_inicio + timedelta(days=MAXIMO_DIAS_POR_PETICION - 1), fin
+        )
+        registros = _pedir_registros_pvpc(
+            f"{bloque_inicio.isoformat()}T00:00", f"{bloque_fin.isoformat()}T23:59"
+        )
+        precios += convertir_precios_rango(registros, bloque_inicio, bloque_fin)
+        bloque_inicio = bloque_fin + timedelta(days=1)
+
+    return precios
+
+
+def _pedir_registros_pvpc(desde, hasta):
+    """Hace la petición a REData y devuelve los registros de la serie PVPC.
+
+    desde y hasta son textos YYYY-MM-DDTHH:MM en hora de Madrid. Exige un
+    objeto JSON con una lista included y una serie PVPC identificable; los
+    atributos necesarios se validan antes de utilizarlos.
     """
     parametros = {
-        "start_date": f"{fecha}T00:00",
-        "end_date": f"{fecha}T23:59",
+        "start_date": desde,
+        "end_date": hasta,
         "time_trunc": "hour",
         "geo_trunc": "electric_system",
         "geo_limit": "peninsular",
@@ -64,14 +106,9 @@ def obtener_precios(fecha):
                 raise ValueError("La serie PVPC debe contener un objeto de atributos.")
 
             # El adaptador comprueba que values sea una lista no vacía de registros.
-            registros_pvpc = atributos.get("values")
-            break
-    else:
-        # El else del for se ejecuta si no hemos encontrado la serie con break.
-        raise ValueError("La respuesta no contiene la serie PVPC.")
+            return atributos.get("values")
 
-    # El motor recibe {hora_de_inicio: precio_en_euros_por_kWh}.
-    return convertir_precios(registros_pvpc, fecha_esperada=fecha)
+    raise ValueError("La respuesta no contiene la serie PVPC.")
 
 
 if __name__ == "__main__":
