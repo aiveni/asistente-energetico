@@ -1,4 +1,4 @@
-"""Páginas de energía: el planificador de horas baratas y el análisis de consumos."""
+"""Páginas de energía: horas baratas, análisis de consumos y revisión de la factura."""
 
 from decimal import Decimal, DecimalException
 
@@ -9,10 +9,11 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .cache_precios import obtener_precios_con_cache
+from .cache_precios import obtener_precios_con_cache, obtener_precios_rango_con_cache
 from .consumption_prices import CambioHoraNoAdmitido, estimar_coste_pvpc
-from .forms import ConsumosForm, DesplazamientoForm, FranjaForm
+from .forms import ConsumosForm, DesplazamientoForm, FacturaForm, FranjaForm
 from .scenario_context import crear_contexto_comparacion, recuperar_contexto_comparacion
+from .servicios.bill import calcular_ahorro, precios_medios_por_periodo, repartir_consumo
 from .servicios.consumption import resumir_consumos
 from .servicios.costs import estimar_coste_energia
 from .servicios.motor import buscar_mejor_franja
@@ -186,3 +187,56 @@ def _mostrar_comparacion(request):
                 } for indice in (datos["origen"], datos["destino"])],
             })
     return render(request, "energia/consumption.html", contexto)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def factura(request):
+    """Página «revisa tu factura»: con tus kWh por periodo, qué gastas en punta y qué ahorrarías.
+
+    No hace falta cuenta. Se envía por POST para que tus consumos no queden
+    en la dirección ni en el historial; no se guardan. Las cifras salen de
+    servicios/bill.py; la vista solo elige de dónde salen los precios.
+    """
+    formulario = FacturaForm(request.POST if request.method == "POST" else None)
+    resultado = None
+
+    if request.method == "POST" and formulario.is_valid():
+        datos = formulario.cleaned_data
+        tarifa = datos["tarifa"]
+        if tarifa == "no_se":
+            resultado = {"tarifa": tarifa}
+        else:
+            try:
+                resultado = _calcular_factura(datos)
+            except httpx.HTTPError:
+                formulario.add_error(None, "No hemos podido consultar los precios. Inténtalo de nuevo.")
+            except ValueError:
+                formulario.add_error(None, "No hay precios completos para esas fechas. Prueba con otras.")
+
+    return render(request, "energia/bill.html", {"formulario": formulario, "resultado": resultado})
+
+
+def _calcular_factura(datos):
+    """Reúne los precios según la tarifa y devuelve reparto y ahorro para la plantilla."""
+    tarifa = datos["tarifa"]
+    kwh = {"punta": datos["kwh_punta"], "llano": datos["kwh_llano"], "valle": datos["kwh_valle"]}
+
+    if tarifa == "pvpc":
+        precios_horarios = obtener_precios_rango_con_cache(datos["fecha_inicio"], datos["fecha_fin"])
+        precios = precios_medios_por_periodo(precios_horarios)
+    elif tarifa == "periodos":
+        precios = {"punta": datos["precio_punta"], "llano": datos["precio_llano"],
+                   "valle": datos["precio_valle"]}
+    else:
+        # Precio único: todas las horas cuestan igual. No pedimos el precio porque
+        # solo enseñamos el reparto; con 0 el coste no se muestra ni se usa.
+        precios = {"punta": Decimal("0"), "llano": Decimal("0"), "valle": Decimal("0")}
+
+    resultado = {"tarifa": tarifa, "reparto": repartir_consumo(kwh, precios), "precios": precios,
+                 "porcentaje": datos["porcentaje"], "fecha_inicio": datos["fecha_inicio"],
+                 "fecha_fin": datos["fecha_fin"]}
+    if tarifa != "unico":
+        resultado["ahorro"] = calcular_ahorro(kwh["punta"], datos["porcentaje"],
+                                              precios["punta"], precios["valle"])
+    return resultado

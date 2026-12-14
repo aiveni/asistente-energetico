@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.core.cache import cache
 
-from .servicios.consultar_precios import obtener_precios
+from .servicios.consultar_precios import obtener_precios, obtener_precios_rango
 
 
 def obtener_precios_con_cache(fecha):
@@ -26,4 +26,18 @@ def obtener_precios_con_cache(fecha):
     if set(precios) == set(range(24)):
         cache.set(clave, precios, timeout=settings.PRECIOS_CACHE_TIMEOUT)
 
+    return precios
+
+
+def obtener_precios_rango_con_cache(inicio, fin):
+    """Devuelve los precios de un rango de fechas, de la caché o de REE.
+
+    Varias personas con la misma factura (mismas fechas) no repiten la
+    consulta. Solo se guardan rangos completos: el servicio ya rechaza huecos.
+    """
+    clave = f"pvpc:1001:8741:rango:v1:{inicio.isoformat()}:{fin.isoformat()}"
+    precios = cache.get(clave)
+    if precios is None:
+        precios = obtener_precios_rango(inicio, fin)
+        cache.set(clave, precios, timeout=settings.PRECIOS_CACHE_TIMEOUT)
     return precios

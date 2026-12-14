@@ -33,10 +33,10 @@
             </span>
             <h2>Quiero revisar lo que gasto</h2>
             <p class="home-question">«¿Cuánto me costó la luz y cuánto ahorraría cambiando de horario?»</p>
-            <p>Sube el archivo de consumos por horas de tu distribuidora; lo cruzamos con el precio de cada hora y pruebas cambios.</p>
+            <p>Copia los kWh de tu última factura y te decimos cuánto gastas en horas caras y cuánto ahorrarías. Si tienes tus consumos hora a hora, puedes analizarlos con más detalle.</p>
             <div class="home-path-footer">
-                <a class="btn btn--secondary" href="{% url 'energia:consumos' %}">Analizar mis consumos</a>
-                <span class="badge badge--neutral">Con cuenta · archivo CSV</span>
+                <a class="btn btn--secondary" href="{% url 'energia:factura' %}">Revisar mi factura</a>
+                <a class="btn btn--ghost btn--sm" href="{% url 'energia:consumos' %}">Tengo el archivo de consumos</a>
             </div>
         </article>
     </section>

@@ -877,3 +877,26 @@ Los módulos, clases y funciones tienen docstrings que describen su propósito,
 contrato o caso probado. README explica el uso, `_local/TASKS.md` registra lo
 comprobado y este archivo conserva las decisiones. Una skill propia se valorará cuando exista
 un procedimiento repetido que la justifique.
+
+## Factura por periodos (14-12-2026)
+
+Primera pieza del alcance corto. Se piden los kWh de punta, llano y valle de la
+factura porque cualquiera los tiene, sin Datadis ni archivos. Solo energía: la
+potencia (P1 y P2 en kW) no cambia al mover consumo de hora.
+
+- **Periodos 2.0TD en `servicios/periods.py`:** lista de 24 posiciones para los
+  laborables; fines de semana y festivos nacionales de fecha fija, valle. Viernes
+  Santo queda fuera porque su fecha cambia cada año.
+- **Precios de un rango:** una lista `[(instante UTC, €/kWh)]` en vez de
+  `{hora: precio}`, porque así caben los días de 23 y 25 horas. Se piden bloques
+  de hasta 31 días (comprobado con REE: 60 días en 2 peticiones). Se rechazan
+  huecos: una factura no se calcula con precios a medias.
+- **Precios medios por periodo:** la factura no dice a qué hora exacta se gastó
+  cada kWh; la media del periodo es la mejor estimación y la página lo avisa.
+- **Cálculo separado del origen de los precios:** PVPC (REE) y mercado libre (lo
+  escribe el usuario) usan las mismas funciones de `servicios/bill.py`.
+- **Ahorro como «antes y después»** (propuesta de Aitor): se enseña lo que cuestan
+  esos kWh ahora y después de mover una parte, no solo la diferencia.
+- **POST y sin cuenta:** los kWh no quedan en la dirección ni se guardan.
+- **Indexada fuera de v1:** su precio sigue al mercado (OMIE) y queda para el
+  alcance medio.

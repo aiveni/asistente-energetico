@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mi factura · Asistente energético{% endblock %}
+{% block descripcion %}Copia los kWh de tu factura y descubre cuánto gastas en horas caras y cuánto ahorrarías moviendo consumo a valle.{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{% static 'web/info.css' %}">
+<link rel="stylesheet" href="{% static 'energia/consumption.css' %}">
+<link rel="stylesheet" href="{% static 'energia/bill.css' %}">
+{% endblock %}
+
+{% block contenido %}
+<div class="info-page">
+    <section class="info-intro" aria-labelledby="bill-title">
+        <p class="badge">Mi factura</p>
+        <h1 id="bill-title">¿Cuánto gastas en <em>horas caras?</em></h1>
+        <p class="info-lead">Copia los kWh de tu última factura. Te decimos qué parte gastas en punta, cuánto te cuesta y cuánto ahorrarías moviendo un poco a valle.</p>
+        <p class="info-note">No hace falta cuenta. No guardamos tus datos.</p>
+        <ol class="steps" aria-label="Pasos">
+            <li{% if not resultado %} aria-current="step"{% endif %}><span>1</span>Copia tu factura</li>
+            <li{% if resultado %} aria-current="step"{% endif %}><span>2</span>Mira tu reparto y tu ahorro</li>
+        </ol>
+    </section>
+
+    <div class="bill-layout">
+        <section class="card" aria-labelledby="bill-form-title">
+            <h2 id="bill-form-title" class="bill-heading">Datos de tu factura</h2>
+            <form method="post" action="{% url 'energia:factura' %}" class="bill-form"
+                  x-data="{ tarifa: '{{ formulario.tarifa.value|default:'pvpc'|escapejs }}' }">
+                {% csrf_token %}
+                {% if formulario.non_field_errors %}
+                <div class="consumption-errors" role="alert">{% for error in formulario.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+                {% endif %}
+
+                <fieldset>
+                    <legend>{{ formulario.tarifa.label }}</legend>
+                    <div class="bill-options">
+                        {% for opcion in formulario.tarifa %}<label class="bill-option">{{ opcion.tag }} {{ opcion.choice_label }}</label>{% endfor %}
+                    </div>
+                    {% if formulario.tarifa.errors %}<ul class="consumption-errors" role="alert">{% for error in formulario.tarifa.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </fieldset>
+
+                <div class="bill-group" x-show="tarifa !== 'no_se'">
+                    <fieldset>
+                        <legend>Energía consumida (kWh)</legend>
+                        <p class="bill-help">Está en tu factura, en «Energía» o «Consumo por periodos». Son kWh, no la potencia (kW).</p>
+                        <div class="bill-row">
+                            {% include "energia/_bill_field.html" with campo=formulario.kwh_punta %}
+                            {% include "energia/_bill_field.html" with campo=formulario.kwh_llano %}
+                            {% include "energia/_bill_field.html" with campo=formulario.kwh_valle %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset x-show="tarifa === 'pvpc'">
+                        <legend>Fechas de la factura</legend>
+                        <p class="bill-help">El periodo de facturación, de 7 a 70 días. Con él buscamos los precios PVPC de esos días.</p>
+                        <div class="bill-row">
+                            {% include "energia/_bill_field.html" with campo=formulario.fecha_inicio %}
+                            {% include "energia/_bill_field.html" with campo=formulario.fecha_fin %}
+                        </div>
+                    </fieldset>
+
+                    <fieldset x-show="tarifa === 'periodos'">
+                        <legend>Precios de tu contrato</legend>
+                        <p class="bill-help">En la factura aparecen como «término de energía» de cada periodo, en €/kWh.</p>
+                        <div class="bill-row">
+                            {% include "energia/_bill_field.html" with campo=formulario.precio_punta %}
+                            {% include "energia/_bill_field.html" with campo=formulario.precio_llano %}
+                            {% include "energia/_bill_field.html" with campo=formulario.precio_valle %}
+                        </div>
+                    </fieldset>
+
+                    <div x-show="tarifa !== 'unico'">
+                        {% include "energia/_bill_field.html" with campo=formulario.porcentaje %}
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn--primary">Revisar mi factura</button>
+            </form>
+        </section>
+
+        <div class="bill-results">
+            {% if resultado.tarifa == "no_se" %}
+            <section class="card" aria-labelledby="no-se-title">
+                <h2 id="no-se-title" class="bill-heading">Cómo saber qué tarifa tienes</h2>
+                <ul class="info-list">
+                    <li><strong>PVPC:</strong> la factura dice «PVPC» o «precio voluntario para el pequeño consumidor», o tu compañía es una comercializadora de referencia (como Energía XXI, Curenergía o Régsiti).</li>
+                    <li><strong>Precio por periodo:</strong> ves tres precios de energía distintos (P1, P2 y P3).</li>
+                    <li><strong>Precio único o tarifa plana:</strong> ves un solo precio de energía o una cuota fija al mes.</li>
+                    <li><strong>Indexada:</strong> habla de «OMIE» o de precio indexado. Todavía no la calculamos.</li>
+                </ul>
+                <p class="info-detail">Cuando lo sepas, elige tu tarifa en el formulario y vuelve a enviarlo.</p>
+            </section>
+
+            {% elif resultado %}
+            {% with periodos=resultado.reparto.periodos %}
+            <section class="card" aria-labelledby="reparto-title">
+                <p class="eyebrow">Tu reparto</p>
+                <h2 id="reparto-title" class="bill-heading">El {{ periodos.punta.porcentaje|floatformat:0 }} % de tu energía la gastas en punta.</h2>
+                <div class="consumption-table-wrap">
+                    <table class="consumption-table">
+                        <caption class="sr-only">Consumo{% if resultado.tarifa != "unico" %}, precio y coste{% endif %} de cada periodo</caption>
+                        <thead><tr>
+                            <th scope="col">Periodo</th><th scope="col">kWh</th><th scope="col">%</th>
+                            {% if resultado.tarifa != "unico" %}<th scope="col">€/kWh{% if resultado.tarifa == "pvpc" %} (medio){% endif %}</th><th scope="col">Coste</th>{% endif %}
+                        </tr></thead>
+                        <tbody>
+                            {% for nombre, periodo in periodos.items %}
+                            <tr>
+                                <th scope="row">{{ nombre|capfirst }}</th>
+                                <td>{{ periodo.kwh|floatformat:2 }}</td>
+                                <td>{{ periodo.porcentaje|floatformat:0 }} %</td>
+                                {% if resultado.tarifa != "unico" %}<td>{{ periodo.precio|floatformat:4 }}</td><td>{{ periodo.coste|floatformat:2 }} €</td>{% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        {% if resultado.tarifa != "unico" %}
+                        <tfoot><tr><th scope="row">Total</th><td>{{ resultado.reparto.kwh_total|floatformat:2 }}</td><td>100 %</td><td></td><td>{{ resultado.reparto.coste_total|floatformat:2 }} €</td></tr></tfoot>
+                        {% endif %}
+                    </table>
+                </div>
+            </section>
+
+            {% if resultado.tarifa == "unico" %}
+            <section class="callout" aria-labelledby="ahorro-title">
+                <h2 id="ahorro-title" class="bill-heading">Con tu tarifa, la hora no cambia el precio</h2>
+                <p>Todas las horas cuestan lo mismo, así que mover consumo no rebaja tu factura. Si gastas mucho en valle (ahora el {{ periodos.valle.porcentaje|floatformat:0 }} %), una tarifa con precios por periodo podría salirte más barata.</p>
+            </section>
+            {% elif resultado.ahorro.ahorro > 0 %}
+            <section class="card bill-saving" aria-labelledby="ahorro-title">
+                <p class="eyebrow">Tu ahorro</p>
+                <h2 id="ahorro-title" class="bill-heading">Ahorrarías {{ resultado.ahorro.ahorro|floatformat:2 }} € en esta factura.</h2>
+                <p>Si mueves el {{ resultado.porcentaje|floatformat:0 }} % de tu consumo de punta a valle ({{ resultado.ahorro.kwh_movidos|floatformat:2 }} kWh), esos kWh pasan de costar <strong>{{ resultado.ahorro.coste_antes|floatformat:2 }} €</strong> a <strong>{{ resultado.ahorro.coste_despues|floatformat:2 }} €</strong>.</p>
+                <p>Ideas: lavadora, lavavajillas o secadora por la noche o el fin de semana. <a href="{% url 'energia:planificador' %}">Busca las horas más baratas</a>.</p>
+            </section>
+            {% else %}
+            <section class="callout callout--warning" aria-labelledby="ahorro-title">
+                <h2 id="ahorro-title" class="bill-heading">Con estos precios, valle no es más barato</h2>
+                <p>Mover consumo de punta a valle no te ahorraría en esta factura. Revisa que los precios estén bien copiados.</p>
+            </section>
+            {% endif %}
+
+            <p class="info-note bill-disclaimer">
+                Solo energía: la potencia, los impuestos y el alquiler del contador no cambian por usar la luz a otra hora.
+                {% if resultado.tarifa == "pvpc" %}Estimación con el precio medio de cada periodo entre el {{ resultado.fecha_inicio|date:"d/m/Y" }} y el {{ resultado.fecha_fin|date:"d/m/Y" }} (fuente: Red Eléctrica). Tu factura puede variar algo porque no sabemos a qué hora exacta gastaste cada kWh.{% endif %}
+            </p>
+            {% endwith %}
+
+            {% else %}
+            <section class="card" aria-labelledby="ayuda-title">
+                <h2 id="ayuda-title" class="bill-heading">Qué necesitas de tu factura</h2>
+                <ul class="info-list">
+                    <li>Los <strong>kWh de punta, llano y valle</strong> (P1, P2 y P3).</li>
+                    <li>Si tienes PVPC, las <strong>fechas</strong> del periodo de facturación.</li>
+                    <li>Si tienes mercado libre por periodos, los <strong>tres precios</strong> de energía.</li>
+                </ul>
+                <p class="info-detail">¿Tienes tus consumos hora a hora? <a href="{% url 'energia:consumos' %}">Analízalos en Mis consumos</a>.</p>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
