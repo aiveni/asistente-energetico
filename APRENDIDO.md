@@ -36,3 +36,6 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 09-12-2026 — Alpine.js: interactividad escrita en el propio HTML (`x-data` guarda el estado, `x-show` muestra u oculta, `@click` reacciona, `$dispatch` avisa a otra parte de la página) sin compilar nada.
 - 09-12-2026 — Factura 2.0TD: la energía (kWh) tiene 3 periodos (P1 punta, P2 llano, P3 valle) y la potencia (kW) solo 2; mover consumo de hora cambia la energía, nunca la potencia. Fines de semana y festivos nacionales de fecha fija son valle todo el día.
 - 14-12-2026 — Instantes en UTC: el último domingo de octubre las 02:00 de Madrid pasan dos veces; guardando cada precio con su instante UTC (y no con «hora 0–23») los días de 23 o 25 horas funcionan sin casos especiales.
+- 17-12-2026 — RAG: examen con apuntes; se buscan los trozos de texto más parecidos a la pregunta y el modelo responde solo con ellos, citando la fuente.
+- 17-12-2026 — Similitud de coseno: (a · b) / (|a| × |b|); mide hacia dónde apuntan dos vectores (−1 a 1), no su tamaño. Un vector de ceros es un error, no un 0.
+- 17-12-2026 — Bag of words vs embeddings: contar palabras no entiende sinónimos («pago aunque no gaste» ≠ «término fijo»); un embedding representa el significado. Combinar los dos es búsqueda híbrida.
