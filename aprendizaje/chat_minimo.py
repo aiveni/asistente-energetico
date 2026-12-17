@@ -32,12 +32,9 @@ def main():
     load_dotenv()
 
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
-    model = os.getenv("OPENAI_MODEL", "").strip()
+    model = "gpt-4o-mini"
     if not api_key:
         print("Falta OPENAI_API_KEY. Añádela a tu .env local sin compartir su valor.")
-        return
-    if not model:
-        print("OPENAI_MODEL no puede estar vacío.")
         return
 
     cliente = OpenAI(api_key=api_key, timeout=20, max_retries=0)

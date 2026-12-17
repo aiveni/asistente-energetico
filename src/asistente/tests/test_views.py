@@ -137,7 +137,7 @@ class TestVistaChat(TestCase):
         self.assertNotIn(CLAVE_PREGUNTAS, self.client.session)
 
 
-@patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia", "OPENAI_MODEL": "modelo-prueba"})
+@patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia"})
 @patch("asistente.views.OpenAI")
 class TestVistaChatEnStream(TestCase):
     """Comprueba la ruta que envía la respuesta en partes, sin consultar al modelo."""

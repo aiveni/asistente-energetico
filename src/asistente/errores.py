@@ -15,7 +15,7 @@ def explicar_error_http(error):
         400: "OpenAI ha rechazado los parámetros. Revisa su compatibilidad con el modelo.",
         401: "OpenAI ha rechazado la clave. Comprueba OPENAI_API_KEY en tu .env local.",
         403: "Tu proyecto no tiene permiso para esta consulta. Revisa los permisos de la clave y del modelo.",
-        404: "No se encuentra el recurso solicitado. Comprueba OPENAI_MODEL y su disponibilidad en tu cuenta.",
+        404: "No se encuentra el recurso solicitado. Comprueba que gpt-4o-mini está disponible en tu cuenta.",
         429: "Se ha alcanzado un límite de uso. Revisa la cuota y los límites de tu proyecto en OpenAI.",
     }
     mensaje = mensajes.get(error.status_code, "OpenAI ha devuelto un error del servicio. Inténtalo más tarde.")

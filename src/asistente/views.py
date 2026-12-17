@@ -10,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from openai import APIError, APIStatusError, OpenAI
 
-from .chat import ErrorChat, actualizar_historial, responder_pregunta, responder_pregunta_en_stream
+from .chat import MODELO, ErrorChat, actualizar_historial, responder_pregunta, responder_pregunta_en_stream
 from .errores import MENSAJE_CONEXION, explicar_error_http
 from .forms import FormularioPregunta
 
@@ -22,16 +22,15 @@ MENSAJE_LIMITE = "Has llegado al máximo de preguntas de esta conversación. Emp
 
 
 class ErrorConfiguracion(Exception):
-    """Error: falta la clave de OpenAI o el modelo en el .env."""
+    """Error: falta la clave de OpenAI en el .env."""
 
 
 def _configuracion():
-    """Lee la clave y el modelo del .env justo cuando hacen falta."""
+    """Lee la clave del .env justo cuando hace falta; el modelo es siempre MODELO."""
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
-    modelo = os.environ.get("OPENAI_MODEL", "gpt-6-luna").strip()
-    if not clave or not modelo:
-        raise ErrorConfiguracion("El chat no está configurado: faltan OPENAI_API_KEY u OPENAI_MODEL en el .env.")
-    return clave, modelo
+    if not clave:
+        raise ErrorConfiguracion("El chat no está configurado: falta OPENAI_API_KEY en el .env.")
+    return clave, MODELO
 
 
 def _cliente(clave):
