@@ -47,3 +47,19 @@ def crear_embedding(cliente, texto):
         raise ValueError("El texto no puede estar vacío para crear un embedding.")
     respuesta = cliente.embeddings.create(model=MODELO_EMBEDDINGS, input=texto)
     return respuesta.data[0].embedding
+
+
+def buscar_fragmentos(cliente, pregunta, fragmentos_con_vectores, k=3):
+    """Encuentra los k fragmentos que más se parecen a la pregunta.
+
+    fragmentos_con_vectores es [(fragmento, vector), ...], como lo devuelve
+    fragments.cargar_fragmentos_con_embeddings. Devuelve [(fragmento, puntuación), ...]
+    ordenado de más a menos parecido, con como mucho k elementos.
+    Lanza ValueError si k es menor que 1.
+    """
+    if k < 1:
+        raise ValueError("k debe ser al menos 1.")
+    embedding = crear_embedding(cliente, pregunta)
+    similitudes = [(fragmento, similitud_coseno(embedding, vector)) for fragmento, vector in fragmentos_con_vectores]
+    similitudes_ordenadas = sorted(similitudes, key=lambda par: par[1], reverse=True)
+    return similitudes_ordenadas[:k]
