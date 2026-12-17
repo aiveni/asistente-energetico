@@ -39,3 +39,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 17-12-2026 — RAG: examen con apuntes; se buscan los trozos de texto más parecidos a la pregunta y el modelo responde solo con ellos, citando la fuente.
 - 17-12-2026 — Similitud de coseno: (a · b) / (|a| × |b|); mide hacia dónde apuntan dos vectores (−1 a 1), no su tamaño. Un vector de ceros es un error, no un 0.
 - 17-12-2026 — Bag of words vs embeddings: contar palabras no entiende sinónimos («pago aunque no gaste» ≠ «término fijo»); un embedding representa el significado. Combinar los dos es búsqueda híbrida.
+- 17-12-2026 — Embedding por API: cliente.embeddings.create(model, input) devuelve el vector en data[0].embedding; el modelo de embeddings (text-embedding-3-small) es distinto del de chat.
