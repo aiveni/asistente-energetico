@@ -1,0 +1,107 @@
+[
+  {
+    "id": "termino-potencia",
+    "titulo": "Término de potencia",
+    "texto": "El término de potencia es la parte fija de la factura: pagas por los kilovatios (kW) que tienes contratados cada día, gastes o no gastes luz. Por eso llega factura aunque la casa esté vacía. En la tarifa doméstica 2.0TD hay dos potencias: una para las horas de punta y llano (P1) y otra para las de valle (P2), y pueden ser distintas. Incluye los peajes y cargos que pagan las redes y otros costes del sistema.",
+    "fuente": "CNMC, Circular 3/2020 de peajes (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2020-1066"
+  },
+  {
+    "id": "termino-energia",
+    "titulo": "Término de energía",
+    "texto": "El término de energía es la parte variable de la factura: los kilovatios hora (kWh) que has consumido multiplicados por su precio. En la tarifa 2.0TD se separa en tres periodos: punta (P1), llano (P2) y valle (P3), cada uno con su consumo y su precio. Es la única parte de la factura que baja si consumes menos o si mueves consumo a horas más baratas.",
+    "fuente": "CNMC, Circular 3/2020 de peajes (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2020-1066"
+  },
+  {
+    "id": "periodos-horarios",
+    "titulo": "Horarios de punta, llano y valle (2.0TD)",
+    "texto": "En la Península, de lunes a viernes laborables, la punta (P1) va de 10:00 a 14:00 y de 18:00 a 22:00; el llano (P2) de 8:00 a 10:00, de 14:00 a 18:00 y de 22:00 a 24:00; y el valle (P3) de 0:00 a 8:00. Los sábados, domingos y festivos nacionales son valle todo el día. Los horarios son los mismos en verano y en invierno. La punta suele ser el periodo más caro y el valle el más barato.",
+    "fuente": "CNMC, Circular 3/2020 de peajes (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2020-1066"
+  },
+  {
+    "id": "peajes-cargos",
+    "titulo": "Peajes y cargos",
+    "texto": "Los peajes pagan las redes de transporte y distribución que traen la luz a tu casa, y los fija la CNMC. Los cargos pagan otros costes del sistema eléctrico, como el apoyo a las renovables o el suministro en las islas, y los fija el Gobierno. Van incluidos en el término de potencia y en el de energía, y son iguales con cualquier comercializadora: lo que cambia entre compañías es el precio de la energía en sí.",
+    "fuente": "Ley 24/2013 del Sector Eléctrico (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2013-13645"
+  },
+  {
+    "id": "pvpc-mercado-libre",
+    "titulo": "PVPC o mercado libre",
+    "texto": "El PVPC (precio voluntario para el pequeño consumidor) es la tarifa regulada: su precio lo marca una fórmula oficial ligada al mercado mayorista, así que cambia cada hora y cada día. Solo lo ofrecen las comercializadoras de referencia y es para potencias de hasta 10 kW. En el mercado libre el precio lo pactas con la compañía que elijas: puede ser fijo, distinto por periodos o indexado al mercado. Ninguno es siempre más barato; depende del precio pactado y de cuándo consumes.",
+    "fuente": "Real Decreto 216/2014 del PVPC (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-3376"
+  },
+  {
+    "id": "comercializadoras-referencia",
+    "titulo": "Comercializadoras de referencia",
+    "texto": "Las comercializadoras de referencia son las únicas que pueden ofrecer el PVPC y el bono social. Suelen pertenecer a los grandes grupos eléctricos, pero son empresas distintas de sus comercializadoras de mercado libre, aunque tengan nombres parecidos. Si en tu factura aparece una comercializadora de referencia y el término PVPC, tienes la tarifa regulada. La lista oficial y actualizada la publica la CNMC.",
+    "fuente": "CNMC",
+    "url": "https://www.cnmc.es"
+  },
+  {
+    "id": "impuestos",
+    "titulo": "Impuestos de la factura",
+    "texto": "La factura lleva dos impuestos. El impuesto especial sobre la electricidad se calcula sobre la potencia y la energía. Después se aplica el IVA sobre casi todo: potencia, energía, impuesto eléctrico y alquiler del contador. Los tipos de los dos impuestos han cambiado varias veces en los últimos años, así que el que te aplican aparece en tu propia factura. No dependen de la compañía que tengas.",
+    "fuente": "Ley 38/1992 de Impuestos Especiales (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28741"
+  },
+  {
+    "id": "alquiler-contador",
+    "titulo": "Alquiler de equipos de medida",
+    "texto": "El alquiler de equipos de medida es lo que pagas por el contador cuando no es tuyo, que es lo habitual: pertenece a la distribuidora de tu zona. Es un importe pequeño por día con precio regulado, igual con cualquier comercializadora. Si compras tu propio contador dejas de pagarlo, pero entonces su mantenimiento corre de tu cuenta.",
+    "fuente": "CNMC",
+    "url": "https://www.cnmc.es"
+  },
+  {
+    "id": "bono-social",
+    "titulo": "Bono social",
+    "texto": "El bono social es un descuento en la factura para hogares vulnerables. Para pedirlo hay que tener el PVPC con una comercializadora de referencia, que sea tu vivienda habitual, potencia de hasta 10 kW y cumplir requisitos de renta o de situación (por ejemplo, familia numerosa o algunas pensiones mínimas). Se solicita a la comercializadora de referencia, y hay que renovarlo. El porcentaje de descuento depende de tu situación y lo fija el Gobierno.",
+    "fuente": "Ministerio para la Transición Ecológica, bono social",
+    "url": "https://www.bonosocial.gob.es"
+  },
+  {
+    "id": "cambiar-potencia",
+    "titulo": "Cambiar la potencia contratada",
+    "texto": "Bajar la potencia contratada rebaja la parte fija de la factura, pero si enciendes a la vez más aparatos de los que admite, el limitador del contador corta la luz. Antes de bajarla conviene mirar la potencia máxima que has usado de verdad: aparece en algunas facturas y en los datos de tu distribuidora. El cambio se pide a tu comercializadora; puede tener coste, sobre todo al subirla, y limitaciones de cuántas veces se puede cambiar.",
+    "fuente": "CNMC",
+    "url": "https://www.cnmc.es"
+  },
+  {
+    "id": "lectura-estimada",
+    "titulo": "Lectura real o estimada",
+    "texto": "La factura indica si el consumo viene de una lectura real del contador o de una estimación. Con los contadores inteligentes casi todas las lecturas son reales y llegan solas. Si la distribuidora no ha podido leer, estima tu consumo, y cuando haya una lectura real se regulariza: te devuelven o te cobran la diferencia. Si ves muchas facturas estimadas seguidas, puedes reclamar a tu comercializadora.",
+    "fuente": "CNMC",
+    "url": "https://www.cnmc.es"
+  },
+  {
+    "id": "cambiar-comercializadora",
+    "titulo": "Cambiar de comercializadora",
+    "texto": "Cambiar de compañía de luz es gratis, no corta el suministro y no hay que tocar la instalación ni el contador. Basta con contratar con la nueva comercializadora, que se encarga de dar de baja la anterior. En el mercado libre revisa antes si tu contrato tiene permanencia y penalización por irte antes de tiempo. Para comparar ofertas, la CNMC tiene un comparador oficial y gratuito.",
+    "fuente": "CNMC, comparador de ofertas",
+    "url": "https://comparador.cnmc.gob.es"
+  },
+  {
+    "id": "distribuidora-comercializadora",
+    "titulo": "Distribuidora y comercializadora",
+    "texto": "La distribuidora es dueña de los cables y del contador de tu zona: no se puede elegir y es a quien hay que llamar si hay una avería o un corte de luz. La comercializadora es la empresa que te vende la luz, te envía la factura y a la que pagas: esa sí la eliges. Los teléfonos de averías de la distribuidora aparecen en tu factura.",
+    "fuente": "Ley 24/2013 del Sector Eléctrico (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2013-13645"
+  },
+  {
+    "id": "cups",
+    "titulo": "Código CUPS",
+    "texto": "El CUPS (Código Universal del Punto de Suministro) identifica tu punto de luz, como una matrícula. Empieza por ES y aparece en la factura. No cambia aunque cambies de compañía, porque va ligado a la vivienda. Hace falta para cambiar de comercializadora, para reclamar y para descargar tus consumos de la distribuidora o de Datadis.",
+    "fuente": "CNMC",
+    "url": "https://www.cnmc.es"
+  },
+  {
+    "id": "autoconsumo-compensacion",
+    "titulo": "Autoconsumo y compensación de excedentes",
+    "texto": "Con placas solares consumes primero la energía que produces. La que no usas en ese momento (excedentes) se vierte a la red. Con la compensación simplificada, esos excedentes se descuentan del término de energía de tu factura, pero como mucho hasta dejarlo a cero: no te pagan dinero por lo que sobra, y la potencia y los impuestos se siguen pagando. Las condiciones están en el real decreto de autoconsumo.",
+    "fuente": "Real Decreto 244/2019 de autoconsumo (BOE)",
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2019-5089"
+  }
+]
