@@ -40,3 +40,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 17-12-2026 — Similitud de coseno: (a · b) / (|a| × |b|); mide hacia dónde apuntan dos vectores (−1 a 1), no su tamaño. Un vector de ceros es un error, no un 0.
 - 17-12-2026 — Bag of words vs embeddings: contar palabras no entiende sinónimos («pago aunque no gaste» ≠ «término fijo»); un embedding representa el significado. Combinar los dos es búsqueda híbrida.
 - 17-12-2026 — Embedding por API: cliente.embeddings.create(model, input) devuelve el vector en data[0].embedding; el modelo de embeddings (text-embedding-3-small) es distinto del de chat.
+- 17-12-2026 — Retriever: embedding de la pregunta → coseno con cada fragmento → ordenar → top k. Los vectores de los fragmentos se calculan antes; cada pregunta paga solo el suyo.

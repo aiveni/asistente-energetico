@@ -4,7 +4,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from asistente.rag import MODELO_EMBEDDINGS, crear_embedding, similitud_coseno
+from asistente.rag import (
+    MODELO_EMBEDDINGS,
+    buscar_fragmentos,
+    crear_embedding,
+    similitud_coseno,
+)
 
 
 class TestSimilitudCoseno(unittest.TestCase):
@@ -73,6 +78,53 @@ class TestCrearEmbedding(unittest.TestCase):
             with self.subTest(texto=texto), self.assertRaises(ValueError):
                 crear_embedding(self.cliente, texto)
         self.cliente.embeddings.create.assert_not_called()
+
+
+
+class TestBuscarFragmentos(unittest.TestCase):
+    """La búsqueda junta el embedding de la pregunta y el coseno. API simulada."""
+
+    def setUp(self):
+        """Tres fragmentos con vectores de juguete y una pregunta que apunta a «potencia»."""
+        self.potencia = {"id": "potencia"}
+        self.cups = {"id": "cups"}
+        self.mezcla = {"id": "mezcla"}
+        self.fragmentos = [
+            (self.cups, [0.0, 1.0]),
+            (self.potencia, [1.0, 0.0]),
+            (self.mezcla, [0.7, 0.7]),
+        ]
+        self.cliente = Mock()
+        self.cliente.embeddings.create.return_value = SimpleNamespace(
+            data=[SimpleNamespace(embedding=[1.0, 0.1])]
+        )
+
+    def test_ordena_de_mas_a_menos_parecido(self):
+        """La pregunta apunta casi igual que «potencia», luego «mezcla», luego «cups»."""
+        resultado = buscar_fragmentos(self.cliente, "¿Por qué pago si no gasto?", self.fragmentos)
+        self.assertEqual([f["id"] for f, _ in resultado], ["potencia", "mezcla", "cups"])
+        puntuaciones = [p for _, p in resultado]
+        self.assertEqual(puntuaciones, sorted(puntuaciones, reverse=True))
+
+    def test_devuelve_como_mucho_k(self):
+        """Con k=2 solo vuelven los dos mejores."""
+        resultado = buscar_fragmentos(self.cliente, "pregunta", self.fragmentos, k=2)
+        self.assertEqual([f["id"] for f, _ in resultado], ["potencia", "mezcla"])
+
+    def test_la_puntuacion_es_el_coseno(self):
+        """La puntuación de «potencia» es el coseno entre [1, 0.1] y [1, 0]."""
+        resultado = buscar_fragmentos(self.cliente, "pregunta", self.fragmentos)
+        self.assertAlmostEqual(resultado[0][1], similitud_coseno([1.0, 0.1], [1.0, 0.0]))
+
+    def test_una_sola_llamada_a_la_api(self):
+        """Solo se paga el embedding de la pregunta: los fragmentos ya traen el suyo."""
+        buscar_fragmentos(self.cliente, "pregunta", self.fragmentos)
+        self.cliente.embeddings.create.assert_called_once()
+
+    def test_rechaza_k_menor_que_1(self):
+        """Pedir 0 fragmentos no tiene sentido."""
+        with self.assertRaises(ValueError):
+            buscar_fragmentos(self.cliente, "pregunta", self.fragmentos, k=0)
 
 
 if __name__ == "__main__":
