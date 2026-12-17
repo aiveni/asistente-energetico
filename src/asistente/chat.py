@@ -11,6 +11,10 @@ from zoneinfo import ZoneInfo
 from .tools import HERRAMIENTA_PLANIFICADOR, ejecutar_herramienta
 
 
+# Modelo fijo por decisión de Aitor (17-12-2026): barato y suficiente para aprender.
+# No se lee del .env para que web, consola y evals usen siempre el mismo.
+MODELO = "gpt-4o-mini"
+
 MAXIMO_CARACTERES_PREGUNTA = 4_000
 MAXIMO_TOKENS_RESPUESTA = 1_500
 # Ventana de memoria: los últimos 5 turnos (pregunta + respuesta).

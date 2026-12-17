@@ -6,7 +6,7 @@ import os
 from django.core.management.base import BaseCommand, CommandError
 from openai import APIError, APIStatusError, OpenAI
 
-from asistente.chat import ErrorChat, responder_pregunta
+from asistente.chat import MODELO, ErrorChat, responder_pregunta
 from asistente.errores import MENSAJE_CONEXION, explicar_error_http
 
 
@@ -22,11 +22,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         """Lee la configuración privada al ejecutar y presenta los resultados por separado."""
         clave = os.environ.get("OPENAI_API_KEY", "").strip()
-        modelo = os.environ.get("OPENAI_MODEL", "gpt-6-luna").strip()
+        modelo = MODELO
         if not clave:
             raise CommandError("Falta OPENAI_API_KEY. Añádela a tu .env local sin compartir su valor.")
-        if not modelo:
-            raise CommandError("OPENAI_MODEL no puede estar vacío.")
 
         self.stdout.write(f"Modelo: {modelo}. Máximo: dos peticiones y una llamada a Python.")
         try:

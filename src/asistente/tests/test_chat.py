@@ -25,7 +25,7 @@ def respuesta_simulada(texto=None, elementos=None, estado="completed"):
         })
     return Response.model_validate({
         "id": "resp_prueba", "object": "response", "created_at": 0,
-        "model": "gpt-6-luna", "status": estado, "output": salida,
+        "model": "gpt-4o-mini", "status": estado, "output": salida,
         "parallel_tool_calls": False, "tool_choice": "auto", "tools": [],
     })
 
@@ -74,7 +74,7 @@ class TestChat(SimpleTestCase):
             api_key="clave-ficticia-de-prueba", max_retries=0,
             http_client=httpx2.Client(transport=httpx2.MockTransport(simular_http)),
         ) as cliente:
-            resultado = responder_pregunta(self.pregunta, cliente, "gpt-6-luna")
+            resultado = responder_pregunta(self.pregunta, cliente, "gpt-4o-mini")
 
         self.assertEqual(len(peticiones), 2)
         primera, segunda = peticiones

@@ -900,3 +900,11 @@ potencia (P1 y P2 en kW) no cambia al mover consumo de hora.
 - **POST y sin cuenta:** los kWh no quedan en la dirección ni se guardan.
 - **Indexada fuera de v1:** su precio sigue al mercado (OMIE) y queda para el
   alcance medio.
+
+## Modelo fijo: gpt-4o-mini (17-12-2026)
+
+Aitor decide usar siempre `gpt-4o-mini`. El modelo deja de leerse de
+`OPENAI_MODEL` y pasa a ser la constante `MODELO` de `src/asistente/chat.py`,
+que usan la web, el comando `chat_demo` y las evals; así no puede haber un
+modelo distinto en cada sitio. El `.env` solo necesita `OPENAI_API_KEY`.
+Comparar modelos sigue en el alcance medio, con las evals.

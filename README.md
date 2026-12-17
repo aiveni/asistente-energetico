@@ -467,8 +467,8 @@ El 09-12-2026 Aitor aprueba esta integración; la consulta real sigue pendiente.
    de ChatGPT, aunque esta aplicación se ejecute en tu ordenador.
 2. Añade `OPENAI_API_KEY` con tu clave al `.env` local. No compartas su valor.
    `.env.example` contiene solo el nombre vacío para documentar la configuración.
-3. Usa `OPENAI_MODEL=gpt-6-luna`, o un modelo disponible en tu cuenta compatible
-   con Responses, function calling y esquema estricto. No se envían opciones
+3. El modelo es siempre `gpt-4o-mini` (constante `MODELO` en
+   `src/asistente/chat.py`); no se configura en `.env`. No se envían opciones
    específicas de razonamiento; por ejemplo, GPT-4o mini no admite `reasoning`.
 4. Desde la raíz, ejecuta una pregunta completa:
 
@@ -518,8 +518,8 @@ Guías: [function calling](https://developers.openai.com/api/docs/guides/functio
 ## Usar el chat en la web
 
 Con la sesión iniciada, `/asistente/` muestra la conversación; sin sesión sigue
-siendo una página informativa con enlace al acceso. Necesita `OPENAI_API_KEY` y
-`OPENAI_MODEL` en el `.env` local, como el comando de consola.
+siendo una página informativa con enlace al acceso. Necesita `OPENAI_API_KEY` en el `.env`
+local, como el comando de consola; el modelo es siempre `gpt-4o-mini`.
 
 - La memoria vive en la sesión de Django y solo guarda preguntas y respuestas de
   texto, sin llamadas a herramientas ni razonamiento. Se envían los últimos 10
@@ -558,7 +558,7 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 244 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 243 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
 trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura y diez de la página «Mi factura». Las de autenticación y las de la vista del chat usan `TestCase` y

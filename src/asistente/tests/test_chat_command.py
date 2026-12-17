@@ -24,7 +24,7 @@ class TestComandoChat(SimpleTestCase):
             call_command("chat_demo", "Busca dos horas baratas.", stdout=StringIO())
         cliente.assert_not_called()
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia", "OPENAI_MODEL": "modelo-prueba"})
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia"})
     @patch("asistente.management.commands.chat_demo.responder_pregunta")
     @patch("asistente.management.commands.chat_demo.OpenAI")
     def test_muestra_python_y_modelo_por_separado_sin_revelar_clave(self, cliente, responder):
@@ -36,12 +36,12 @@ class TestComandoChat(SimpleTestCase):
         salida = StringIO()
         call_command("chat_demo", "Pregunta de prueba", stdout=salida)
         cliente.assert_called_once_with(api_key="clave-ficticia", timeout=30.0, max_retries=0)
-        responder.assert_called_once_with("Pregunta de prueba", cliente.return_value.__enter__.return_value, "modelo-prueba")
+        responder.assert_called_once_with("Pregunta de prueba", cliente.return_value.__enter__.return_value, "gpt-4o-mini")
         self.assertIn('"coste_referencia_eur": "0.20"', salida.getvalue())
         self.assertIn("Respuesta del modelo:", salida.getvalue())
         self.assertNotIn("clave-ficticia", salida.getvalue())
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia", "OPENAI_MODEL": "modelo-prueba"})
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia"})
     @patch("asistente.management.commands.chat_demo.responder_pregunta")
     @patch("asistente.management.commands.chat_demo.OpenAI")
     def test_errores_api_y_chat_se_explican_sin_detalles_privados(self, cliente, responder):
@@ -57,7 +57,7 @@ class TestComandoChat(SimpleTestCase):
         with self.assertRaisesMessage(CommandError, "no ha terminado"):
             call_command("chat_demo", "Pregunta", stdout=StringIO())
 
-    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia", "OPENAI_MODEL": "gpt-4o-mini"})
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia"})
     @patch("asistente.management.commands.chat_demo.responder_pregunta")
     @patch("asistente.management.commands.chat_demo.OpenAI")
     def test_errores_http_distinguen_parametros_clave_modelo_y_cuota(self, cliente, responder):
@@ -66,7 +66,7 @@ class TestComandoChat(SimpleTestCase):
             (400, "unsupported_parameter", "reasoning", "Parámetro: reasoning"),
             (401, "invalid_api_key", "clave-ficticia", "rechazado la clave"),
             (403, None, None, "no tiene permiso"),
-            (404, "model_not_found", "model", "OPENAI_MODEL"),
+            (404, "model_not_found", "model", "gpt-4o-mini"),
             (429, "insufficient_quota", None, "saldo de la API"),
             (429, "rate_limit_exceeded", None, "límite de uso"),
             (500, None, None, "error del servicio"),
@@ -85,11 +85,3 @@ class TestComandoChat(SimpleTestCase):
                 self.assertIn(esperado, mensaje)
                 self.assertNotIn("detalle-interno", mensaje)
                 self.assertNotIn("clave-ficticia", mensaje)
-
-    @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia", "OPENAI_MODEL": ""})
-    @patch("asistente.management.commands.chat_demo.OpenAI")
-    def test_modelo_vacio_no_consulta(self, cliente):
-        """Una variable configurada sin modelo se detecta antes de usar la API."""
-        with self.assertRaisesMessage(CommandError, "OPENAI_MODEL no puede estar vacío"):
-            call_command("chat_demo", "Pregunta", stdout=StringIO())
-        cliente.assert_not_called()

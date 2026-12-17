@@ -25,7 +25,7 @@ django.setup()  # Carga settings.py, que también lee el .env.
 
 from openai import APIError, OpenAI  # noqa: E402
 
-from asistente.chat import ErrorChat, responder_pregunta  # noqa: E402
+from asistente.chat import MODELO, ErrorChat, responder_pregunta  # noqa: E402
 
 CASOS = Path(__file__).with_name("casos.json")
 
@@ -78,7 +78,7 @@ def main():
     """Carga los casos, pide confirmación por el coste y muestra la nota."""
     casos = json.loads(CASOS.read_text(encoding="utf-8"))
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
-    modelo = os.environ.get("OPENAI_MODEL", "gpt-6-luna").strip()
+    modelo = MODELO
     if not clave:
         print("Falta OPENAI_API_KEY en tu .env local.")
         return
