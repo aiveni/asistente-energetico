@@ -534,6 +534,20 @@ local, como el comando de consola; el modelo es siempre `gpt-4o-mini`.
   conversación (o el aviso para entrar), y lo abre y cierra con Alpine.js.
   Con la conversación vacía propone tres preguntas de ejemplo.
 
+## Preparar los apuntes del RAG
+
+El RAG busca en `src/asistente/data/fragments.json` (15 trozos sobre la factura,
+cada uno con su fuente oficial). Sus embeddings se calculan una vez y se guardan
+en `src/asistente/data/embeddings.json`:
+
+```powershell
+uv run python manage.py crear_embeddings
+```
+
+Hace 15 peticiones a `text-embedding-3-small` (menos de un céntimo). Hay que
+repetirlo cada vez que se edite un fragmento: si un texto cambia sin recalcular,
+la carga lo detecta por su huella y pide volver a ejecutar el comando.
+
 ## Evaluar el chat con el modelo real
 
 `evals/casos.json` contiene preguntas con lo que debe pasar: si se llama a la
@@ -558,7 +572,7 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 243 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 264 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
 trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura y diez de la página «Mi factura». Las de autenticación y las de la vista del chat usan `TestCase` y
