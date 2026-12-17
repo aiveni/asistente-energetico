@@ -11,6 +11,10 @@ Este archivo es núcleo de IA: lo escribe Aitor.
 
 import math
 
+# Modelo de embeddings: convierte texto en vector. No es el del chat (gpt-4o-mini):
+# los modelos de chat no hacen embeddings. Es el más barato de OpenAI.
+MODELO_EMBEDDINGS = "text-embedding-3-small"
+
 
 def similitud_coseno(a, b):
     """Dice cuánto se parecen dos vectores, de -1 (opuestos) a 1 (misma dirección).
@@ -30,3 +34,16 @@ def similitud_coseno(a, b):
     if norm_a == 0 or norm_b == 0:
         raise ValueError("No se puede calcular la similitud de coseno con un vector nulo.")
     return dot_product / (norm_a * norm_b)
+
+
+def crear_embedding(cliente, texto):
+    """Convierte un texto en su vector de significado (embedding) con la API de OpenAI.
+
+    cliente es un cliente OpenAI ya creado (en las pruebas, uno simulado).
+    Devuelve una lista de números (unos 1.500). Lanza ValueError si el texto
+    está vacío, sin llamar a la API: sería pagar por un vector sin sentido.
+    """
+    if texto.strip() == "":
+        raise ValueError("El texto no puede estar vacío para crear un embedding.")
+    respuesta = cliente.embeddings.create(model=MODELO_EMBEDDINGS, input=texto)
+    return respuesta.data[0].embedding
