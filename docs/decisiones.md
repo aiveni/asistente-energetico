@@ -908,3 +908,23 @@ Aitor decide usar siempre `gpt-4o-mini`. El modelo deja de leerse de
 que usan la web, el comando `chat_demo` y las evals; así no puede haber un
 modelo distinto en cada sitio. El `.env` solo necesita `OPENAI_API_KEY`.
 Comparar modelos sigue en el alcance medio, con las evals.
+
+## RAG hecho a mano como herramienta del chat (21-12-2026)
+
+Paso 2 del alcance corto. Aitor elige conectar el RAG como herramienta
+(`buscar_en_apuntes`) y no buscar en cada pregunta: buscar siempre pagaría un
+embedding y enviaría 3 fragmentos también en «busca horas baratas mañana».
+
+- **Piezas de Aitor:** `similitud_coseno`, `crear_embedding`, `buscar_fragmentos`
+  (`asistente/rag.py`) y `buscar_en_apuntes` con el umbral (`asistente/tools.py`).
+- **Apuntes:** 15 fragmentos escritos a mano con fuente oficial y sin cifras que
+  caducan (`asistente/data/fragments.json`). Sus embeddings se calculan una vez
+  con `crear_embeddings` y se guardan con una huella del texto para detectar
+  vectores viejos.
+- **Umbral 0,3:** si ningún fragmento llega, la herramienta devuelve
+  `sin_resultados` y el modelo dice que no tiene información oficial. El valor es
+  provisional y se ajustará con evals y embeddings reales.
+- **El riesgo de la herramienta** es que el modelo responda de memoria sin
+  llamarla; las instrucciones lo prohíben y las evals deben comprobarlo.
+- La descripción de la herramienta dice cuándo usarla; el estado
+  `sin_resultados` lo produce el código, no el modelo.

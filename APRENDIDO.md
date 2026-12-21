@@ -41,3 +41,6 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 17-12-2026 — Bag of words vs embeddings: contar palabras no entiende sinónimos («pago aunque no gaste» ≠ «término fijo»); un embedding representa el significado. Combinar los dos es búsqueda híbrida.
 - 17-12-2026 — Embedding por API: cliente.embeddings.create(model, input) devuelve el vector en data[0].embedding; el modelo de embeddings (text-embedding-3-small) es distinto del de chat.
 - 17-12-2026 — Retriever: embedding de la pregunta → coseno con cada fragmento → ordenar → top k. Los vectores de los fragmentos se calculan antes; cada pregunta paga solo el suyo.
+- 21-12-2026 — Descripción de una herramienta: es lo que lee el modelo para decidir SI la llama; no puede ordenarle qué devolver, porque el resultado lo produce nuestro código.
+- 21-12-2026 — Umbral de similitud: por debajo, el trozo no tiene que ver; la herramienta devuelve «sin resultados» y el modelo dice que no lo sabe en vez de inventar.
+- 21-12-2026 — Instrucciones contradictorias: si el alcance dice «solo horas baratas» y añades otra herramienta, el modelo puede negarse a usarla; al ampliar capacidades hay que revisar todo el prompt.
