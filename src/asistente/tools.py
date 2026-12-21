@@ -1,15 +1,20 @@
-"""Las herramientas que la IA puede pedir: por ahora, buscar las dos horas más baratas.
+"""Las herramientas que la IA puede pedir: horas baratas y buscar en los apuntes (RAG).
 
-Aquí se describe la herramienta a la IA y se ejecuta con el planificador ya probado.
+Aquí se describe cada herramienta a la IA y se ejecuta con código ya probado.
 """
 
 from datetime import date
 from decimal import DecimalException
+from functools import lru_cache
 
 import httpx
+from openai import APIError
 
 from energia.cache_precios import obtener_precios_con_cache
 from energia.servicios.motor import buscar_mejor_franja
+
+from .fragments import cargar_fragmentos_con_embeddings
+from .rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD, buscar_fragmentos
 
 
 HERRAMIENTA_PLANIFICADOR = {
@@ -38,6 +43,33 @@ HERRAMIENTA_PLANIFICADOR = {
 }
 
 
+HERRAMIENTA_APUNTES = {
+    "name": "buscar_en_apuntes",
+    "description": (
+        "Busca en apuntes con fuentes oficiales (BOE, CNMC) sobre la factura de luz "
+        "en España: términos de potencia y energía, periodos, peajes, PVPC y mercado "
+        "libre, impuestos, contador, bono social, CUPS, cambio de compañía y "
+        "autoconsumo. Devuelve los fragmentos que responden, con su fuente y enlace. "
+        "No la uses para buscar horas baratas (para eso está buscar_franja_barata) "
+        "ni para temas que no sean la luz."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "pregunta": {
+                "type": "string",
+                "description": "La duda del usuario, en una frase completa en español.",
+            },
+        },
+        "required": ["pregunta"],
+        "additionalProperties": False,
+    },
+}
+
+# Las que se ofrecen a la IA en cada pregunta.
+HERRAMIENTAS = [HERRAMIENTA_PLANIFICADOR, HERRAMIENTA_APUNTES]
+
+
 def _argumentos_validos(argumentos):
     """Comprueba que la IA ha pedido la herramienta con datos correctos antes de usarlos."""
     if not isinstance(argumentos, dict) or set(argumentos) != {"fecha", "inicio", "fin"}:
@@ -62,17 +94,78 @@ def _error(codigo, mensaje):
     return {"estado": "error", "codigo": codigo, "mensaje": mensaje}
 
 
-def ejecutar_herramienta(nombre, argumentos):
+def buscar_en_apuntes(cliente, argumentos, fragmentos_con_vectores):
+    """Busca en los apuntes los trozos que responden a la pregunta de la IA.
+
+    argumentos es lo que pidió la IA: {"pregunta": "..."}. Devuelve un
+    diccionario para la IA, sin puntuaciones ni ids internos:
+      - {"estado": "ok", "fragmentos": [{"titulo", "texto", "fuente", "url"}, ...]}
+        con los trozos que llegan a UMBRAL_SIMILITUD;
+      - {"estado": "sin_resultados", "mensaje": "..."} si ninguno llega;
+      - _error("argumentos_invalidos", ...) si la pregunta no es un texto válido.
+    """
+    if not isinstance(argumentos, dict) or set(argumentos) != {"pregunta"}:
+        return _error("argumentos_invalidos", "Los argumentos deben ser un diccionario con la clave 'pregunta'.")
+    if not isinstance(argumentos["pregunta"], str) or not argumentos["pregunta"].strip():
+        return _error("argumentos_invalidos", "La pregunta debe ser un texto no vacío.")
+
+    fragmentos = buscar_fragmentos(cliente, argumentos["pregunta"], fragmentos_con_vectores, k=3)
+
+    fragmentos = [(f, puntuacion) for f, puntuacion in fragmentos if puntuacion >= UMBRAL_SIMILITUD]
+
+    if not fragmentos:
+        return {"estado": "sin_resultados", "mensaje": "No se encontraron fragmentos relevantes para la pregunta."}
+
+    resultado = {
+        "estado": "ok",
+        "fragmentos": [{
+                "titulo": f["titulo"],
+                "texto": f["texto"],
+                "fuente": f["fuente"],
+                "url": f["url"]
+            } for f, _ in fragmentos
+        ]
+    }
+    return resultado
+
+
+@lru_cache(maxsize=1)
+def _apuntes():
+    """Carga los fragmentos con sus vectores una sola vez por proceso.
+
+    Si falla (no hay embeddings), no se guarda en caché y se reintenta en la
+    siguiente pregunta. Tras ejecutar crear_embeddings, reinicia el servidor.
+    """
+    return cargar_fragmentos_con_embeddings(MODELO_EMBEDDINGS)
+
+
+def _ejecutar_apuntes(cliente, argumentos):
+    """Prepara los apuntes y llama a buscar_en_apuntes, traduciendo los fallos para la IA."""
+    if cliente is None:
+        return _error("apuntes_no_disponibles", "La búsqueda en los apuntes no está disponible aquí.")
+    try:
+        apuntes = _apuntes()
+    except (ValueError, OSError):
+        return _error("apuntes_no_disponibles", "Los apuntes aún no están preparados. Inténtalo más tarde.")
+    try:
+        return buscar_en_apuntes(cliente, argumentos, apuntes)
+    except APIError:
+        return _error("consulta_fallida", "No hemos podido consultar los apuntes. Inténtalo más tarde.")
+
+
+def ejecutar_herramienta(nombre, argumentos, cliente=None):
     """Ejecuta la herramienta que ha pedido la IA y le devuelve el resultado.
 
-    Recibe el nombre y un diccionario ya decodificado de JSON. Comprueba los
-    argumentos en el servidor aunque exista un esquema para el futuro modelo.
-    No utiliza eval ni busca funciones por nombres arbitrarios. Los cálculos
+    Recibe el nombre, un diccionario ya decodificado de JSON y el cliente de
+    OpenAI (los apuntes lo necesitan para el embedding de la pregunta).
+    Comprueba los argumentos en el servidor aunque exista un esquema. No
+    utiliza eval ni busca funciones por nombres arbitrarios. Los cálculos
     proceden del motor probado y los Decimal se devuelven como texto con unidades.
 
-    Importar este módulo no consulta la red. Esta primera versión no llama a
-    ningún modelo ni recibe consumos privados: solo fecha y horario.
+    Importar este módulo no consulta la red ni carga los apuntes.
     """
+    if nombre == HERRAMIENTA_APUNTES["name"]:
+        return _ejecutar_apuntes(cliente, argumentos)
     if nombre != HERRAMIENTA_PLANIFICADOR["name"]:
         return _error("herramienta_no_disponible", "Esa herramienta no está disponible.")
     if not _argumentos_validos(argumentos):

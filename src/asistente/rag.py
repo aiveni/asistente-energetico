@@ -15,6 +15,10 @@ import math
 # los modelos de chat no hacen embeddings. Es el más barato de OpenAI.
 MODELO_EMBEDDINGS = "text-embedding-3-small"
 
+# Por debajo de esta similitud, el trozo no tiene que ver con la pregunta.
+# Provisional: se ajustará con las evals cuando haya embeddings reales.
+UMBRAL_SIMILITUD = 0.3
+
 
 def similitud_coseno(a, b):
     """Dice cuánto se parecen dos vectores, de -1 (opuestos) a 1 (misma dirección).
