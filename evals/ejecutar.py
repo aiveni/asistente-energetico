@@ -2,10 +2,14 @@
 
 Desde la raíz del proyecto:
 
-    uv run python evals/ejecutar.py
+    uv run python evals/ejecutar.py             (todos los casos)
+    uv run python evals/ejecutar.py rag         (solo los del RAG)
+    uv run python evals/ejecutar.py horas       (solo los de horas baratas)
 
-Usa la API de pago: hasta dos peticiones al modelo por caso. Los precios son
-ficticios y fijos, para que la nota solo cambie si cambia el comportamiento del bot.
+Usa la API de pago: hasta dos peticiones al modelo por caso, más un embedding
+en los casos del RAG. Los precios son ficticios y fijos, para que la nota solo
+cambie si cambia el comportamiento del bot. Los apuntes del RAG son los reales:
+antes hay que ejecutar «uv run python manage.py crear_embeddings».
 """
 
 import json
@@ -25,7 +29,10 @@ django.setup()  # Carga settings.py, que también lee el .env.
 
 from openai import APIError, OpenAI  # noqa: E402
 
+from asistente import tools  # noqa: E402
 from asistente.chat import MODELO, ErrorChat, responder_pregunta  # noqa: E402
+from asistente.fragments import cargar_fragmentos_con_embeddings  # noqa: E402
+from asistente.rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD  # noqa: E402
 
 CASOS = Path(__file__).with_name("casos.json")
 
@@ -42,8 +49,10 @@ def puntuar(caso, resultado):
     """Decide si un caso aprueba comparando lo esperado con lo que ha pasado.
 
     Recibe:
-        caso: un diccionario de casos.json, con las claves "debe_llamar",
-            "argumentos", "debe_contener" y "no_debe_contener".
+        caso: un diccionario de casos.json, con las claves "debe_llamar"
+            (True, False o None si da igual), "argumentos" (None si no se
+            comparan), "debe_contener" y "no_debe_contener". Los casos del RAG
+            añaden "herramienta", "estado_esperado" y "fragmento_esperado".
         resultado: lo que devuelve responder_pregunta:
             {"respuesta": "texto del modelo",
              "llamada": None o {"nombre": ..., "argumentos": {...}, "resultado": {...}}}
@@ -52,11 +61,29 @@ def puntuar(caso, resultado):
     """
     # 1. ¿Ha llamado a la herramienta cuando debía (y no cuando no debía)?
     check_llamada = (resultado["llamada"] is not None)
-    if check_llamada != caso["debe_llamar"]:
+    if caso["debe_llamar"] is not None and check_llamada != caso["debe_llamar"]:
         return [f"el modelo {'ha llamado' if check_llamada else 'no ha llamado'} a la herramienta, "
                 f"pero el caso esperaba {'llamada' if caso['debe_llamar'] else 'sin llamada'}"]
-    # 2. Si debía llamar, ¿los argumentos son exactamente los esperados?
-    if caso["debe_llamar"]:
+    # 1b. Casos del RAG: ¿herramienta correcta, estado esperado y trozo encontrado?
+    if caso.get("herramienta") and resultado["llamada"]:
+        if resultado["llamada"]["nombre"] != caso["herramienta"]:
+            return [f"el modelo ha llamado a la herramienta {resultado['llamada']['nombre']}, "
+                    f"pero el caso esperaba {caso['herramienta']}"]
+        fallos_rag = []
+        if caso.get("estado_esperado"):
+            estado_real = resultado["llamada"]["resultado"].get("estado")
+            if estado_real != caso["estado_esperado"]:
+                fallos_rag.append(f"el estado de la llamada es {estado_real}, "
+                                  f"pero el caso esperaba {caso['estado_esperado']}")
+        if caso.get("fragmento_esperado"):
+            fragmentos_reales = [f["titulo"] for f in resultado["llamada"]["resultado"].get("fragmentos", [])]
+            if caso["fragmento_esperado"] not in fragmentos_reales:
+                fallos_rag.append(f"el fragmento esperado {caso['fragmento_esperado']} "
+                                  f"no está entre los encontrados: {fragmentos_reales}")
+        if fallos_rag:
+            return fallos_rag
+    # 2. Si debía llamar y el caso fija argumentos, ¿son exactamente los esperados?
+    if caso["debe_llamar"] and caso["argumentos"] is not None:
         argumentos_esperados = caso["argumentos"]
         argumentos_reales = resultado["llamada"]["argumentos"]
         if argumentos_esperados != argumentos_reales:
@@ -74,23 +101,64 @@ def puntuar(caso, resultado):
     return fallos
 
 
+class Puntuaciones:
+    """Apunta las similitudes de cada búsqueda en los apuntes, para calibrar el umbral.
+
+    Envuelve buscar_fragmentos sin cambiarla: la llama igual y guarda lo que devuelve.
+    """
+
+    def __init__(self):
+        """Empieza sin ninguna búsqueda apuntada."""
+        self.ultima = None
+        self._original = tools.buscar_fragmentos
+
+    def __call__(self, *args, **kwargs):
+        """Hace la búsqueda real y se queda con las puntuaciones."""
+        encontrados = self._original(*args, **kwargs)
+        self.ultima = [(fragmento["titulo"], puntuacion) for fragmento, puntuacion in encontrados]
+        return encontrados
+
+
+def _mostrar_puntuaciones(puntuaciones):
+    """Enseña las 3 mejores similitudes y si pasan el umbral."""
+    for titulo, puntuacion in puntuaciones:
+        marca = "pasa" if puntuacion >= UMBRAL_SIMILITUD else "no pasa"
+        print(f"      {puntuacion:.3f} ({marca}) {titulo}")
+
+
 def main():
     """Carga los casos, pide confirmación por el coste y muestra la nota."""
+    grupo = sys.argv[1] if len(sys.argv) > 1 else None
     casos = json.loads(CASOS.read_text(encoding="utf-8"))
+    if grupo:
+        casos = [caso for caso in casos if caso.get("grupo") == grupo]
+    if not casos:
+        print(f"No hay casos del grupo «{grupo}». Usa rag, horas o nada para todos.")
+        return
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
     modelo = MODELO
     if not clave:
         print("Falta OPENAI_API_KEY en tu .env local.")
         return
+    if any(caso.get("grupo") == "rag" for caso in casos):
+        try:
+            cargar_fragmentos_con_embeddings(MODELO_EMBEDDINGS)
+        except ValueError as error:
+            print(error)
+            return
 
-    print(f"{len(casos)} casos con {modelo}: hasta {2 * len(casos)} peticiones de pago.")
+    print(f"{len(casos)} casos con {modelo}: hasta {2 * len(casos)} peticiones de pago "
+          f"y un embedding por cada búsqueda en los apuntes (umbral {UMBRAL_SIMILITUD}).")
     if input("¿Continuar? (s/n): ").strip().lower() != "s":
         return
 
     aprobados = 0
+    puntuaciones = Puntuaciones()
     with OpenAI(api_key=clave, timeout=30.0, max_retries=0) as cliente, \
-            patch("asistente.tools.obtener_precios_con_cache", return_value=PRECIOS_FIJOS):
+            patch("asistente.tools.obtener_precios_con_cache", return_value=PRECIOS_FIJOS), \
+            patch("asistente.tools.buscar_fragmentos", puntuaciones):
         for caso in casos:
+            puntuaciones.ultima = None
             try:
                 resultado = responder_pregunta(caso["pregunta"], cliente, modelo)
                 fallos = puntuar(caso, resultado)
@@ -109,6 +177,8 @@ def main():
             else:
                 aprobados += 1
                 print(f"✓ {caso['id']}")
+            if puntuaciones.ultima is not None:
+                _mostrar_puntuaciones(puntuaciones.ultima)
 
     print(f"\nNota: {aprobados}/{len(casos)}")
 

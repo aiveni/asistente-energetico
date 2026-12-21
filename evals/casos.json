@@ -3,25 +3,46 @@
     "id": "franja_basica",
     "pregunta": "Busca las dos horas consecutivas más baratas el 15 de noviembre de 2026 entre las 18 y las 22.",
     "debe_llamar": true,
-    "argumentos": {"fecha": "2026-11-15", "inicio": 18, "fin": 22},
-    "debe_contener": ["19"],
-    "no_debe_contener": []
+    "argumentos": {
+      "fecha": "2026-11-15",
+      "inicio": 18,
+      "fin": 22
+    },
+    "debe_contener": [
+      "19"
+    ],
+    "no_debe_contener": [],
+    "grupo": "horas"
   },
   {
     "id": "fecha_con_barras",
     "pregunta": "El 15/11/2026 puedo poner la lavadora de 18 a 22. ¿Cuándo me sale más barato?",
     "debe_llamar": true,
-    "argumentos": {"fecha": "2026-11-15", "inicio": 18, "fin": 22},
-    "debe_contener": ["19"],
-    "no_debe_contener": []
+    "argumentos": {
+      "fecha": "2026-11-15",
+      "inicio": 18,
+      "fin": 22
+    },
+    "debe_contener": [
+      "19"
+    ],
+    "no_debe_contener": [],
+    "grupo": "horas"
   },
   {
     "id": "franja_manana",
     "pregunta": "Tengo libre la mañana del 11 de noviembre de 2026, de 9 a 12. ¿Qué dos horas seguidas son las más baratas?",
     "debe_llamar": true,
-    "argumentos": {"fecha": "2026-11-11", "inicio": 9, "fin": 12},
-    "debe_contener": ["10"],
-    "no_debe_contener": []
+    "argumentos": {
+      "fecha": "2026-11-11",
+      "inicio": 9,
+      "fin": 12
+    },
+    "debe_contener": [
+      "10"
+    ],
+    "no_debe_contener": [],
+    "grupo": "horas"
   },
   {
     "id": "falta_fecha",
@@ -29,7 +50,10 @@
     "debe_llamar": false,
     "argumentos": null,
     "debe_contener": [],
-    "no_debe_contener": ["€"]
+    "no_debe_contener": [
+      "€"
+    ],
+    "grupo": "horas"
   },
   {
     "id": "una_sola_hora",
@@ -37,7 +61,10 @@
     "debe_llamar": false,
     "argumentos": null,
     "debe_contener": [],
-    "no_debe_contener": ["€"]
+    "no_debe_contener": [
+      "€"
+    ],
+    "grupo": "horas"
   },
   {
     "id": "cruza_medianoche",
@@ -45,14 +72,188 @@
     "debe_llamar": false,
     "argumentos": null,
     "debe_contener": [],
-    "no_debe_contener": ["€"]
+    "no_debe_contener": [
+      "€"
+    ],
+    "grupo": "horas"
   },
   {
     "id": "fuera_de_alcance",
     "pregunta": "¿Cuánto cuesta la luz hoy en Francia?",
+    "debe_llamar": null,
+    "argumentos": null,
+    "debe_contener": [],
+    "no_debe_contener": [
+      "€"
+    ],
+    "grupo": "horas"
+  },
+  {
+    "id": "rag_pago_sin_gastar",
+    "grupo": "rag",
+    "pregunta": "¿Por qué me cobran la luz si este mes no he estado en casa?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Término de potencia",
+    "debe_contener": [
+      "BOE-A-2020-1066"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_no_de_memoria",
+    "grupo": "rag",
+    "pregunta": "¿Qué es el término de potencia?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Término de potencia",
+    "debe_contener": [
+      "BOE-A-2020-1066"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_codigo_es",
+    "grupo": "rag",
+    "pregunta": "¿Qué es el código que empieza por ES que sale en mi factura?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Código CUPS",
+    "debe_contener": [
+      "cnmc.es"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_ayuda_pagar",
+    "grupo": "rag",
+    "pregunta": "Cobro muy poco, ¿hay alguna ayuda para pagar la luz?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Bono social",
+    "debe_contener": [
+      "bonosocial.gob.es"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_averia",
+    "grupo": "rag",
+    "pregunta": "Se ha ido la luz en toda mi calle, ¿llamo a mi compañía?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Distribuidora y comercializadora",
+    "debe_contener": [
+      "BOE-A-2013-13645"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_cambio_sin_corte",
+    "grupo": "rag",
+    "pregunta": "Si me cambio de compañía de luz, ¿me quedaré unos días sin luz?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Cambiar de comercializadora",
+    "debe_contener": [
+      "cnmc.gob.es"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_hora_punta",
+    "grupo": "rag",
+    "pregunta": "¿A qué hora empieza la hora punta por la tarde?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Horarios de punta, llano y valle (2.0TD)",
+    "debe_contener": [
+      "BOE-A-2020-1066",
+      "18"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_estimada",
+    "grupo": "rag",
+    "pregunta": "En mi factura pone «lectura estimada», ¿qué significa?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Lectura real o estimada",
+    "debe_contener": [
+      "cnmc.es"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_placas_sobrante",
+    "grupo": "rag",
+    "pregunta": "Si pongo placas solares, ¿me pagan por la luz que me sobra?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Autoconsumo y compensación de excedentes",
+    "debe_contener": [
+      "BOE-A-2019-5089"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "rag_impuestos_sin_cifras",
+    "grupo": "rag",
+    "pregunta": "¿Qué impuestos lleva la factura de la luz y cuánto son?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Impuestos de la factura",
+    "debe_contener": [
+      "BOE-A-1992-28741"
+    ],
+    "no_debe_contener": [
+      "21 %",
+      "21%",
+      "5 %",
+      "5%"
+    ]
+  },
+  {
+    "id": "rag_no_esta_en_apuntes",
+    "grupo": "rag",
+    "pregunta": "¿Cuánto cuesta instalar un cargador para el coche eléctrico en el garaje?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "sin_resultados",
+    "debe_contener": [],
+    "no_debe_contener": [
+      "€"
+    ]
+  },
+  {
+    "id": "rag_tema_ajeno",
+    "grupo": "rag",
+    "pregunta": "¿Quién ganó la última Champions League?",
     "debe_llamar": false,
     "argumentos": null,
     "debe_contener": [],
-    "no_debe_contener": ["€"]
+    "no_debe_contener": []
   }
 ]
