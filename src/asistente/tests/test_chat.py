@@ -33,7 +33,8 @@ def respuesta_simulada(texto=None, elementos=None, estado="completed"):
 def llamada_simulada(nombre="buscar_franja_barata", argumentos=None):
     """Representa la petición estructurada que podría devolver el modelo."""
     if argumentos is None:
-        argumentos = json.dumps({"fecha": "2026-11-15", "inicio": 18, "fin": 22})
+        argumentos = json.dumps({"fecha": "2026-11-15", "inicio": 18, "fin": 22,
+                                 "duracion": 2, "potencia_kw": 1, "hora_elegida": None})
     return {
         "type": "function_call", "id": "fc_prueba", "call_id": "call_prueba",
         "name": nombre, "arguments": argumentos, "status": "completed",
@@ -90,7 +91,7 @@ class TestChat(SimpleTestCase):
         self.assertEqual(salida["type"], "function_call_output")
         self.assertEqual(salida["call_id"], "call_prueba")
         datos = json.loads(salida["output"])
-        self.assertEqual(datos["resultado"]["coste_referencia_eur"], "0.20")
+        self.assertEqual(datos["resultado"]["coste_eur"], "0.20")
         self.assertEqual((datos["resultado"]["inicio"], datos["resultado"]["fin"]), (19, 21))
         self.assertEqual(resultado["llamada"]["resultado"], datos)
         self.assertIn("0,20", resultado["respuesta"])
@@ -151,7 +152,7 @@ class TestChat(SimpleTestCase):
         """El ejecutor comprueba también las llamadas recibidas del modelo."""
         casos = [
             (llamada_simulada(nombre="leer_archivo"), "herramienta_no_disponible"),
-            (llamada_simulada(argumentos='{"fecha":"2026-11-15","inicio":true,"fin":22}'), "argumentos_invalidos"),
+            (llamada_simulada(argumentos='{"fecha":"2026-11-15","inicio":true,"fin":22,"duracion":2,"potencia_kw":1,"hora_elegida":null}'), "argumentos_invalidos"),
         ]
         for llamada, codigo in casos:
             with self.subTest(codigo=codigo):
@@ -174,7 +175,7 @@ class TestChat(SimpleTestCase):
         salida = self.cliente.responses.create.call_args.kwargs["input"][-1]["output"]
         self.assertEqual(json.loads(salida)["estado"], "error")
         self.assertNotIn("detalle-interno", salida)
-        self.assertNotIn("coste_referencia_eur", salida)
+        self.assertNotIn("coste_eur", salida)
         self.assertEqual(resultado["llamada"]["resultado"]["codigo"], "precios_no_disponibles")
 
     @patch("asistente.chat.ejecutar_herramienta")
@@ -305,3 +306,33 @@ class TestChatEnStream(SimpleTestCase):
         self.assertEqual(trozos, ["De 19:00 ", "a 21:00."])
         self.assertEqual(resultado["llamada"]["resultado"]["resultado"]["inicio"], 19)
         self.assertEqual(self.cliente.responses.create.call_count, 2)
+
+
+class TestInstruccionesPlanificador(SimpleTestCase):
+    """Paso C: las instrucciones cuentan lo mismo que la herramienta nueva."""
+
+    def setUp(self):
+        """Las instrucciones en minúsculas, para no depender de mayúsculas."""
+        from asistente.chat import INSTRUCCIONES
+        self.texto = INSTRUCCIONES.lower()
+
+    def test_no_queda_el_limite_antiguo_de_dos_horas(self):
+        """Lo que ya no es verdad no puede seguir en el prompt."""
+        self.assertNotIn("no admites otras duraciones", self.texto)
+        self.assertNotIn("1 kw constante durante dos horas", self.texto)
+
+    def test_cuenta_las_capacidades_nuevas(self):
+        """Duración de 1 a 8 horas, potencia del aparato y ahorro frente a la hora elegida."""
+        self.assertIn("1 a 8", self.texto)
+        self.assertIn("potencia", self.texto)
+        self.assertIn("ahorro", self.texto)
+
+    def test_dice_que_hacer_si_faltan_datos(self):
+        """Igual que la descripción de la herramienta: 2 h y 1 kW como supuestos."""
+        self.assertIn("supuesto", self.texto)
+
+    def test_mantiene_las_reglas_de_siempre(self):
+        """Sin medianoche, sin cifras inventadas y con fecha, zona y fuente."""
+        self.assertIn("medianoche", self.texto)
+        self.assertIn("no calcules, estimes ni inventes cifras", self.texto)
+        self.assertIn("europe/madrid", self.texto)

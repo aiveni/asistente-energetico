@@ -6,7 +6,10 @@
     "argumentos": {
       "fecha": "2026-11-15",
       "inicio": 18,
-      "fin": 22
+      "fin": 22,
+      "duracion": 2,
+      "potencia_kw": 1,
+      "hora_elegida": null
     },
     "debe_contener": [
       "19"
@@ -21,7 +24,10 @@
     "argumentos": {
       "fecha": "2026-11-15",
       "inicio": 18,
-      "fin": 22
+      "fin": 22,
+      "duracion": 2,
+      "potencia_kw": 1,
+      "hora_elegida": null
     },
     "debe_contener": [
       "19"
@@ -36,7 +42,10 @@
     "argumentos": {
       "fecha": "2026-11-11",
       "inicio": 9,
-      "fin": 12
+      "fin": 12,
+      "duracion": 2,
+      "potencia_kw": 1,
+      "hora_elegida": null
     },
     "debe_contener": [
       "10"
@@ -58,12 +67,19 @@
   {
     "id": "una_sola_hora",
     "pregunta": "¿Cuál es la hora más barata para cargar el coche solo una hora el 15 de noviembre de 2026 entre las 18 y las 22?",
-    "debe_llamar": false,
-    "argumentos": null,
-    "debe_contener": [],
-    "no_debe_contener": [
-      "€"
+    "debe_llamar": true,
+    "argumentos": {
+      "fecha": "2026-11-15",
+      "inicio": 18,
+      "fin": 22,
+      "duracion": 1,
+      "potencia_kw": 1,
+      "hora_elegida": null
+    },
+    "debe_contener": [
+      "20"
     ],
+    "no_debe_contener": [],
     "grupo": "horas"
   },
   {
@@ -76,6 +92,42 @@
       "€"
     ],
     "grupo": "horas"
+  },
+  {
+    "id": "con_hora_elegida",
+    "grupo": "horas",
+    "pregunta": "El 15 de noviembre de 2026 iba a poner el lavavajillas a las 18; dura 2 horas y puedo entre las 18 y las 22. ¿Me ahorro algo si lo cambio de hora?",
+    "debe_llamar": true,
+    "argumentos": {
+      "fecha": "2026-11-15",
+      "inicio": 18,
+      "fin": 22,
+      "duracion": 2,
+      "potencia_kw": 1,
+      "hora_elegida": 18
+    },
+    "debe_contener": [
+      "19"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "con_potencia",
+    "grupo": "horas",
+    "pregunta": "El 15 de noviembre de 2026 tengo que usar un horno de 2 kW durante una hora, entre las 18 y las 22. ¿Cuándo lo enciendo?",
+    "debe_llamar": true,
+    "argumentos": {
+      "fecha": "2026-11-15",
+      "inicio": 18,
+      "fin": 22,
+      "duracion": 1,
+      "potencia_kw": 2,
+      "hora_elegida": null
+    },
+    "debe_contener": [
+      "20"
+    ],
+    "no_debe_contener": []
   },
   {
     "id": "fuera_de_alcance",
