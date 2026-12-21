@@ -3,7 +3,7 @@
 
 {% block titulo %}Horas baratas · Asistente energético{% endblock %}
 
-{% block descripcion %}Encuentra las dos horas consecutivas más baratas dentro de tu horario con precios PVPC de Red Eléctrica.{% endblock %}
+{% block descripcion %}Encuentra las horas seguidas más baratas para tu aparato dentro de tu horario, con precios PVPC de Red Eléctrica.{% endblock %}
 
 {% block estilos %}<link rel="stylesheet" href="{% static 'energia/planner.css' %}">{% endblock %}
 
@@ -15,9 +15,9 @@
         <section class="intro" aria-labelledby="titulo">
             <div>
                 <p class="eyebrow">UN MEJOR MOMENTO PARA TU CONSUMO</p>
-                <h1 id="titulo">Encuentra tus dos<br>horas <em>más baratas.</em></h1>
+                <h1 id="titulo">Encuentra tus<br>horas <em>más baratas.</em></h1>
             </div>
-            <p class="intro-copy">Tú eliges el día y tu disponibilidad.<br> Nosotros comparamos los precios y te recomendamos dos horas seguidas.</p>
+            <p class="intro-copy">Tú eliges el día y tu disponibilidad.<br> Nosotros comparamos los precios y te recomendamos cuándo encender tu aparato.</p>
         </section>
 
         <div class="workspace" id="planificador">
@@ -26,7 +26,7 @@
                     <span class="step-number" aria-hidden="true">01</span>
                     <h2 id="titulo-formulario">Tu disponibilidad</h2>
                 </div>
-                <p class="section-description">¿Cuándo puedes utilizar tu aparato?</p>
+                <p class="section-description">¿Cuándo puedes utilizar tu aparato y cuánto dura?</p>
 
                 <form method="get" action="{% url 'energia:planificador' %}">
                     {% if formulario.non_field_errors %}
@@ -55,7 +55,7 @@
 
                 <div class="search-notes">
                     <p><span class="note-dot" aria-hidden="true"></span>Horario peninsular · Europe/Madrid</p>
-                    <p>Dos horas dentro del mismo día. Por ahora no está disponible en días con cambio de hora.</p>
+                    <p>De 1 a 8 horas dentro del mismo día. Por ahora no está disponible en días con cambio de hora.</p>
                 </div>
             </section>
 
@@ -64,14 +64,24 @@
                     <section class="result-card" aria-labelledby="titulo-resultado">
                         <div class="result-topline">
                             <h2 class="eyebrow" id="titulo-resultado">Franja recomendada</h2>
-                            <span class="result-badge">2 horas consecutivas</span>
+                            <span class="result-badge">{{ resultado.duracion }} hora{{ resultado.duracion|pluralize }} seguida{{ resultado.duracion|pluralize }}</span>
                         </div>
                         <p class="result-date">{{ resultado.fecha|date:"d/m/Y" }} · Dentro de tu horario {{ resultado.disponible_desde|stringformat:"02d" }}:00–{{ resultado.disponible_hasta|stringformat:"02d" }}:00</p>
                         <p class="result-time"><span>{{ resultado.inicio|stringformat:"02d" }}:00</span><span class="time-arrow" aria-hidden="true">→</span><span class="sr-only">hasta</span><span>{{ resultado.fin|stringformat:"02d" }}:00</span></p>
                         <div class="result-bottom">
                             <div><span class="result-caption">Coste de energía estimado</span><p class="result-cost">{{ resultado.coste|floatformat:"5" }} <span>€</span></p></div>
-                            <p class="consumption-note">Referencia de consumo<br><strong>1 kW × 2 h = 2 kWh</strong></p>
+                            <p class="consumption-note">Consumo del aparato<br><strong>{{ resultado.potencia_texto }} kW × {{ resultado.duracion }} h = {{ resultado.energia_texto }} kWh</strong></p>
                         </div>
+                        {% if resultado.comparacion %}
+                            <div class="comparison">
+                                {% if resultado.comparacion.ahorro > 0 %}
+                                    <p>Si empiezas a las {{ resultado.comparacion.hora_elegida|stringformat:"02d" }}:00, te cuesta <strong>{{ resultado.comparacion.coste_elegida|floatformat:"5" }} €</strong>.</p>
+                                    <p class="comparison-saving">Con la franja recomendada ahorras <strong>{{ resultado.comparacion.ahorro|floatformat:"5" }} €</strong>.</p>
+                                {% else %}
+                                    <p>Tu hora, las {{ resultado.comparacion.hora_elegida|stringformat:"02d" }}:00, ya es la más barata de tu horario.</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                         <p class="result-disclaimer">Esta estimación no representa una factura completa.</p>
                     </section>
 
@@ -79,7 +89,7 @@
                         <div class="prices-heading"><div><p class="eyebrow">EL PORQUÉ DE TU RESULTADO</p><h2 id="titulo-precios">Precios de tu horario</h2></div><span class="selected-legend"><span aria-hidden="true"></span>Horas elegidas</span></div>
                         <div class="table-scroll">
                             <table>
-                                <caption class="sr-only">Precios en euros por kWh del {{ resultado.fecha|date:"d/m/Y" }}, con los dos intervalos elegidos señalados.</caption>
+                                <caption class="sr-only">Precios en euros por kWh del {{ resultado.fecha|date:"d/m/Y" }}, con los intervalos elegidos señalados.</caption>
                                 <thead><tr><th scope="col">Intervalo</th><th scope="col" class="numeric">Precio (€/kWh)</th><th scope="col"><span class="sr-only">Selección</span></th></tr></thead>
                                 <tbody>
                                     {% for fila in detalle_precios %}
@@ -92,7 +102,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        <p class="table-note">La suma de los dos precios destacados da el coste para un aparato de 1 kW constante. Mostramos cinco decimales; el cálculo conserva la precisión original.</p>
+                        <p class="table-note">La suma de los precios destacados, multiplicada por la potencia del aparato, da el coste. Mostramos cinco decimales; el cálculo conserva la precisión original.</p>
                         <p class="source-note">Fuente: Red Eléctrica, REData. PVPC peninsular.</p>
                     </section>
                 {% else %}
@@ -105,7 +115,7 @@
                         {% else %}
                             <p class="eyebrow">EMPIEZA CON TU DISPONIBILIDAD</p>
                             <h2 id="titulo-espera">Tu mejor momento<br>está por llegar.</h2>
-                            <p>Elige una fecha y un horario. Aquí verás las dos horas consecutivas más baratas y los precios que explican la recomendación.</p>
+                            <p>Elige una fecha, un horario y cuánto dura tu aparato. Aquí verás las horas seguidas más baratas y los precios que explican la recomendación.</p>
                         {% endif %}
                         <span class="empty-footnote">Un pequeño cambio de horario puede marcar la diferencia.</span>
                     </section>
@@ -116,9 +126,9 @@
         <section class="how-it-works" id="como-funciona" aria-labelledby="titulo-metodo">
             <div class="method-heading"><p class="eyebrow">SENCILLO Y COMPROBABLE</p><h2 id="titulo-metodo">Así encontramos tu franja.</h2></div>
             <div class="method-grid">
-                <article><span class="method-number">01 /</span><h3>Nos das tu horario</h3><p>Indica un día y el intervalo en el que puedes utilizar tu aparato durante dos horas seguidas.</p></article>
-                <article><span class="method-number">02 /</span><h3>Comparamos los precios</h3><p>Buscamos la pareja de horas consecutivas con menor coste dentro de tu disponibilidad.</p></article>
-                <article><span class="method-number">03 /</span><h3>Tú decides cuándo consumir</h3><p>Consulta las horas elegidas y revisa los precios. El coste usa una referencia constante de 1 kW.</p></article>
+                <article><span class="method-number">01 /</span><h3>Nos das tu horario</h3><p>Indica un día, el intervalo en el que puedes usar tu aparato, cuánto dura y, si la sabes, su potencia.</p></article>
+                <article><span class="method-number">02 /</span><h3>Comparamos los precios</h3><p>Buscamos las horas seguidas con menor coste dentro de tu disponibilidad.</p></article>
+                <article><span class="method-number">03 /</span><h3>Tú decides cuándo consumir</h3><p>Consulta las horas elegidas, revisa los precios y, si nos dices tu hora, cuánto ahorras. Si no indicas la potencia, usamos 1 kW.</p></article>
             </div>
         </section>
 {% endblock %}

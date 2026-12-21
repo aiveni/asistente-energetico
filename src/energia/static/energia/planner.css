@@ -31,7 +31,7 @@
 
 .field { min-width: 0; }
 
-.field--fecha { grid-column: 1 / -1; }
+.field--fecha, .field--hora_elegida { grid-column: 1 / -1; }
 
 .field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
 
@@ -213,3 +213,10 @@ tbody th { font-weight: 500; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
     .search-button { transition: none; }
 }
+
+/* Comparación con la hora que el usuario tenía pensada. */
+.comparison { margin-top: 18px; padding: 12px 14px; border: 1px solid #52735b; border-radius: 7px; color: #dbe6d0; font-size: 13px; line-height: 1.6; }
+
+.comparison p { margin: 0; }
+
+.comparison strong { color: #f7f7eb; font-weight: 600; }

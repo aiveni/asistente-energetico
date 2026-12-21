@@ -9,13 +9,26 @@ from django import forms
 from django.utils import timezone
 
 from .servicios.consumption import leer_consumos_csv, resumir_consumos
+from .servicios.motor import DURACION_MAXIMA, DURACION_MINIMA, POTENCIA_MAXIMA, POTENCIA_POR_DEFECTO
 
 
 MAXIMO_BYTES_CSV = 64 * 1024
 
 
+DURACION_POR_DEFECTO = 2
+
+
+def _texto_horas(horas):
+    """Escribe «1 hora» o «N horas» para los mensajes del formulario."""
+    return "1 hora" if horas == 1 else f"{horas} horas"
+
+
 class FranjaForm(forms.Form):
-    """Formulario del planificador: qué día y entre qué horas puedes encender el aparato."""
+    """Formulario del planificador: qué día, entre qué horas y qué aparato quieres usar.
+
+    Duración, potencia y hora pensada son opcionales: sin ellas se buscan 2 horas
+    para 1 kW, como antes, y los enlaces antiguos siguen funcionando.
+    """
 
     fecha = forms.DateField(
         label="Fecha",
@@ -28,33 +41,82 @@ class FranjaForm(forms.Form):
     )
     inicio = forms.TypedChoiceField(
         label="Desde",
-        choices=[(hora, f"{hora:02d}:00") for hora in range(23)],
+        choices=[(hora, f"{hora:02d}:00") for hora in range(24)],
         coerce=int,
         initial=18,
         help_text="Puedes empezar a partir de esta hora.",
     )
     fin = forms.TypedChoiceField(
         label="Hasta",
-        choices=[(hora, f"{hora:02d}:00") for hora in range(2, 25)],
+        choices=[(hora, f"{hora:02d}:00") for hora in range(1, 25)],
         coerce=int,
         initial=22,
         help_text="Debes terminar antes o a esta hora. 24:00 es medianoche.",
     )
+    duracion = forms.TypedChoiceField(
+        label="¿Cuánto dura?",
+        choices=[(horas, _texto_horas(horas)) for horas in range(DURACION_MINIMA, DURACION_MAXIMA + 1)],
+        coerce=int,
+        initial=DURACION_POR_DEFECTO,
+        required=False,
+        empty_value=None,
+        help_text="Horas seguidas que funciona el aparato.",
+    )
+    potencia = forms.DecimalField(
+        label="Potencia (kW)",
+        initial=POTENCIA_POR_DEFECTO,
+        required=False,
+        min_value=Decimal("0.01"),
+        max_value=POTENCIA_MAXIMA,
+        max_digits=5,
+        decimal_places=2,
+        localize=True,
+        help_text="Está en la etiqueta del aparato. Si no la sabes, deja 1 kW.",
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "1"}),
+        error_messages={
+            "invalid": "Introduce una potencia válida, por ejemplo 2,5.",
+            "min_value": "Indica una potencia mayor que cero.",
+            "max_value": f"La potencia no puede superar {POTENCIA_MAXIMA} kW.",
+            "max_digits": "La potencia es demasiado grande.",
+            "max_decimal_places": "Usa como máximo dos decimales.",
+        },
+    )
+    hora_elegida = forms.TypedChoiceField(
+        label="¿A qué hora pensabas ponerlo? (opcional)",
+        choices=[("", "No tengo una hora pensada")] + [(hora, f"{hora:02d}:00") for hora in range(24)],
+        coerce=int,
+        required=False,
+        empty_value=None,
+        help_text="Si la eliges, te decimos cuánto ahorras con la mejor franja.",
+    )
 
     def clean(self):
-        """Valida la duración tras convertir y comprobar cada campo por separado.
+        """Pone los valores por defecto y comprueba que todo quepa en el horario.
 
-        Solo compara horas que hayan superado su validación individual. El
-        horario debe contener dos horas completas dentro de un mismo día.
+        Solo compara campos que hayan superado su validación individual. El
+        horario debe contener la duración completa dentro de un mismo día, y la
+        hora pensada debe dejar terminar el aparato dentro del horario.
         """
         datos = super().clean()
+        if datos.get("duracion") is None and "duracion" not in self.errors:
+            datos["duracion"] = DURACION_POR_DEFECTO
+        if datos.get("potencia") is None and "potencia" not in self.errors:
+            datos["potencia"] = POTENCIA_POR_DEFECTO
+
         inicio = datos.get("inicio")
         fin = datos.get("fin")
+        duracion = datos.get("duracion")
+        hora_elegida = datos.get("hora_elegida")
 
-        if inicio is not None and fin is not None:
-            if fin - inicio < 2:
+        if inicio is not None and fin is not None and duracion is not None:
+            if fin - inicio < duracion:
                 raise forms.ValidationError(
-                    "El horario debe permitir al menos dos horas consecutivas."
+                    f"El horario debe permitir al menos {_texto_horas(duracion)} seguidas."
+                )
+            if hora_elegida is not None and not inicio <= hora_elegida <= fin - duracion:
+                self.add_error(
+                    "hora_elegida",
+                    f"Empezando a las {hora_elegida:02d}:00, el aparato no termina dentro de tu horario.",
                 )
 
         return datos
