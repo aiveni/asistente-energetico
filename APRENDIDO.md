@@ -44,3 +44,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 21-12-2026 — Descripción de una herramienta: es lo que lee el modelo para decidir SI la llama; no puede ordenarle qué devolver, porque el resultado lo produce nuestro código.
 - 21-12-2026 — Umbral de similitud: por debajo, el trozo no tiene que ver; la herramienta devuelve «sin resultados» y el modelo dice que no lo sabe en vez de inventar.
 - 21-12-2026 — Instrucciones contradictorias: si el alcance dice «solo horas baratas» y añades otra herramienta, el modelo puede negarse a usarla; al ampliar capacidades hay que revisar todo el prompt.
+- 21-12-2026 — Evals de un RAG: se puntúan por separado la búsqueda (¿encontró el trozo correcto?) y la respuesta (¿lo cita y no inventa?); si falla la primera, la segunda da igual.
