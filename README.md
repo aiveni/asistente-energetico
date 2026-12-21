@@ -555,11 +555,14 @@ herramienta, con qué argumentos y qué debe o no debe aparecer en el texto.
 `evals/ejecutar.py` las pasa al modelo con precios ficticios fijos y da una nota:
 
 ```powershell
-uv run python evals/ejecutar.py
+uv run python evals/ejecutar.py        # todos los casos
+uv run python evals/ejecutar.py rag    # solo los de los apuntes (RAG)
+uv run python evals/ejecutar.py horas  # solo los de horas baratas
 ```
 
 Pide confirmación antes de empezar: usa la API de pago (hasta dos peticiones por
-caso). El 09-12-2026 la nota base fue 7/7. Repítelo tras cambiar instrucciones,
+caso). Los casos del RAG necesitan antes `crear_embeddings` y muestran la
+similitud de cada trozo encontrado, para ajustar `UMBRAL_SIMILITUD` con datos. El 09-12-2026 la nota base fue 7/7. Repítelo tras cambiar instrucciones,
 modelo o memoria y compara la nota.
 
 ## Ejecutar las pruebas
@@ -572,10 +575,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 282 pruebas: seis del motor, veintidós del adaptador, once de la
+Actualmente hay 291 pruebas: seis del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura y diez de la página «Mi factura». Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura diez de la página «Mi factura» y nueve de la nota de las evals. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
