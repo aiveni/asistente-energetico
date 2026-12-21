@@ -45,3 +45,8 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 21-12-2026 — Umbral de similitud: por debajo, el trozo no tiene que ver; la herramienta devuelve «sin resultados» y el modelo dice que no lo sabe en vez de inventar.
 - 21-12-2026 — Instrucciones contradictorias: si el alcance dice «solo horas baratas» y añades otra herramienta, el modelo puede negarse a usarla; al ampliar capacidades hay que revisar todo el prompt.
 - 21-12-2026 — Evals de un RAG: se puntúan por separado la búsqueda (¿encontró el trozo correcto?) y la respuesta (¿lo cita y no inventa?); si falla la primera, la segunda da igual.
+- 21-12-2026 — Campo opcional en strict: va igualmente en required, con tipo ["integer", "null"]; el modelo manda null cuando el usuario no lo dice.
+- 21-12-2026 — NaN: no es mayor, menor ni igual a nada. Valida «si no está dentro del rango» (not 0 < x <= 10), no «si es menor o mayor», o se cuela.
+- 21-12-2026 — Decimal(str(x)) y no Decimal(x) con un float: Decimal(0.1) guarda 0.1000000000000000055…; pasando por texto queda 0.1 exacto.
+- 21-12-2026 — Las claves que devuelve una herramienta son un contrato: el modelo, las pruebas y las instrucciones cuentan con ellas; renombrarlas rompe a todos.
+

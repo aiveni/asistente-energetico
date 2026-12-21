@@ -4,14 +4,14 @@ Aquí se describe cada herramienta a la IA y se ejecuta con código ya probado.
 """
 
 from datetime import date
-from decimal import DecimalException
+from decimal import Decimal, DecimalException
 from functools import lru_cache
 
 import httpx
 from openai import APIError
 
 from energia.cache_precios import obtener_precios_con_cache
-from energia.servicios.motor import buscar_mejor_franja
+from energia.servicios.motor import buscar_mejor_franja, comparar_con_hora
 
 from .fragments import cargar_fragmentos_con_embeddings
 from .rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD, buscar_fragmentos
@@ -20,10 +20,12 @@ from .rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD, buscar_fragmentos
 HERRAMIENTA_PLANIFICADOR = {
     "name": "buscar_franja_barata",
     "description": (
-        "Busca las dos horas consecutivas más baratas en una fecha y un horario "
-        "de Madrid, con PVPC peninsular. Solo admite dos horas enteras dentro "
-        "de un mismo día; no otras duraciones ni horarios que crucen medianoche. "
-        "El coste de referencia supone 1 kW constante, no el consumo real de un aparato."
+        "Busca de 1 a 8 horas seguidas más baratas para un aparato de una potencia "
+        "dada, en una fecha y un horario de Madrid, con PVPC peninsular. Si el "
+        "usuario dice a qué hora pensaba ponerlo, compara esa hora con la mejor. "
+        "Solo horas enteras dentro de un mismo día, sin cruzar medianoche. "
+        "Si el usuario no dice la duración o la potencia, usa 2 horas y 1 kW y "
+        "dile que son supuestos; no inventes la potencia de un aparato."
     ),
     "parameters": {
         "type": "object",
@@ -32,12 +34,18 @@ HERRAMIENTA_PLANIFICADOR = {
                 "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                 "description": "Fecha concreta en Europe/Madrid, con formato YYYY-MM-DD.",
             },
-            "inicio": {"type": "integer", "minimum": 0, "maximum": 22,
+            "inicio": {"type": "integer", "minimum": 0, "maximum": 23,
                        "description": "Hora desde la que se puede empezar, incluida."},
-            "fin": {"type": "integer", "minimum": 2, "maximum": 24,
+            "fin": {"type": "integer", "minimum": 1, "maximum": 24,
                     "description": "Hora antes de la que se debe terminar; 24 es medianoche."},
+            "duracion": {"type": "integer", "minimum": 1, "maximum": 8,
+                         "description": "Duración en horas de la franja que se busca."},
+            "potencia_kw": {"type": "number", "exclusiveMinimum": 0, "maximum": 10,
+                            "description": "Potencia en kW que se quiere usar durante la franja."},
+            "hora_elegida": {"type": ["integer", "null"], "minimum": 0, "maximum": 23,
+                             "description": "Hora a la que el usuario pensaba empezar, para comparar; null si no la dice."},
         },
-        "required": ["fecha", "inicio", "fin"],
+        "required": ["fecha", "inicio", "fin", "duracion", "potencia_kw", "hora_elegida"],
         "additionalProperties": False,
     },
 }
@@ -72,10 +80,27 @@ HERRAMIENTAS = [HERRAMIENTA_PLANIFICADOR, HERRAMIENTA_APUNTES]
 
 def _argumentos_validos(argumentos):
     """Comprueba que la IA ha pedido la herramienta con datos correctos antes de usarlos."""
-    if not isinstance(argumentos, dict) or set(argumentos) != {"fecha", "inicio", "fin"}:
+    if not isinstance(argumentos, dict) or set(argumentos) != {"fecha", "inicio", "fin", "duracion", "potencia_kw", "hora_elegida"}:
         return False
     fecha = argumentos["fecha"]
     inicio, fin = argumentos["inicio"], argumentos["fin"]
+    duracion = argumentos["duracion"]
+    potencia_kw = argumentos["potencia_kw"]
+    hora_elegida = argumentos["hora_elegida"]
+    if duracion is None or not isinstance(duracion, int) or isinstance(duracion, bool):
+        return False
+    if duracion < 1 or duracion > 8:
+        return False
+    if not isinstance(potencia_kw, (int, float)) or isinstance(potencia_kw, bool):
+        return False
+    # Escrito «si no está dentro» para que NaN, que no cumple ninguna comparación, quede fuera.
+    if not 0 < potencia_kw <= 10:
+        return False
+    if hora_elegida is not None:
+        if type(hora_elegida) is not int or hora_elegida < 0 or hora_elegida > 23:
+            return False
+        if hora_elegida < inicio or hora_elegida + duracion > fin:
+            return False
     if not isinstance(fecha, str) or len(fecha) != 10:
         return False
     try:
@@ -86,7 +111,7 @@ def _argumentos_validos(argumentos):
     # bool hereda de int, pero un booleano no es una hora válida del contrato.
     if type(inicio) is not int or type(fin) is not int:
         return False
-    return 0 <= inicio < fin <= 24 and fin - inicio >= 2
+    return inicio >= 0 and inicio <= 23 and fin >= 1 and fin <= 24 and fin - inicio >= duracion
 
 
 def _error(codigo, mensaje):
@@ -171,13 +196,30 @@ def ejecutar_herramienta(nombre, argumentos, cliente=None):
     if not _argumentos_validos(argumentos):
         return _error(
             "argumentos_invalidos",
-            "Indica una fecha YYYY-MM-DD y horas enteras entre 0 y 24, "
-            "con al menos dos horas disponibles dentro del mismo día.",
+            "Indica una fecha YYYY-MM-DD, horas enteras entre 0 y 24 dentro del mismo día, "
+            "una duración de 1 a 8 horas que quepa en el horario, una potencia mayor que 0 "
+            "y de hasta 10 kW, y una hora elegida dentro del horario o null.",
         )
 
     try:
+        duracion = argumentos["duracion"]
+        # str() primero: Decimal(0.1) arrastraría el error binario del float.
+        potencia = Decimal(str(argumentos["potencia_kw"]))
+        hora_elegida = argumentos["hora_elegida"]
         precios = obtener_precios_con_cache(argumentos["fecha"])
-        hora, coste = buscar_mejor_franja(precios, argumentos["inicio"], argumentos["fin"])
+        if hora_elegida is None:
+            hora, coste = buscar_mejor_franja(
+                precios, argumentos["inicio"], argumentos["fin"], duracion, potencia)
+            comparacion = None
+        else:
+            datos = comparar_con_hora(
+                precios, argumentos["inicio"], argumentos["fin"], hora_elegida, duracion, potencia)
+            hora, coste = datos["mejor_inicio"], datos["coste_mejor"]
+            comparacion = {
+                "hora_elegida": hora_elegida,
+                "coste_elegida_eur": str(datos["coste_elegida"]),
+                "ahorro_eur": str(datos["ahorro"]),
+            }
     except httpx.HTTPError:
         return _error("consulta_fallida", "No hemos podido consultar los precios. Inténtalo más tarde.")
     except (ValueError, DecimalException, OverflowError):
@@ -190,10 +232,12 @@ def ejecutar_herramienta(nombre, argumentos, cliente=None):
     return {"estado": "ok", "resultado": {
         "fecha": argumentos["fecha"],
         "zona_horaria": "Europe/Madrid",
-        "inicio": hora, "fin": hora + 2, "duracion_horas": 2,
-        "potencia_referencia_kw": "1", "energia_referencia_kwh": "2",
-        "coste_referencia_eur": str(coste),
-        "precios_eur_kwh": [str(precios[hora]), str(precios[hora + 1])],
+        "inicio": hora, "fin": hora + duracion, "duracion_horas": duracion,
+        "potencia_kw": str(potencia), "energia_kwh": str(potencia * duracion),
+        "coste_eur": str(coste),
+        "precios_eur_kwh": [str(precios[h]) for h in range(hora, hora + duracion)],
+        "comparacion": comparacion,
         "modelo_precio": "PVPC peninsular", "fuente": "Red Eléctrica (REData)",
-        "alcance": "Coste de la energía para 1 kW constante durante dos horas; no es una factura completa.",
+        "alcance": (f"Coste de la energía de un aparato de {potencia} kW durante "
+                    f"{duracion} h; no es una factura completa."),
     }}

@@ -928,3 +928,22 @@ embedding y enviaría 3 fragmentos también en «busca horas baratas mañana».
   llamarla; las instrucciones lo prohíben y las evals deben comprobarlo.
 - La descripción de la herramienta dice cuándo usarla; el estado
   `sin_resultados` lo produce el código, no el modelo.
+
+## Horas baratas de 1 a 8 horas con potencia (21-12-2026)
+
+Paso 3 del alcance corto, parte del motor y del chat.
+
+- **Una función para el coste de una franja** (`coste_franja`), que usan la
+  búsqueda y la comparación: el cálculo vive en un solo sitio (idea de Aitor).
+- **Supuestos en vez de preguntar:** si el usuario no dice duración o potencia,
+  el chat usa 2 h y 1 kW y lo avisa. Preguntar costaría otra petición; los
+  supuestos a la vista cumplen la regla de no esconder cifras. El modelo no
+  puede inventar la potencia típica de un aparato.
+- **`hora_elegida` es `null` cuando no se dice:** en modo strict todo campo es
+  obligatorio y lo opcional se expresa con el tipo `["integer", "null"]`.
+- **Potencia con `Decimal(str(x))`:** el JSON la trae como float, y
+  `Decimal(0.1)` arrastraría el error binario.
+- **Las claves del resultado son un contrato:** `inicio`, `fin`, `fecha`,
+  `fuente`… se mantienen; solo cambian las que dejaron de ser verdad
+  (`coste_referencia_eur` pasa a `coste_eur`).
+

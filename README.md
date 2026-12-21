@@ -22,7 +22,7 @@ perfil comercial definido para avanzar.
 | --- | --- | --- |
 | Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y la herramienta del planificador; evals 7/7 con precios ficticios. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y las herramientas del planificador (de 1 a 8 h, potencia y comparación con tu hora) y de los apuntes (RAG); 21 evals con precios ficticios. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -419,11 +419,14 @@ del conector de precios para los días de cambio de hora.
 
 ## Primera herramienta del chat
 
-La primera versión del chat ayudará a buscar dos horas consecutivas baratas
-dentro de una fecha y un horario. `asistente/tools.py` contiene la definición
+El chat busca de 1 a 8 horas seguidas baratas para un aparato de la potencia
+indicada, dentro de una fecha y un horario, y puede compararlas con la hora que
+el usuario tenía pensada. Si no se dicen duración o potencia, usa 2 h y 1 kW y
+lo presenta como supuesto. `asistente/tools.py` contiene la definición
 JSON de `buscar_franja_barata` y su ejecutor, que valida los argumentos y llama
 a la caché y al motor existentes. Devuelve fecha, horario, zona, fuente,
-unidades y coste de referencia para 1 kW; también devuelve errores estructurados.
+unidades, coste del aparato y, si hay hora elegida, su coste y el ahorro;
+también devuelve errores estructurados.
 Solo se permite ese nombre de herramienta. El servidor rechaza argumentos
 adicionales, tipos incorrectos y horarios inválidos antes de consultar precios.
 
@@ -446,14 +449,15 @@ precios = {18: Decimal("0.20"), 19: Decimal("0.12"), 20: Decimal("0.08"), 21: De
 with patch("asistente.tools.obtener_precios_con_cache", return_value=precios):
     respuesta = ejecutar_herramienta("buscar_franja_barata", {
         "fecha": "2026-11-15", "inicio": 18, "fin": 22,
+        "duracion": 2, "potencia_kw": 1, "hora_elegida": 18,
     })
 
 print(json.dumps(respuesta, ensure_ascii=False, indent=2))
 '@ | uv run python manage.py shell
 ```
 
-El resultado indica 19:00–21:00 y 0.20 € de referencia para 1 kW constante
-durante dos horas (2 kWh). Los precios de este ensayo son ficticios. El JSON
+El resultado indica 19:00–21:00 y 0.20 € para 1 kW durante dos horas (2 kWh);
+empezar a las 18:00 costaría 0.32 €, un ahorro de 0.12 €. Los precios de este ensayo son ficticios. El JSON
 es un contrato interno; el modelo recibe esos datos para explicarlos con lenguaje cotidiano.
 
 ## Probar function calling desde la consola
@@ -575,10 +579,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 303 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+Actualmente hay 320 pruebas: dieciocho del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, seis de herramientas del chat, veintidós de integración, consola, memoria y streaming del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura diez de la página «Mi factura» y nueve de la nota de las evals. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, veintiséis de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura, diez de la página «Mi factura» y nueve de la nota de las evals. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
