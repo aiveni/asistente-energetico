@@ -104,7 +104,7 @@ class TestPlanificador(SimpleTestCase):
 
         self.assertContains(
             respuesta,
-            "El horario debe permitir al menos dos horas consecutivas.",
+            "El horario debe permitir al menos 2 horas seguidas.",
         )
         self.assertIsNone(respuesta.context["resultado"])
         consulta.assert_not_called()
@@ -385,6 +385,50 @@ class TestPlanificador(SimpleTestCase):
             Decimal("0.23762"), Decimal("0.24099"), Decimal("0.23196"), Decimal("0.21455"),
         ])
         self.assertEqual([fila["inicio"] for fila in filas if fila["seleccionada"]], [20, 21])
+
+    @patch("energia.views.obtener_precios_con_cache")
+    def test_tres_horas_con_potencia(self, consulta):
+        """3 h a 2,5 kW: gana 19–22, se destacan tres filas y se muestra 2,5 kW × 3 h."""
+        consulta.return_value = {18: Decimal("0.20"), 19: Decimal("0.12"),
+                                 20: Decimal("0.08"), 21: Decimal("0.15")}
+
+        respuesta = self.client.get(reverse("energia:planificador"),
+                                    {**self.busqueda, "duracion": "3", "potencia": "2,5"})
+
+        resultado = respuesta.context["resultado"]
+        self.assertEqual((resultado["inicio"], resultado["fin"]), (19, 22))
+        self.assertEqual(resultado["coste"], Decimal("0.875"))
+        self.assertEqual(resultado["energia_kwh"], Decimal("7.5"))
+        self.assertContains(respuesta, "En tu franja", count=3)
+        self.assertContains(respuesta, "3 horas seguidas")
+        self.assertContains(respuesta, "2,5 kW × 3 h = 7,5 kWh")
+        self.assertNotContains(respuesta, "Si empiezas a las")
+
+    @patch("energia.views.obtener_precios_con_cache")
+    def test_compara_con_la_hora_pensada(self, consulta):
+        """Empezar a las 18 cuesta 0,32 €; lo mejor (19) cuesta 0,20 €: ahorras 0,12 €."""
+        consulta.return_value = {18: Decimal("0.20"), 19: Decimal("0.12"),
+                                 20: Decimal("0.08"), 21: Decimal("0.15")}
+
+        respuesta = self.client.get(reverse("energia:planificador"),
+                                    {**self.busqueda, "hora_elegida": "18"})
+
+        comparacion = respuesta.context["resultado"]["comparacion"]
+        self.assertEqual(comparacion["coste_elegida"], Decimal("0.32"))
+        self.assertEqual(comparacion["ahorro"], Decimal("0.12"))
+        self.assertContains(respuesta, "Si empiezas a las 18:00")
+        self.assertContains(respuesta, "0,12000")
+
+    @patch("energia.views.obtener_precios_con_cache")
+    def test_sin_ahorro_si_ya_es_la_mejor(self, consulta):
+        """Si la hora pensada ya es la mejor, se dice así en vez de un ahorro de 0."""
+        consulta.return_value = {18: Decimal("0.20"), 19: Decimal("0.12"),
+                                 20: Decimal("0.08"), 21: Decimal("0.15")}
+
+        respuesta = self.client.get(reverse("energia:planificador"),
+                                    {**self.busqueda, "hora_elegida": "19"})
+
+        self.assertContains(respuesta, "ya es la más barata")
 
     @patch("energia.views.obtener_precios_con_cache")
     def test_tabla_conserva_negativos_y_el_limite_de_medianoche(self, consulta):

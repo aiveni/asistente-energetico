@@ -49,7 +49,7 @@ El proyecto tiene dos objetivos a la vez:
 
 | Capacidad | Ejemplo de uso | Alcance |
 |---|---|---|
-| Planificar consumos | «Tengo que poner la lavadora; ¿a qué hora es más barato?» | Corto (hecho para 2 h) |
+| Planificar consumos | «Tengo que poner la lavadora; ¿a qué hora es más barato?» | Corto (hecho: 1 a 8 h y potencia) |
 | Estimar y comparar costes | «¿Cuánto cambia si pongo el lavavajillas ahora o esta noche?» | Corto |
 | Entender tu factura | «¿Gasto mucho en horas caras?» | Corto |
 | Leer tu factura sola | «Te subo el PDF (o una foto) y sácame tú los datos» | Medio |
@@ -100,7 +100,7 @@ ampliación, no obligación.
    MITECO) troceados y convertidos en embeddings, con búsqueda por similitud sin
    frameworks. Responde con cita y fecha, dice «no lo sé» si no hay información
    y no obedece instrucciones escondidas en los documentos.
-3. **Horas baratas, completo:**
+3. ✅ *(21-12-2026)* **Horas baratas, completo:**
    - duración de 1 a 8 horas, no solo 2;
    - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato;
    - comparar la mejor hora con la hora que elijas («ahora te cuesta X; a las 3:00, Y»).

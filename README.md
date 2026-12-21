@@ -20,7 +20,7 @@ perfil comercial definido para avanzar.
 
 | Entrega | Utilidad prevista | Situación |
 | --- | --- | --- |
-| Planificador | Elegir las dos horas consecutivas más baratas dentro del horario disponible. | Base funcional en local. |
+| Planificador | Elegir de 1 a 8 horas seguidas más baratas para un aparato de la potencia indicada y compararlas con tu hora. | Funcional en local. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
 | Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y las herramientas del planificador (de 1 a 8 h, potencia y comparación con tu hora) y de los apuntes (RAG); 21 evals con precios ficticios. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
@@ -35,9 +35,11 @@ explicará qué precios y conceptos de coste utiliza.
 ## Alcance del recorrido local comprobado
 
 La base actual ofrece un formulario de fecha y horario dentro de un
-mismo día, precios PVPC peninsulares, recomendación de dos horas consecutivas,
-tabla para comprobarla y mensajes cuando falten datos o la entrada no sea válida.
-El coste de referencia corresponde a 1 kW constante durante las dos horas.
+mismo día, duración del aparato (de 1 a 8 horas), su potencia y, si quieres, la
+hora a la que pensabas ponerlo; precios PVPC peninsulares, recomendación de las
+horas seguidas más baratas, ahorro frente a tu hora, tabla para comprobarla y
+mensajes cuando falten datos o la entrada no sea válida. Sin duración ni
+potencia se usan 2 horas y 1 kW.
 La interfaz se adapta a móvil y explica las limitaciones de horario y cálculo.
 
 El recorrido implementado de Consumos incluye:
@@ -84,8 +86,8 @@ El planificador en `/planificador/` recibe fecha y horas mediante un formulario 
 obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
 
-El cálculo supone una potencia constante de 1 kW. El coste mostrado
-corresponde únicamente a la energía consumida durante esas dos horas, sin
+El cálculo supone la potencia indicada constante (1 kW si no se indica). El
+coste mostrado corresponde únicamente a la energía consumida durante la franja, sin
 representar una factura completa. La web todavía no está publicada.
 
 La pantalla incluye selectores de horas, una tarjeta con la recomendación y una
@@ -579,8 +581,8 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 320 pruebas: dieciocho del motor, veintidós del adaptador, once de la
-consulta HTTP simulada, dieciséis del planificador, seis de caché, tres del
+Actualmente hay 329 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
 trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, veintiséis de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura, diez de la página «Mi factura» y nueve de la nota de las evals. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web

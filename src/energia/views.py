@@ -16,12 +16,19 @@ from .scenario_context import crear_contexto_comparacion, recuperar_contexto_com
 from .servicios.bill import calcular_ahorro, precios_medios_por_periodo, repartir_consumo
 from .servicios.consumption import resumir_consumos
 from .servicios.costs import estimar_coste_energia
-from .servicios.motor import buscar_mejor_franja
+from .servicios.motor import buscar_mejor_franja, comparar_con_hora
 from .servicios.scenarios import comparar_desplazamiento
 
 
+def _numero_corto(valor):
+    """Escribe un Decimal sin ceros sobrantes y con coma: 2.50 → «2,5», 10 → «10»."""
+    return format(valor.normalize(), "f").replace(".", ",")
+
+
 def planificador(request):
-    """Página «¿cuándo me sale más barato?»: pides día y horario y te da las 2 mejores horas.
+    """Página «¿cuándo me sale más barato?»: pides día, horario y aparato y te da las mejores horas.
+
+    Si indicas a qué hora pensabas ponerlo, compara esa hora con la mejor y muestra el ahorro.
 
     Reutiliza los precios mediante la caché y calcula cada horario por separado.
     Entrega el resultado y los precios del horario a la plantilla. Los errores
@@ -35,14 +42,20 @@ def planificador(request):
     if formulario.is_valid():
         datos = formulario.cleaned_data
         fecha = datos["fecha"]
+        duracion, potencia = datos["duracion"], datos["potencia"]
+        comparacion = None
 
         try:
             precios = obtener_precios_con_cache(fecha.isoformat())
-            hora, coste = buscar_mejor_franja(
-                precios,
-                inicio=datos["inicio"],
-                fin=datos["fin"],
-            )
+            if datos["hora_elegida"] is None:
+                hora, coste = buscar_mejor_franja(
+                    precios, datos["inicio"], datos["fin"], duracion, potencia,
+                )
+            else:
+                comparacion = comparar_con_hora(
+                    precios, datos["inicio"], datos["fin"], datos["hora_elegida"], duracion, potencia,
+                )
+                hora, coste = comparacion["mejor_inicio"], comparacion["coste_mejor"]
         except httpx.HTTPError:
             formulario.add_error(
                 None,
@@ -57,18 +70,24 @@ def planificador(request):
             resultado = {
                 "fecha": fecha,
                 "inicio": hora,
-                "fin": hora + 2,
+                "fin": hora + duracion,
+                "duracion": duracion,
+                "potencia": potencia,
+                "energia_kwh": potencia * duracion,
+                "potencia_texto": _numero_corto(potencia),
+                "energia_texto": _numero_corto(potencia * duracion),
                 "coste": coste,
+                "comparacion": comparacion,
                 "disponible_desde": datos["inicio"],
                 "disponible_hasta": datos["fin"],
             }
-            # La tabla muestra solo el horario pedido y destaca las dos horas elegidas.
+            # La tabla muestra solo el horario pedido y destaca las horas elegidas.
             detalle_precios = [
                 {
                     "inicio": intervalo,
                     "fin": intervalo + 1,
                     "precio": precios[intervalo],
-                    "seleccionada": hora <= intervalo < hora + 2,
+                    "seleccionada": hora <= intervalo < hora + duracion,
                 }
                 for intervalo in range(datos["inicio"], datos["fin"])
             ]
