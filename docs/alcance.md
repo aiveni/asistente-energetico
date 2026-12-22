@@ -95,7 +95,7 @@ ampliación, no obligación.
    web dice qué parte gastas en horas caras y cuánto ahorrarías pasando una
    parte a valle. Incluye formulario, cálculo en Python con pruebas y página de
    resultado.
-2. **RAG hecho a mano, dudas de la factura:** «¿qué es el término de potencia?»,
+2. 🟡 *(22-12-2026: hecho en código y con pruebas simuladas; falta pasar `evals/ejecutar.py rag` con la API y ajustar el umbral)* **RAG hecho a mano, dudas de la factura:** «¿qué es el término de potencia?»,
    «¿qué son los peajes?». Usa unos pocos documentos oficiales (CNMC, IDAE,
    MITECO) troceados y convertidos en embeddings, con búsqueda por similitud sin
    frameworks. Responde con cita y fecha, dice «no lo sé» si no hay información

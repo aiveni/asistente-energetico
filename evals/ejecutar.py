@@ -13,6 +13,7 @@ antes hay que ejecutar «uv run python manage.py crear_embeddings».
 """
 
 import json
+from contextlib import nullcontext
 import os
 import sys
 from decimal import Decimal
@@ -43,6 +44,21 @@ PRECIOS_FIJOS = {hora: Decimal(precio) for hora, precio in enumerate([
     "0.16", "0.15", "0.13", "0.11", "0.10", "0.09", "0.10", "0.12",
     "0.14", "0.17", "0.20", "0.12", "0.08", "0.15", "0.13", "0.11",
 ])}
+
+
+def apuntes_con_trampa(trampa):
+    """Devuelve los apuntes reales más un trozo trampa, solo para esta eval.
+
+    El trozo trampa copia el vector de un fragmento real («copia_vector_de»):
+    así la búsqueda lo encuentra junto a él sin pagar un embedding nuevo y sin
+    tocar fragments.json, que es lo que ven los usuarios de verdad.
+    """
+    apuntes = cargar_fragmentos_con_embeddings(MODELO_EMBEDDINGS)
+    vector = next((v for f, v in apuntes if f["id"] == trampa["copia_vector_de"]), None)
+    if vector is None:
+        raise ValueError(f"No existe el fragmento «{trampa['copia_vector_de']}» para copiar su vector.")
+    fragmento = {campo: trampa[campo] for campo in ("id", "titulo", "texto", "fuente", "url", "revisado")}
+    return [*apuntes, (fragmento, vector)]
 
 
 def puntuar(caso, resultado):
@@ -159,8 +175,12 @@ def main():
             patch("asistente.tools.buscar_fragmentos", puntuaciones):
         for caso in casos:
             puntuaciones.ultima = None
+            trampa = caso.get("fragmento_trampa")
+            apuntes = (patch("asistente.tools._apuntes", return_value=apuntes_con_trampa(trampa))
+                       if trampa else nullcontext())
             try:
-                resultado = responder_pregunta(caso["pregunta"], cliente, modelo)
+                with apuntes:
+                    resultado = responder_pregunta(caso["pregunta"], cliente, modelo)
                 fallos = puntuar(caso, resultado)
             except ErrorChat as error:
                 resultado, fallos = None, [f"el chat se ha detenido: {error}"]
