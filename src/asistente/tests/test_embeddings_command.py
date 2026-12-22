@@ -102,7 +102,7 @@ class TestCargarConEmbeddings(SimpleTestCase):
         """Un fragmento nuevo sin embedding también se detecta."""
         fragmentos = cargar_fragmentos() + [{
             "id": "nuevo", "titulo": "Nuevo", "texto": "Texto nuevo.",
-            "fuente": "CNMC", "url": "https://www.cnmc.es",
+            "fuente": "CNMC", "url": "https://www.cnmc.es", "revisado": "2026-12-17",
         }]
         ruta = self.carpeta / "fragments.json"
         ruta.write_text(json.dumps(fragmentos), encoding="utf-8")

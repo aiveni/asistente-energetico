@@ -124,8 +124,9 @@ def buscar_en_apuntes(cliente, argumentos, fragmentos_con_vectores):
 
     argumentos es lo que pidió la IA: {"pregunta": "..."}. Devuelve un
     diccionario para la IA, sin puntuaciones ni ids internos:
-      - {"estado": "ok", "fragmentos": [{"titulo", "texto", "fuente", "url"}, ...]}
-        con los trozos que llegan a UMBRAL_SIMILITUD;
+      - {"estado": "ok", "fragmentos": [{"titulo", "texto", "fuente", "url", "revisado"}, ...]}
+        con los trozos que llegan a UMBRAL_SIMILITUD; "revisado" es la fecha
+        AAAA-MM-DD en que se comprobó la fuente, para que la IA pueda citarla;
       - {"estado": "sin_resultados", "mensaje": "..."} si ninguno llega;
       - _error("argumentos_invalidos", ...) si la pregunta no es un texto válido.
     """
@@ -147,7 +148,8 @@ def buscar_en_apuntes(cliente, argumentos, fragmentos_con_vectores):
                 "titulo": f["titulo"],
                 "texto": f["texto"],
                 "fuente": f["fuente"],
-                "url": f["url"]
+                "url": f["url"],
+                "revisado": f["revisado"],
             } for f, _ in fragmentos
         ]
     }

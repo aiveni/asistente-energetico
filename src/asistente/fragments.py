@@ -8,18 +8,21 @@ de los PDF con LangChain.
 
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 RUTA_FRAGMENTOS = Path(__file__).parent / "data" / "fragments.json"
 RUTA_EMBEDDINGS = Path(__file__).parent / "data" / "embeddings.json"
-CAMPOS = ("id", "titulo", "texto", "fuente", "url")
+CAMPOS = ("id", "titulo", "texto", "fuente", "url", "revisado")
 
 
 def cargar_fragmentos(ruta=RUTA_FRAGMENTOS):
     """Lee los fragmentos y comprueba que cada uno tiene todo lo necesario para citarse.
 
-    Devuelve una lista de diccionarios con id, titulo, texto, fuente y url.
-    Lanza ValueError si falta un campo, hay ids repetidos o un enlace no es https.
+    Devuelve una lista de diccionarios con id, titulo, texto, fuente, url y
+    revisado (fecha AAAA-MM-DD en que se comprobó la fuente, para citarla).
+    Lanza ValueError si falta un campo, hay ids repetidos, un enlace no es https
+    o la fecha de revisión no es válida.
     """
     fragmentos = json.loads(Path(ruta).read_text(encoding="utf-8"))
     if not isinstance(fragmentos, list) or not fragmentos:
@@ -35,6 +38,10 @@ def cargar_fragmentos(ruta=RUTA_FRAGMENTOS):
             raise ValueError(f"El id «{fragmento['id']}» está repetido.")
         if not fragmento["url"].startswith("https://"):
             raise ValueError(f"El enlace de «{fragmento['id']}» debe empezar por https://.")
+        try:
+            date.fromisoformat(fragmento["revisado"])
+        except ValueError:
+            raise ValueError(f"La fecha de revisión de «{fragmento['id']}» debe ser AAAA-MM-DD.") from None
         vistos.add(fragmento["id"])
 
     return fragmentos

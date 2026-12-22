@@ -18,7 +18,7 @@ from .test_chat import llamada_simulada, respuesta_simulada
 def _fragmento(id_):
     """Un fragmento como los del archivo real."""
     return {"id": id_, "titulo": f"Título {id_}", "texto": f"Texto {id_}",
-            "fuente": "CNMC", "url": "https://www.cnmc.es"}
+            "fuente": "CNMC", "url": "https://www.cnmc.es", "revisado": "2026-12-17"}
 
 
 def _cliente(vector_pregunta):
@@ -61,6 +61,10 @@ class TestEsquemaApuntes(SimpleTestCase):
         """Sin decirlo en las instrucciones, la IA respondería de memoria."""
         self.assertIn("buscar_en_apuntes", INSTRUCCIONES)
 
+    def test_instrucciones_piden_citar_la_fecha_de_revision(self):
+        """El alcance pide «cita y fecha»: la IA debe decir cuándo se revisó la fuente."""
+        self.assertIn("revisado", INSTRUCCIONES)
+
 
 class TestBuscarEnApuntes(SimpleTestCase):
     """El umbral y el formato del resultado (parte de Aitor)."""
@@ -73,7 +77,8 @@ class TestBuscarEnApuntes(SimpleTestCase):
         self.assertEqual([f["titulo"] for f in resultado["fragmentos"]],
                          ["Título potencia", "Título mezcla"])
         for fragmento in resultado["fragmentos"]:
-            self.assertEqual(set(fragmento), {"titulo", "texto", "fuente", "url"})
+            self.assertEqual(set(fragmento), {"titulo", "texto", "fuente", "url", "revisado"})
+            self.assertEqual(fragmento["revisado"], "2026-12-17")
 
     def test_sin_resultados_si_nada_llega_al_umbral(self):
         """Una pregunta que no tiene que ver (fútbol) no devuelve trozos."""

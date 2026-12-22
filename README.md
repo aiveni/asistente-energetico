@@ -581,7 +581,7 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 329 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+Actualmente hay 330 pruebas: dieciocho del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
 trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, veintiséis de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura, diez de la página «Mi factura» y nueve de la nota de las evals. Las de autenticación y las de la vista del chat usan `TestCase` y

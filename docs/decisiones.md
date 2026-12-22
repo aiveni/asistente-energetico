@@ -928,6 +928,9 @@ embedding y enviaría 3 fragmentos también en «busca horas baratas mañana».
   llamarla; las instrucciones lo prohíben y las evals deben comprobarlo.
 - La descripción de la herramienta dice cuándo usarla; el estado
   `sin_resultados` lo produce el código, no el modelo.
+- **Fecha de revisión (22-12-2026):** cada fragmento lleva `revisado`, el día en
+  que se comprobó su fuente, y el chat la cita junto a la fuente y el enlace. No
+  entra en la huella: cambiar la fecha no obliga a recalcular los embeddings.
 
 ## Horas baratas de 1 a 8 horas con potencia (21-12-2026)
 

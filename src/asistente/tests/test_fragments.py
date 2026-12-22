@@ -47,7 +47,7 @@ class TestCargarFragmentos(unittest.TestCase):
     def _fragmento(self, **cambios):
         """Un fragmento válido, con los cambios indicados."""
         return {"id": "a", "titulo": "T", "texto": "Texto", "fuente": "CNMC",
-                "url": "https://www.cnmc.es", **cambios}
+                "url": "https://www.cnmc.es", "revisado": "2026-12-17", **cambios}
 
     def test_rechaza_archivos_incorrectos(self):
         """Lista vacía, campo vacío, id repetido o enlace sin https."""
@@ -56,6 +56,8 @@ class TestCargarFragmentos(unittest.TestCase):
             "sin fuente": [self._fragmento(fuente="")],
             "id repetido": [self._fragmento(), self._fragmento()],
             "http": [self._fragmento(url="http://www.cnmc.es")],
+            "sin fecha": [self._fragmento(revisado="")],
+            "fecha mal escrita": [self._fragmento(revisado="17/12/2026")],
         }
         for nombre, datos in casos.items():
             with self.subTest(nombre), self.assertRaises(ValueError):
