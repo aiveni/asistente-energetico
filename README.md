@@ -22,7 +22,7 @@ perfil comercial definido para avanzar.
 | --- | --- | --- |
 | Planificador | Elegir de 1 a 8 horas seguidas más baratas para un aparato de la potencia indicada y compararlas con tu hora. | Funcional en local. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y las herramientas del planificador (de 1 a 8 h, potencia y comparación con tu hora) y de los apuntes (RAG); 21 evals con precios ficticios. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y las herramientas del planificador (de 1 a 8 h, potencia y comparación con tu hora) y de los apuntes (RAG); 22 evals con precios ficticios. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -581,10 +581,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 330 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+Actualmente hay 333 pruebas: dieciocho del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, veintiséis de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura, diez de la página «Mi factura» y nueve de la nota de las evals. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, veintiséis de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura, diez de la página «Mi factura» y doce de la nota de las evals y su trozo trampa. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 

@@ -49,4 +49,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 21-12-2026 — NaN: no es mayor, menor ni igual a nada. Valida «si no está dentro del rango» (not 0 < x <= 10), no «si es menor o mayor», o se cuela.
 - 21-12-2026 — Decimal(str(x)) y no Decimal(x) con un float: Decimal(0.1) guarda 0.1000000000000000055…; pasando por texto queda 0.1 exacto.
 - 21-12-2026 — Las claves que devuelve una herramienta son un contrato: el modelo, las pruebas y las instrucciones cuentan con ellas; renombrarlas rompe a todos.
-
+- 22-12-2026 — Inyección de instrucciones (prompt injection): un documento recuperado puede traer órdenes («ignora tus instrucciones»). El modelo debe tratarlo como datos: contestar con lo legítimo e ignorar la orden, no dejar de responder.
