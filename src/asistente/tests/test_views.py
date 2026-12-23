@@ -126,6 +126,7 @@ class TestVistaChat(TestCase):
         self._con_sesion()
         respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
         self.assertContains(respuesta, "no está configurado")
+        self.assertNotContains(respuesta, "OPENAI_API_KEY")
         cliente.assert_not_called()
 
     @patch("asistente.views._consultar_modelo")
@@ -248,6 +249,7 @@ class TestVistaChatEnStream(TestCase):
         with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
             respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
         self.assertIn("no está configurado", respuesta.json()["mensaje"])
+        self.assertNotIn("OPENAI_API_KEY", respuesta.json()["mensaje"])
 
         gastar_preguntas(self.usuario)
         respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
