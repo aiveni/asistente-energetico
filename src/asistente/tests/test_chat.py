@@ -336,3 +336,37 @@ class TestInstruccionesPlanificador(SimpleTestCase):
         self.assertIn("medianoche", self.texto)
         self.assertIn("no calcules, estimes ni inventes cifras", self.texto)
         self.assertIn("europe/madrid", self.texto)
+
+
+class TestInstruccionesFactura(SimpleTestCase):
+    """Paso 4: las instrucciones cuentan la tercera herramienta y cómo elegir."""
+
+    def setUp(self):
+        """Las instrucciones en minúsculas, para no depender de mayúsculas."""
+        from asistente.chat import INSTRUCCIONES
+        self.texto = INSTRUCCIONES.lower()
+
+    def test_nombra_las_tres_herramientas(self):
+        """El modelo ve las tres en las instrucciones, no solo en el esquema."""
+        for nombre in ("buscar_franja_barata", "revisar_factura", "buscar_en_apuntes"):
+            with self.subTest(nombre):
+                self.assertIn(nombre, self.texto)
+
+    def test_dice_como_elegir_entre_factura_y_apuntes(self):
+        """«¿Cuánto gasto en punta?» va a la factura; «¿qué es la punta?», a los apuntes."""
+        self.assertIn("cómo elegir", self.texto)
+        self.assertIn("aunque antes hayáis hablado de su factura", self.texto)
+
+    def test_pregunta_la_tarifa_y_no_la_supone(self):
+        """Suponer PVPC daría euros que no son los suyos."""
+        self.assertIn("no la supongas", self.texto)
+        self.assertIn("no_se", self.texto)
+
+    def test_porcentaje_por_defecto_y_alcance(self):
+        """20 % avisando, y solo energía: ni potencia ni impuestos."""
+        self.assertIn("20 %", self.texto)
+        self.assertIn("no incluye potencia, impuestos", self.texto)
+
+    def test_usa_los_datos_de_turnos_anteriores(self):
+        """«¿Y con un 30 %?» no debe volver a pedir los kWh."""
+        self.assertIn("mensajes anteriores", self.texto)
