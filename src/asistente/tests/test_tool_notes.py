@@ -110,13 +110,13 @@ class TestBuscarEnApuntes(SimpleTestCase):
 class TestFontaneria(SimpleTestCase):
     """Cómo llega la herramienta al chat (parte de Claude)."""
 
-    def test_el_chat_ofrece_las_dos_herramientas(self):
-        """La IA ve las dos y elige; ambas en modo strict."""
+    def test_el_chat_ofrece_las_tres_herramientas(self):
+        """La IA ve las tres y elige; todas en modo strict."""
         cliente = Mock()
         cliente.responses.create.return_value = respuesta_simulada("Hola")
         responder_pregunta("Hola", cliente, "gpt-4o-mini")
         herramientas = cliente.responses.create.call_args.kwargs["tools"]
-        self.assertEqual([h["name"] for h in herramientas], ["buscar_franja_barata", "buscar_en_apuntes"])
+        self.assertEqual([h["name"] for h in herramientas], ["buscar_franja_barata", "buscar_en_apuntes", "revisar_factura"])
         self.assertTrue(all(h["strict"] for h in herramientas))
 
     @patch("asistente.chat.ejecutar_herramienta", return_value={"estado": "sin_resultados", "mensaje": "-"})
