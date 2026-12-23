@@ -65,12 +65,15 @@ se retomarán después; la prioridad elegida es aprender function calling en loc
 
 ## Qué hace actualmente
 
-La portada en `/` pregunta «¿qué quieres saber?» y ofrece dos caminos: «Horas
-baratas» (el planificador, sin cuenta) y «Quiero revisar lo que gasto», que lleva a
-«Mi factura» (sin cuenta) o, si tienes el archivo por horas, a «Mis consumos» (con cuenta).
-Debajo explica a quién le sirve (tarifas que cambian cada hora, como el PVPC) y da
-cuatro consejos para pagar menos luz.
-El menú tiene tres secciones: Inicio, Horas baratas y Mis consumos. El asistente no
+La portada en `/` responde nada más entrar: lo más barato de hoy para 2 horas, una
+tira de 24 horas en verde, amarillo y rojo (8 horas de cada, `resumir_dia`), el
+precio de ahora y la hora más barata y más cara. Si Red Eléctrica no responde o el
+día no tiene 24 horas, se ve la portada sin cifras. Debajo hay tres tarjetas: horas
+baratas, revisar mi factura y preguntar al asistente; «Mis consumos» se enlaza
+debajo. Después explica a quién le sirve (tarifas que cambian cada hora, como el
+PVPC) y da cuatro consejos para pagar menos luz.
+El menú tiene tres secciones: Inicio, Horas baratas y Mi factura («Mis consumos»
+cuelga de Mi factura). El asistente no
 es una pestaña: el botón «Preguntar» de la cabecera abre un panel lateral con el
 chat desde cualquier página (sin JavaScript lleva a `/asistente/`).
 
@@ -83,7 +86,11 @@ los tres precios que escribes. Con precio único explica que la hora no cambia e
 precio, y «No lo sé» enseña cómo mirarlo en la factura. Solo cuenta la energía:
 la potencia, los impuestos y el contador no cambian por usar la luz a otra hora.
 El planificador en `/planificador/` recibe fecha y horas mediante un formulario GET, valida la búsqueda,
-obtiene precios desde la caché o REData y muestra la franja recomendada. También incluye un ejemplo
+obtiene precios desde la caché o REData y muestra la franja recomendada. El
+formulario va en dos pasos: qué vas a poner (botones Lavadora, Lavavajillas,
+Secadora y Coche, que solo fijan una duración típica) y qué día y entre qué horas.
+Potencia y hora pensada están en «Más opciones». El resultado enseña la tira de 24
+horas con la franja marcada y lo que queda fuera de tu horario apagado. También incluye un ejemplo
 ficticio que se puede comprobar a mano y pruebas que funcionan sin internet.
 
 El cálculo supone la potencia indicada constante (1 kW si no se indica). El
@@ -603,7 +610,7 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 377 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+Actualmente hay 390 pruebas: dieciocho del motor, cinco del resumen del día, cuatro de la portada con precios, cuatro del planificador por pasos, veintidós del adaptador, once de la
 consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
 trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, dieciséis de la herramienta de la factura, treinta y cinco de integración, consola, memoria, streaming, instrucciones y tokens del chat, diecinueve de la vista y el panel del chat, cinco del uso y el coste, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, catorce de cuentas de la factura, diez de la página «Mi factura» y dieciocho de la nota de las evals, su trozo trampa y los casos de la factura. Las de autenticación y las de la vista del chat usan `TestCase` y
@@ -634,7 +641,7 @@ fuera de rango y horarios inválidos.
 ```text
 src/
     config/                    Configuración y rutas generales de Django
-        test_runner.py         Descubrimiento de pruebas dentro de src
+        test_runner.py         Descubrimiento de pruebas dentro de src; corta la red real
     web/
         views.py               Portada y páginas generales
         urls.py                Ruta web:portada en /
@@ -659,6 +666,7 @@ src/
             consumption.py     Lectura, validación y resumen de consumos horarios
             costs.py           Coste por intervalo y total con precios aportados
             scenarios.py       Comparación de un desplazamiento elegido de energía
+            day_summary.py     Las 24 horas del día en barato, medio y caro
         tests/                 Pruebas de servicios y web
             test_consumption.py Conversión y validación de filas de consumo
             test_consumption_summary.py Totales, cobertura y máximo horario
@@ -704,7 +712,7 @@ templates/
     base.html                  Estructura HTML compartida
     404.html                   Página no encontrada, con navegación común
     500.html                   Error interno, con HTML y estilos autónomos
-    partials/                  _header.html, _footer.html y _messages.html
+    partials/                  _header.html, _footer.html, _messages.html y _price_strip.html
     registration/login.html    Formulario de acceso
 docs/                          Decisiones y contexto técnico
 manage.py                      Entrada para los comandos de Django

@@ -57,3 +57,7 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 23-12-2026 — Elegir herramienta (tool routing): con varias, las instrucciones dicen qué tipo de pregunta va a cada una («¿cuánto gasto?» → mis cifras; «¿qué es?» → apuntes) y las evals lo comprueban.
 - 23-12-2026 — response.usage: cada respuesta de la API dice sus tokens de entrada y salida. Con herramienta hay dos peticiones y hay que sumar las dos: la segunda reenvía todo el historial.
 - 23-12-2026 — Tope de uso en la base de datos y no en la sesión: la sesión la borra el usuario (logout, nueva conversación); una fila por pregunta no.
+- 23-12-2026 — Terciles para pintar precios: ordenar las 24 horas y partirlas en 8 baratas, 8 medias y 8 caras. Es relativo al día, sin umbrales fijos que caduquen.
+- 23-12-2026 — Bloquear la red en las pruebas desde el test runner (parchear httpx.HTTPTransport): si una prueba olvida simular, falla en vez de salir a internet.
+- 23-12-2026 — Caché de estáticos: con DEBUG apagado Django sirve lo que hay en staticfiles; tras cambiar un CSS hay que repetir collectstatic y recargar sin caché (Ctrl+Mayús+R).
+
