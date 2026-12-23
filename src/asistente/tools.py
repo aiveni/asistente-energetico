@@ -1,16 +1,20 @@
-"""Las herramientas que la IA puede pedir: horas baratas y buscar en los apuntes (RAG).
+"""Las herramientas que la IA puede pedir: horas baratas, apuntes (RAG) y revisar la factura.
 
 Aquí se describe cada herramienta a la IA y se ejecuta con código ya probado.
 """
 
+import math
 from datetime import date
-from decimal import Decimal, DecimalException
+from decimal import ROUND_HALF_UP, Decimal, DecimalException
 from functools import lru_cache
 
 import httpx
+from django.utils import timezone
 from openai import APIError
 
-from energia.cache_precios import obtener_precios_con_cache
+from energia.cache_precios import obtener_precios_con_cache, obtener_precios_rango_con_cache
+from energia.forms import DIAS_MAXIMOS_FACTURA, DIAS_MINIMOS_FACTURA
+from energia.servicios.bill import PERIODOS, TARIFAS, analizar_factura
 from energia.servicios.motor import buscar_mejor_franja, comparar_con_hora
 
 from .fragments import cargar_fragmentos_con_embeddings
@@ -76,7 +80,7 @@ HERRAMIENTA_APUNTES = {
 
 
 # Herramienta de la factura: la ejecuta energia.servicios.bill.analizar_factura,
-# la misma función que usa /factura/. Aún no está en HERRAMIENTAS: falta el ejecutor.
+# la misma función que usa /factura/.
 HERRAMIENTA_FACTURA = {
     "name": "revisar_factura",
     "description": (
@@ -114,7 +118,7 @@ HERRAMIENTA_FACTURA = {
 }
 
 # Las que se ofrecen a la IA en cada pregunta.
-HERRAMIENTAS = [HERRAMIENTA_PLANIFICADOR, HERRAMIENTA_APUNTES]
+HERRAMIENTAS = [HERRAMIENTA_PLANIFICADOR, HERRAMIENTA_APUNTES, HERRAMIENTA_FACTURA]
 
 
 def _argumentos_validos(argumentos):
@@ -219,6 +223,155 @@ def _ejecutar_apuntes(cliente, argumentos):
         return _error("consulta_fallida", "No hemos podido consultar los apuntes. Inténtalo más tarde.")
 
 
+CAMPOS_FACTURA = {"kwh_punta", "kwh_llano", "kwh_valle", "tarifa", "fecha_inicio", "fecha_fin",
+                  "precio_punta", "precio_llano", "precio_valle", "porcentaje"}
+CENTIMO = Decimal("0.01")
+
+
+class _ArgumentoInvalido(ValueError):
+    """Un argumento de la factura no sirve; el mensaje se le pasa a la IA."""
+
+
+def _numero_no_negativo(valor, nombre):
+    """Convierte un número del JSON en Decimal: sin booleanos, NaN, infinitos ni negativos."""
+    # bool hereda de int; isfinite descarta NaN e infinito, que JSON no trae pero Python sí admite.
+    if not isinstance(valor, (int, float)) or isinstance(valor, bool) or not math.isfinite(valor):
+        raise _ArgumentoInvalido(f"{nombre} debe ser un número.")
+    if valor < 0:
+        raise _ArgumentoInvalido(f"{nombre} no puede ser negativo.")
+    return Decimal(str(valor))
+
+
+def _fecha(valor, nombre):
+    """Lee una fecha YYYY-MM-DD exacta (sin horas ni formatos raros)."""
+    try:
+        fecha = date.fromisoformat(valor) if isinstance(valor, str) else None
+    except ValueError:
+        fecha = None
+    if fecha is None or fecha.isoformat() != valor:
+        raise _ArgumentoInvalido(f"{nombre} debe ser una fecha YYYY-MM-DD.")
+    return fecha
+
+
+def _leer_factura(argumentos):
+    """Comprueba los argumentos de revisar_factura y los devuelve ya convertidos.
+
+    El esquema strict garantiza tipos, pero no que encajen entre sí: un PVPC
+    con fechas null, unos precios por periodos a medias o unas fechas futuras.
+    Las reglas de las fechas son las del formulario web. Lanza
+    _ArgumentoInvalido con un mensaje que la IA puede trasladar al usuario.
+    """
+    if not isinstance(argumentos, dict) or set(argumentos) != CAMPOS_FACTURA:
+        raise _ArgumentoInvalido("Faltan datos o sobran: usa exactamente los campos del esquema.")
+
+    kwh = {p: _numero_no_negativo(argumentos[f"kwh_{p}"], f"kwh_{p}") for p in PERIODOS}
+    if sum(kwh.values()) <= 0:
+        raise _ArgumentoInvalido("Hace falta al menos un consumo mayor que cero.")
+
+    tarifa = argumentos["tarifa"]
+    if tarifa not in TARIFAS:
+        raise _ArgumentoInvalido(f"La tarifa debe ser una de: {', '.join(TARIFAS)}.")
+
+    porcentaje = argumentos["porcentaje"]
+    if type(porcentaje) is not int or porcentaje not in (10, 20, 30):
+        raise _ArgumentoInvalido("El porcentaje debe ser 10, 20 o 30.")
+
+    datos = {"kwh": kwh, "tarifa": tarifa, "porcentaje": Decimal(porcentaje),
+             "fecha_inicio": None, "fecha_fin": None, "precios_periodo": None}
+
+    if tarifa == "pvpc":
+        if argumentos["fecha_inicio"] is None or argumentos["fecha_fin"] is None:
+            raise _ArgumentoInvalido("Con PVPC hacen falta las fechas de inicio y fin de la factura.")
+        inicio = _fecha(argumentos["fecha_inicio"], "fecha_inicio")
+        fin = _fecha(argumentos["fecha_fin"], "fecha_fin")
+        dias = (fin - inicio).days + 1
+        if fin < inicio:
+            raise _ArgumentoInvalido("La fecha de fin tiene que ser posterior a la de inicio.")
+        if fin >= timezone.localdate():
+            raise _ArgumentoInvalido("Las fechas deben ser ya pasadas: la factura es de días anteriores.")
+        if not DIAS_MINIMOS_FACTURA <= dias <= DIAS_MAXIMOS_FACTURA:
+            raise _ArgumentoInvalido(
+                f"Las fechas deben cubrir de {DIAS_MINIMOS_FACTURA} a {DIAS_MAXIMOS_FACTURA} días.")
+        datos["fecha_inicio"], datos["fecha_fin"] = inicio, fin
+
+    elif tarifa == "periodos":
+        if any(argumentos[f"precio_{p}"] is None for p in PERIODOS):
+            raise _ArgumentoInvalido("Con precios por periodos hacen falta los tres precios en €/kWh.")
+        datos["precios_periodo"] = {
+            p: _numero_no_negativo(argumentos[f"precio_{p}"], f"precio_{p}") for p in PERIODOS}
+
+    # Con unico o no_se, fechas y precios no se usan: si el modelo los manda, se ignoran.
+    return datos
+
+
+def _euros(valor):
+    """Redondea a céntimos para la IA, como hace la página web."""
+    return str(valor.quantize(CENTIMO, rounding=ROUND_HALF_UP))
+
+
+def _ejecutar_factura(argumentos):
+    """Valida, consulta los precios si es PVPC y llama a analizar_factura.
+
+    Devuelve las cifras como texto con unidades en la clave. Sin precios
+    (unico o no_se) los costes y el ahorro van a None, nunca a «0».
+    """
+    try:
+        datos = _leer_factura(argumentos)
+    except _ArgumentoInvalido as error:
+        return _error("argumentos_invalidos", str(error))
+
+    tarifa = datos["tarifa"]
+    try:
+        precios_horarios = None
+        if tarifa == "pvpc":
+            precios_horarios = obtener_precios_rango_con_cache(datos["fecha_inicio"], datos["fecha_fin"])
+        analisis = analizar_factura(datos["kwh"], tarifa, datos["porcentaje"],
+                                    precios_periodo=datos["precios_periodo"],
+                                    precios_horarios=precios_horarios)
+    except httpx.HTTPError:
+        return _error("consulta_fallida", "No hemos podido consultar los precios. Inténtalo más tarde.")
+    except (ValueError, DecimalException):
+        return _error("precios_no_disponibles", "No hay precios completos para esas fechas. Prueba con otras.")
+
+    con_precios = analisis["precios"] is not None
+    periodos = {}
+    for nombre, periodo in analisis["reparto"]["periodos"].items():
+        periodos[nombre] = {
+            "kwh": str(periodo["kwh"]),
+            "porcentaje_consumo": str(periodo["porcentaje"].quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)),
+            "precio_eur_kwh": str(periodo["precio"].quantize(Decimal("0.000001"))) if con_precios else None,
+            "coste_eur": _euros(periodo["coste"]) if con_precios else None,
+        }
+
+    ahorro = None
+    if con_precios:
+        a = analisis["ahorro"]
+        ahorro = {"porcentaje_movido": int(datos["porcentaje"]), "kwh_movidos": str(a["kwh_movidos"]),
+                  "coste_antes_eur": _euros(a["coste_antes"]), "coste_despues_eur": _euros(a["coste_despues"]),
+                  "ahorro_eur": _euros(a["ahorro"])}
+
+    fuentes = {
+        "pvpc": "Red Eléctrica (REData), PVPC peninsular: media de cada periodo entre las fechas",
+        "periodos": "Precios escritos por el usuario, de su factura",
+    }
+    avisos = {
+        "unico": "Con precio único todas las horas cuestan lo mismo: mover consumo no ahorra.",
+        "no_se": "Sin saber la tarifa no hay euros: solo el reparto del consumo.",
+    }
+    return {"estado": "ok", "resultado": {
+        "tarifa": tarifa,
+        "fecha_inicio": datos["fecha_inicio"].isoformat() if datos["fecha_inicio"] else None,
+        "fecha_fin": datos["fecha_fin"].isoformat() if datos["fecha_fin"] else None,
+        "periodos": periodos,
+        "kwh_total": str(analisis["reparto"]["kwh_total"]),
+        "coste_energia_eur": _euros(analisis["reparto"]["coste_total"]) if con_precios else None,
+        "ahorro": ahorro,
+        "fuente": fuentes.get(tarifa),
+        "aviso": avisos.get(tarifa),
+        "alcance": "Solo energía: no incluye potencia, impuestos ni alquiler del contador.",
+    }}
+
+
 def ejecutar_herramienta(nombre, argumentos, cliente=None):
     """Ejecuta la herramienta que ha pedido la IA y le devuelve el resultado.
 
@@ -232,6 +385,8 @@ def ejecutar_herramienta(nombre, argumentos, cliente=None):
     """
     if nombre == HERRAMIENTA_APUNTES["name"]:
         return _ejecutar_apuntes(cliente, argumentos)
+    if nombre == HERRAMIENTA_FACTURA["name"]:
+        return _ejecutar_factura(argumentos)
     if nombre != HERRAMIENTA_PLANIFICADOR["name"]:
         return _error("herramienta_no_disponible", "Esa herramienta no está disponible.")
     if not _argumentos_validos(argumentos):
