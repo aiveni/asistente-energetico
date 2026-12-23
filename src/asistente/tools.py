@@ -74,6 +74,45 @@ HERRAMIENTA_APUNTES = {
     },
 }
 
+
+# Herramienta de la factura: la ejecuta energia.servicios.bill.analizar_factura,
+# la misma función que usa /factura/. Aún no está en HERRAMIENTAS: falta el ejecutor.
+HERRAMIENTA_FACTURA = {
+    "name": "revisar_factura",
+    "description": (
+        "Revisa la parte de energía de una factura de luz doméstica en España "
+        "(peaje 2.0TD): con los kWh de punta, llano y valle dice qué parte del "
+        "consumo va a cada periodo, cuánto cuesta la energía de cada uno y cuánto "
+        "se ahorraría moviendo un 10, 20 o 30 % del consumo de punta a valle. No "
+        "incluye potencia, impuestos ni alquiler del contador: no es el total de "
+        "la factura. Si el usuario no dice su tarifa, pregúntasela antes de usarla; "
+        "si responde que no la sabe, usa no_se y solo tendrás el reparto, sin euros. "
+        "Si no dice qué porcentaje movería, usa 20 y dile que es un supuesto. Con "
+        "PVPC hacen falta las fechas de la factura y con precios por periodos, los "
+        "tres precios en €/kWh; si faltan, pregúntalos y no los inventes. Para "
+        "dudas sobre qué significa algo de la factura usa buscar_en_apuntes."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "kwh_punta": {"type": "number", "minimum": 0, "description": "kWh consumidos en periodo punta."},
+            "kwh_llano": {"type": "number", "minimum": 0, "description": "kWh consumidos en periodo llano."},
+            "kwh_valle": {"type": "number", "minimum": 0, "description": "kWh consumidos en periodo valle."},
+            "tarifa": {"type": "string", "enum": ["pvpc", "periodos", "unico", "no_se"], "description": (
+                "pvpc: tarifa regulada; periodos: mercado libre con un precio para punta, "
+                "llano y valle; unico: un solo precio o tarifa plana; no_se: no la sabe.")},
+            "fecha_inicio": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Primer día de la factura, YYYY-MM-DD. Solo con pvpc; null en las demás tarifas."},
+            "fecha_fin": {"type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Último día de la factura, YYYY-MM-DD. Solo con pvpc; null en las demás tarifas."},
+            "precio_punta": {"type": ["number", "null"], "minimum": 0, "description": "€/kWh de punta que pone la factura. Solo con periodos; null en las demás tarifas."},
+            "precio_llano": {"type": ["number", "null"], "minimum": 0, "description": "€/kWh de llano que pone la factura. Solo con periodos; null en las demás tarifas."},
+            "precio_valle": {"type": ["number", "null"], "minimum": 0, "description": "€/kWh de valle que pone la factura. Solo con periodos; null en las demás tarifas."},
+            "porcentaje": {"type": "integer", "enum": [10, 20, 30], "description": "Parte del consumo de punta que el usuario movería a valle, en %; 20 si no lo dice."},
+        },
+        "required": ["kwh_punta", "kwh_llano", "kwh_valle", "tarifa", "fecha_inicio", "fecha_fin", "precio_punta", "precio_llano", "precio_valle", "porcentaje"],
+        "additionalProperties": False,
+    },
+}
+
 # Las que se ofrecen a la IA en cada pregunta.
 HERRAMIENTAS = [HERRAMIENTA_PLANIFICADOR, HERRAMIENTA_APUNTES]
 
