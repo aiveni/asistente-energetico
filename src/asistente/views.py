@@ -13,12 +13,11 @@ from openai import APIError, APIStatusError, OpenAI
 from .chat import MODELO, ErrorChat, actualizar_historial, responder_pregunta, responder_pregunta_en_stream
 from .errores import MENSAJE_CONEXION, explicar_error_http
 from .forms import FormularioPregunta
+from .uso import MAXIMO_PREGUNTAS_DIA, preguntas_restantes, registrar_uso
 
 CLAVE_HISTORIAL = "asistente_historial"
-CLAVE_PREGUNTAS = "asistente_preguntas"
-# Tope de preguntas por conversación: limita el gasto total de una sesión.
-MAXIMO_PREGUNTAS = 20
-MENSAJE_LIMITE = "Has llegado al máximo de preguntas de esta conversación. Empieza una nueva."
+MENSAJE_LIMITE = (f"Has llegado al máximo de {MAXIMO_PREGUNTAS_DIA} preguntas de hoy. "
+                  "Vuelve mañana.")
 
 
 class ErrorConfiguracion(Exception):
@@ -45,6 +44,11 @@ def _consultar_modelo(pregunta, historial):
         return responder_pregunta(pregunta, cliente, modelo, historial)
 
 
+def _sin_preguntas(usuario):
+    """True si el usuario ya ha gastado las preguntas de hoy."""
+    return preguntas_restantes(usuario) == 0
+
+
 def _explicar_fallo(fallo):
     """Traduce un fallo del chat a un mensaje que el usuario entienda."""
     if isinstance(fallo, APIStatusError):
@@ -54,10 +58,13 @@ def _explicar_fallo(fallo):
     return str(fallo)
 
 
-def _guardar_turno(request, historial, preguntas, pregunta, respuesta):
-    """Apunta pregunta y respuesta en la memoria y suma una pregunta al contador."""
-    request.session[CLAVE_HISTORIAL] = actualizar_historial(historial, pregunta, respuesta)
-    request.session[CLAVE_PREGUNTAS] = preguntas + 1
+def _guardar_turno(request, historial, pregunta, resultado, modelo):
+    """Apunta el turno en la memoria (sesión) y su uso en la base de datos.
+
+    El uso no lleva textos: solo tokens y coste, y cuenta para el tope diario.
+    """
+    request.session[CLAVE_HISTORIAL] = actualizar_historial(historial, pregunta, resultado["respuesta"])
+    registrar_uso(request.user, modelo, resultado)
 
 
 @require_http_methods(["GET", "POST"])
@@ -74,18 +81,17 @@ def chat(request):
         return render(request, "asistente/chat.html")
 
     historial = request.session.get(CLAVE_HISTORIAL, [])
-    preguntas = request.session.get(CLAVE_PREGUNTAS, 0)
     formulario = FormularioPregunta()
     error = None
 
     if request.method == "POST" and "reiniciar" in request.POST:
+        # Borra la conversación, no el tope: el uso de hoy sigue en la base de datos.
         request.session.pop(CLAVE_HISTORIAL, None)
-        request.session.pop(CLAVE_PREGUNTAS, None)
         return redirect("asistente:chat")
 
     if request.method == "POST":
         formulario = FormularioPregunta(request.POST)
-        if preguntas >= MAXIMO_PREGUNTAS:
+        if _sin_preguntas(request.user):
             error = MENSAJE_LIMITE
         elif formulario.is_valid():
             pregunta = formulario.cleaned_data["pregunta"]
@@ -94,14 +100,14 @@ def chat(request):
             except (ErrorConfiguracion, APIError, ErrorChat) as fallo:
                 error = _explicar_fallo(fallo)
             else:
-                _guardar_turno(request, historial, preguntas, pregunta, resultado["respuesta"])
+                _guardar_turno(request, historial, pregunta, resultado, MODELO)
                 return redirect("asistente:chat")
 
     return render(request, "asistente/conversation.html", {
         "historial": historial,
         "formulario": formulario,
         "error": error,
-        "restantes": max(MAXIMO_PREGUNTAS - preguntas, 0),
+        "restantes": preguntas_restantes(request.user),
     })
 
 
@@ -119,11 +125,10 @@ def panel(request):
             "desde": request.GET.get("desde") or "/",
         })
 
-    preguntas = request.session.get(CLAVE_PREGUNTAS, 0)
     return render(request, "asistente/panel.html", {
         "historial": request.session.get(CLAVE_HISTORIAL, []),
         "formulario": FormularioPregunta(),
-        "restantes": max(MAXIMO_PREGUNTAS - preguntas, 0),
+        "restantes": preguntas_restantes(request.user),
     })
 
 
@@ -132,7 +137,7 @@ def _linea(**datos):
     return json.dumps(datos, ensure_ascii=False) + "\n"
 
 
-def _transmitir(request, clave, modelo, pregunta, historial, preguntas):
+def _transmitir(request, clave, modelo, pregunta, historial):
     """Envía la respuesta al navegador a trozos y, al final, avisa de fin o de error.
 
     La sesión se guarda aquí a mano: el middleware de sesiones ya ha terminado
@@ -150,7 +155,7 @@ def _transmitir(request, clave, modelo, pregunta, historial, preguntas):
         yield _linea(tipo="error", mensaje=_explicar_fallo(fallo))
         return
 
-    _guardar_turno(request, historial, preguntas, pregunta, resultado["respuesta"])
+    _guardar_turno(request, historial, pregunta, resultado, modelo)
     request.session.save()
     yield _linea(tipo="fin")
 
@@ -167,9 +172,8 @@ def chat_stream(request):
         return JsonResponse({"tipo": "error", "mensaje": "Inicia sesión para usar el chat."}, status=401)
 
     historial = request.session.get(CLAVE_HISTORIAL, [])
-    preguntas = request.session.get(CLAVE_PREGUNTAS, 0)
     formulario = FormularioPregunta(request.POST)
-    if preguntas >= MAXIMO_PREGUNTAS:
+    if _sin_preguntas(request.user):
         return JsonResponse({"tipo": "error", "mensaje": MENSAJE_LIMITE}, status=400)
     if not formulario.is_valid():
         mensaje = " ".join(formulario.errors.get("pregunta", ["La pregunta no es válida."]))
@@ -180,7 +184,7 @@ def chat_stream(request):
         return JsonResponse({"tipo": "error", "mensaje": str(fallo)}, status=400)
 
     respuesta = StreamingHttpResponse(
-        _transmitir(request, clave, modelo, formulario.cleaned_data["pregunta"], historial, preguntas),
+        _transmitir(request, clave, modelo, formulario.cleaned_data["pregunta"], historial),
         content_type="application/x-ndjson; charset=utf-8",
     )
     respuesta["Cache-Control"] = "no-cache"

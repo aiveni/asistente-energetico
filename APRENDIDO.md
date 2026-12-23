@@ -55,3 +55,5 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 23-12-2026 — Una función de servicio para la web y para el chat (analizar_factura): las cuentas viven en un solo sitio y no pueden dar cifras distintas.
 - 23-12-2026 — Evals de varios turnos: el caso lleva el historial ya escrito (pregunta y respuesta anteriores). Se paga solo el último turno y la prueba no depende de lo que respondiera el modelo antes.
 - 23-12-2026 — Elegir herramienta (tool routing): con varias, las instrucciones dicen qué tipo de pregunta va a cada una («¿cuánto gasto?» → mis cifras; «¿qué es?» → apuntes) y las evals lo comprueban.
+- 23-12-2026 — response.usage: cada respuesta de la API dice sus tokens de entrada y salida. Con herramienta hay dos peticiones y hay que sumar las dos: la segunda reenvía todo el historial.
+- 23-12-2026 — Tope de uso en la base de datos y no en la sesión: la sesión la borra el usuario (logout, nueva conversación); una fila por pregunta no.

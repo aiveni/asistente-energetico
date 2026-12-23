@@ -511,7 +511,8 @@ de Django y contiene solo preguntas y respuestas de texto: las llamadas a
 herramientas y el razonamiento cifrado no son JSON serializable, ocupan mucho y
 la siguiente pregunta vuelve a llamar a la herramienta si necesita cifras.
 Se conservan los últimos 10 mensajes (ventana: acota el coste de cada petición) y
-se admiten 20 preguntas por conversación (tope: acota el gasto total). Tras una
+se admiten 20 preguntas por conversación (tope: acota el gasto total; desde el
+23-12-2026 es por usuario y día, ver «Coste y tope diario»). Tras una
 respuesta se redirige para que recargar no repita la consulta; ante un error la
 memoria no cambia. Los mensajes de error de OpenAI pasan a `asistente/errores.py`,
 compartido por la consola y la web.
@@ -978,3 +979,24 @@ Paso 4 del alcance corto.
   anteriores ya redactados. Es más barato y estable que encadenar respuestas
   reales, y mide justo lo que importa: que use los datos de antes y elija la
   herramienta correcta al cambiar de tema.
+
+## Coste y tope diario del chat (23-12-2026)
+
+Paso 5 del alcance corto.
+
+- **Una fila por pregunta en la base de datos** (`UsoChat`), no un contador en
+  la sesión: el tope de 20 al día (decisión de Aitor) no se salta empezando una
+  conversación nueva ni saliendo y volviendo a entrar, y la misma tabla da el gasto.
+- **Sin textos:** la fila no guarda pregunta ni respuesta (decisión de Aitor).
+  La conversación sigue en la sesión y se borra al salir; guardarla en la base
+  de datos sería otra funcionalidad, para el alcance medio.
+- **Entrada y salida por separado y sumando las dos peticiones** cuando hay
+  herramienta: tienen precios distintos (0,15 $ y 0,60 $ por millón en
+  `gpt-4o-mini`) y la segunda petición reenvía todo.
+- **Coste guardado en el momento, con `Decimal`:** si el precio cambia, las
+  filas antiguas conservan el suyo. Un modelo sin precio da error, no 0 $.
+- **La entrada en caché no se descuenta:** el coste apuntado puede quedar algo
+  por encima del real, nunca por debajo.
+- **Solo cuentan las respuestas correctas:** si OpenAI falla a mitad, no se
+  apunta nada. Se pierde algún céntimo de registro a cambio de no restar
+  preguntas por errores que no son del usuario.

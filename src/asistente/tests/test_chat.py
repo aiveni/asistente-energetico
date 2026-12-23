@@ -15,8 +15,11 @@ from asistente.chat import (
 )
 
 
-def respuesta_simulada(texto=None, elementos=None, estado="completed"):
-    """Construye una respuesta del SDK sin consultar un modelo real."""
+def respuesta_simulada(texto=None, elementos=None, estado="completed", uso=None):
+    """Construye una respuesta del SDK sin consultar un modelo real.
+
+    uso es (tokens_entrada, tokens_salida); sin él, la respuesta no trae usage.
+    """
     salida = list(elementos or [])
     if texto is not None:
         salida.append({
@@ -27,6 +30,11 @@ def respuesta_simulada(texto=None, elementos=None, estado="completed"):
         "id": "resp_prueba", "object": "response", "created_at": 0,
         "model": "gpt-4o-mini", "status": estado, "output": salida,
         "parallel_tool_calls": False, "tool_choice": "auto", "tools": [],
+        **({"usage": {
+            "input_tokens": uso[0], "output_tokens": uso[1], "total_tokens": sum(uso),
+            "input_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 0},
+            "output_tokens_details": {"reasoning_tokens": 0},
+        }} if uso else {}),
     })
 
 
@@ -279,7 +287,8 @@ class TestChatEnStream(SimpleTestCase):
         )
         elementos = list(responder_pregunta_en_stream("Dos horas baratas", self.cliente, "modelo-prueba"))
         self.assertEqual(elementos, [
-            "¿Para qué ", "fecha?", {"respuesta": "¿Para qué fecha?", "llamada": None},
+            "¿Para qué ", "fecha?", {"respuesta": "¿Para qué fecha?", "llamada": None,
+                                     "uso": {"peticiones": 1, "tokens_entrada": 0, "tokens_salida": 0}},
         ])
         self.assertTrue(self.cliente.responses.create.call_args.kwargs["stream"])
 
@@ -370,3 +379,40 @@ class TestInstruccionesFactura(SimpleTestCase):
     def test_usa_los_datos_de_turnos_anteriores(self):
         """«¿Y con un 30 %?» no debe volver a pedir los kWh."""
         self.assertIn("mensajes anteriores", self.texto)
+
+
+class TestUsoDeTokens(SimpleTestCase):
+    """Paso 5: cada pregunta devuelve cuántas peticiones y tokens ha gastado (parte de Aitor)."""
+
+    def setUp(self):
+        """Un cliente sustituible: no hay red ni gasto."""
+        self.cliente = Mock()
+
+    def test_sin_herramienta_una_peticion(self):
+        """Los tokens son los de la única respuesta."""
+        self.cliente.responses.create.return_value = respuesta_simulada("Hola", uso=(900, 40))
+        resultado = responder_pregunta("Hola", self.cliente, "gpt-4o-mini")
+        self.assertEqual(resultado["uso"], {"peticiones": 1, "tokens_entrada": 900, "tokens_salida": 40})
+
+    @patch("asistente.chat.ejecutar_herramienta", return_value={"estado": "ok", "resultado": {}})
+    def test_con_herramienta_suma_las_dos_peticiones(self, _):
+        """La segunda petición reenvía todo: su entrada también se paga."""
+        self.cliente.responses.create.side_effect = [
+            respuesta_simulada(elementos=[llamada_simulada()], uso=(1200, 30)),
+            respuesta_simulada("De 19:00 a 21:00.", uso=(1500, 80)),
+        ]
+        resultado = responder_pregunta("Horas baratas", self.cliente, "gpt-4o-mini")
+        self.assertEqual(resultado["uso"], {"peticiones": 2, "tokens_entrada": 2700, "tokens_salida": 110})
+
+    def test_sin_usage_cuenta_cero_tokens_pero_la_peticion(self):
+        """Si la API no manda usage, no se rompe: 0 tokens, pero la petición sí se hizo."""
+        self.cliente.responses.create.return_value = respuesta_simulada("Hola")
+        resultado = responder_pregunta("Hola", self.cliente, "gpt-4o-mini")
+        self.assertEqual(resultado["uso"], {"peticiones": 1, "tokens_entrada": 0, "tokens_salida": 0})
+
+    def test_en_stream_tambien(self):
+        """El uso llega en el evento final del stream; el resultado es el mismo."""
+        self.cliente.responses.create.return_value = eventos_simulados(
+            "Ho", "la", final=respuesta_simulada("Hola", uso=(900, 40)))
+        *_, resultado = responder_pregunta_en_stream("Hola", self.cliente, "gpt-4o-mini")
+        self.assertEqual(resultado["uso"], {"peticiones": 1, "tokens_entrada": 900, "tokens_salida": 40})

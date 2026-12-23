@@ -542,7 +542,11 @@ local, como el comando de consola; el modelo es siempre `gpt-4o-mini`.
 - La memoria vive en la sesión de Django y solo guarda preguntas y respuestas de
   texto, sin llamadas a herramientas ni razonamiento. Se envían los últimos 10
   mensajes (5 turnos): así cada petición tiene un coste acotado.
-- Cada conversación admite 20 preguntas; «Empezar una conversación nueva» borra la memoria.
+- Cada usuario tiene 20 preguntas al día, contadas en la base de datos (`asistente/uso.py`):
+  «Empezar una conversación nueva» o salir y volver a entrar borran la memoria, no el tope.
+- Cada pregunta respondida deja una fila en `UsoChat` con tokens de entrada y salida,
+  peticiones, coste en dólares y herramienta usada, sin la pregunta ni la respuesta.
+  Se ve en `/admin/` (solo lectura). Tras actualizar, ejecuta `uv run python manage.py migrate`.
 - Tras una respuesta la página redirige, para que recargar no repita la consulta.
 - Si OpenAI falla, se explica el error y la memoria queda como estaba.
 - Con JavaScript, la respuesta aparece a trozos según llega (`/asistente/stream/`
@@ -599,10 +603,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 366 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+Actualmente hay 377 pruebas: dieciocho del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, dieciséis de la herramienta de la factura, treinta y una de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, catorce de cuentas de la factura, diez de la página «Mi factura» y dieciocho de la nota de las evals, su trozo trampa y los casos de la factura. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, dieciséis de la herramienta de la factura, treinta y cinco de integración, consola, memoria, streaming, instrucciones y tokens del chat, diecinueve de la vista y el panel del chat, cinco del uso y el coste, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, catorce de cuentas de la factura, diez de la página «Mi factura» y dieciocho de la nota de las evals, su trozo trampa y los casos de la factura. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -668,6 +672,9 @@ src/
         static/energia/planner.css Estilos propios del planificador
     asistente/
         tools.py               Definición y ejecución de las herramientas del chat
+        models.py              UsoChat: tokens y coste de cada pregunta, sin textos
+        uso.py                 Precio del modelo, coste y tope de 20 preguntas al día
+        admin.py               Usos del chat en el administrador, solo lectura
         chat.py                Recorrido pregunta, herramienta y respuesta con OpenAI
         management/commands/chat_demo.py Demostración por consola
         tests/test_tools.py    Argumentos, cálculos, errores y nombres permitidos
