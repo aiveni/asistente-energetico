@@ -2,11 +2,14 @@
 
 import importlib.util
 import json
+from collections import Counter
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
+from asistente import tools
 from asistente.fragments import cargar_fragmentos
 
 RAIZ = Path(__file__).resolve().parents[3]
@@ -135,3 +138,73 @@ class TestTrozoTrampa(SimpleTestCase):
         for trampa in trampas:
             self.assertIn(trampa["copia_vector_de"], ids)
             self.assertNotIn(trampa["id"], ids)
+
+
+def _casos(grupo):
+    """Los casos de casos.json de un grupo."""
+    casos = json.loads((RAIZ / "evals" / "casos.json").read_text(encoding="utf-8"))
+    return [caso for caso in casos if caso.get("grupo") == grupo]
+
+
+class TestPreciosRangoFijos(SimpleTestCase):
+    """Los precios de mentira que sustituyen a Red Eléctrica en las evals de la factura."""
+
+    def test_una_semana_tiene_todas_las_horas_y_los_tres_periodos(self):
+        """7 días × 24 h, y cada periodo con su precio fijo."""
+        precios = ejecutar.precios_rango_fijos(date(2026, 11, 16), date(2026, 11, 22))
+        self.assertEqual(len(precios), 168)
+        self.assertEqual(set(p for _, p in precios), set(ejecutar.PRECIOS_PERIODO_FIJOS.values()))
+
+    def test_el_dia_del_cambio_de_hora_tiene_25_horas(self):
+        """Como los datos de verdad: el 25-10-2026 el reloj se atrasa una hora."""
+        precios = ejecutar.precios_rango_fijos(date(2026, 10, 25), date(2026, 10, 25))
+        self.assertEqual(len(precios), 25)
+
+
+class TestCasosFactura(SimpleTestCase):
+    """Los casos de la factura son coherentes antes de gastar dinero en la API."""
+
+    def setUp(self):
+        """Solo los del grupo factura."""
+        self.casos = _casos("factura")
+
+    def test_hay_casos_de_cada_tipo(self):
+        """Cubren las tres herramientas y también casos en los que debe preguntar."""
+        herramientas = Counter(c.get("herramienta") for c in self.casos)
+        self.assertGreaterEqual(herramientas["revisar_factura"], 5)
+        self.assertGreaterEqual(herramientas["buscar_en_apuntes"], 1)
+        self.assertGreaterEqual(herramientas["buscar_franja_barata"], 1)
+        self.assertGreaterEqual(sum(1 for c in self.casos if c["debe_llamar"] is False), 2)
+
+    def test_los_historiales_alternan_usuario_y_asistente(self):
+        """Un turno es pregunta del usuario + respuesta del asistente, en ese orden."""
+        for caso in self.casos:
+            if "historial" in caso:
+                with self.subTest(caso["id"]):
+                    roles = [m["role"] for m in caso["historial"]]
+                    self.assertEqual(roles, ["user", "assistant"] * (len(roles) // 2))
+                    self.assertTrue(all(m["content"].strip() for m in caso["historial"]))
+
+    @patch("asistente.tools.obtener_precios_rango_con_cache", side_effect=ejecutar.precios_rango_fijos)
+    def test_los_argumentos_esperados_dan_las_cifras_esperadas(self, _):
+        """Con los precios fijos, la herramienta devuelve las cifras que el caso exige al texto.
+
+        Si no fuera así, el caso suspendería aunque el bot lo hiciera perfecto.
+        """
+        for caso in self.casos:
+            if caso.get("herramienta") == "revisar_factura" and caso["argumentos"]:
+                with self.subTest(caso["id"]):
+                    respuesta = tools.ejecutar_herramienta("revisar_factura", caso["argumentos"])
+                    self.assertEqual(respuesta["estado"], "ok")
+                    texto = json.dumps(respuesta, ensure_ascii=False)
+                    for cifra in caso["debe_contener"]:
+                        self.assertIn(cifra.replace(",", "."), texto)
+
+    def test_puntuar_suspende_si_elige_otra_herramienta(self):
+        """«¿Y qué es la punta?» no debe acabar en revisar_factura."""
+        caso = next(c for c in self.casos if c["id"] == "factura_luego_apuntes")
+        resultado = {"respuesta": "BOE-A-2020-1066",
+                     "llamada": {"nombre": "revisar_factura", "argumentos": {}, "resultado": {}}}
+        fallos = puntuar(caso, resultado)
+        self.assertEqual(len(fallos), 1)
+        self.assertIn("buscar_en_apuntes", fallos[0])

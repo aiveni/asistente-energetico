@@ -53,3 +53,5 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 23-12-2026 — enum también vale con números ([10, 20, 30]): en strict, el modelo solo puede elegir uno de esos valores.
 - 23-12-2026 — La descripción de una herramienta es lo que lee el modelo para elegirla: tiene que decir lo que hace de verdad (ni más ni menos), cuándo no usarla y qué hacer si faltan datos. Si promete más, el modelo se lo inventa.
 - 23-12-2026 — Una función de servicio para la web y para el chat (analizar_factura): las cuentas viven en un solo sitio y no pueden dar cifras distintas.
+- 23-12-2026 — Evals de varios turnos: el caso lleva el historial ya escrito (pregunta y respuesta anteriores). Se paga solo el último turno y la prueba no depende de lo que respondiera el modelo antes.
+- 23-12-2026 — Elegir herramienta (tool routing): con varias, las instrucciones dicen qué tipo de pregunta va a cada una («¿cuánto gasto?» → mis cifras; «¿qué es?» → apuntes) y las evals lo comprueban.

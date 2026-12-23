@@ -955,3 +955,26 @@ Paso 3 del alcance corto, parte del motor y del chat.
   `fuente`… se mantienen; solo cambian las que dejaron de ser verdad
   (`coste_referencia_eur` pasa a `coste_eur`).
 
+## La factura en el chat: revisar_factura (23-12-2026)
+
+Paso 4 del alcance corto.
+
+- **Una función para la web y el chat** (`analizar_factura` en
+  `servicios/bill.py`): las cuentas salen de un solo sitio y no pueden dar
+  cifras distintas. La vista solo consulta los precios de Red Eléctrica.
+- **Los datos que pide** (idea de Aitor): los kWh de cada periodo y la tarifa;
+  después, fechas si es PVPC o los tres precios si es por periodos.
+- **La tarifa se pregunta, no se supone:** a diferencia de las 2 h y 1 kW del
+  planificador, suponer PVPC daría euros que no son los del usuario con
+  aspecto de cifra seria.
+- **«No lo sé» es una tarifa (`no_se`):** el reparto en % también es una cifra
+  y el chat no calcula, así que la herramienta lo da sin euros.
+- **El porcentaje es un escenario** (10, 20 o 30 %, 20 por defecto avisando):
+  el usuario no sabe cuánto supone su lavadora. Aceptar «kWh que moverías»
+  queda como idea para el alcance medio.
+- **Sin precios, `None` y no `0`:** con precio único o «no lo sé» los costes y
+  el ahorro van a `None`, para que nadie lea un «0 €» que no es verdad.
+- **Evals de varios turnos con historial escrito:** el caso trae los turnos
+  anteriores ya redactados. Es más barato y estable que encadenar respuestas
+  reales, y mide justo lo que importa: que use los datos de antes y elija la
+  herramienta correcta al cambiar de tema.
