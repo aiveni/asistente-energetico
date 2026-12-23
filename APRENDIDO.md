@@ -60,4 +60,6 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 23-12-2026 — Terciles para pintar precios: ordenar las 24 horas y partirlas en 8 baratas, 8 medias y 8 caras. Es relativo al día, sin umbrales fijos que caduquen.
 - 23-12-2026 — Bloquear la red en las pruebas desde el test runner (parchear httpx.HTTPTransport): si una prueba olvida simular, falla en vez de salir a internet.
 - 23-12-2026 — Caché de estáticos: con DEBUG apagado Django sirve lo que hay en staticfiles; tras cambiar un CSS hay que repetir collectstatic y recargar sin caché (Ctrl+Mayús+R).
+- 23-12-2026 — check --deploy: Django revisa la configuración de producción (HTTPS, cookies seguras, HSTS). Lo que no aplica se silencia en SILENCED_SYSTEM_CHECKS con el motivo escrito al lado.
+- 23-12-2026 — WSGI: el servidor web no usa manage.py; importa `application` de config/wsgi.py, por eso hay que añadir src/ a sys.path a mano.
 

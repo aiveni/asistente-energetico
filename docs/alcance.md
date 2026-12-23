@@ -112,7 +112,7 @@ ampliación, no obligación.
    fuera de alcance.
 6. **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
    ayuda. Se apunta en qué se atascan y se arregla lo importante.
-7. **Publicar en internet:**
+7. 🟡 *(23-12-2026: configuración de producción y guía en `docs/despliegue.md`; PythonAnywhere gratis con SQLite, sin Gunicorn ni PostgreSQL de momento; falta publicarlo y comprobarlo desde fuera)* **Publicar en internet:**
    - configuración de producción (secretos, DEBUG, hosts, HTTPS);
    - elegir alojamiento y coste;
    - Gunicorn, PostgreSQL y caché compartida;

@@ -1023,3 +1023,31 @@ datos después y de pocos en pocos.
 - Las pruebas cortan la red en el runner. La portada pide precios al cargarse y
   una prueba que olvidara simularlo saldría a internet sin avisar.
 
+## Publicar gratis en PythonAnywhere (23-12-2026)
+
+Aitor pidió el coste mínimo. Se compararon:
+
+| Opción | Coste | Problema |
+| --- | --- | --- |
+| PythonAnywhere Beginner | 0 € | Renovar a mano cada mes; solo webs de su lista |
+| Render gratis | 0 € | El disco se borra al reiniciar (se pierden cuentas de SQLite) y su PostgreSQL gratis caduca |
+| PythonAnywhere Developer | 10 €/mes | Ninguno grave, pero no hace falta aún |
+| VPS (Hetzner) | ~5 €/mes | Hay que mantener el servidor: sistema, HTTPS, copias |
+
+Se elige PythonAnywhere gratis. Su lista de webs permitidas incluye
+`apidatos.ree.es` y `api.openai.com`, comprobado en su página el 23-12-2026.
+
+- **SQLite y LocMemCache, sin PostgreSQL ni Gunicorn.** Con un solo proceso y un
+  disco que no se borra, no hace falta caché compartida ni otra base. El paso 7
+  del alcance pedía Gunicorn y PostgreSQL pensando en varios procesos; se
+  retoma si hay tráfico de verdad o se pasa a pgvector.
+- **HTTPS con interruptor (`DJANGO_HTTPS`).** En local y en CI se usa http, así
+  que las cookies seguras y HSTS solo se activan en el servidor. La redirección
+  a HTTPS la hace PythonAnywhere («Force HTTPS») y no Django, para no depender de
+  cómo pasa el proxy el esquema.
+- **El chat sin clave no enseña detalles del servidor.** Antes decía «falta
+  OPENAI_API_KEY en el .env»; ahora dice que aún no está configurado y manda a
+  las páginas que sí funcionan.
+- **`requirements.txt` generado por uv.** PythonAnywhere instala con pip; el
+  archivo sale de `uv.lock`, así que no es otra lista de dependencias.
+

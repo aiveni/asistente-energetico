@@ -28,7 +28,11 @@ def _configuracion():
     """Lee la clave del .env justo cuando hace falta; el modelo es siempre MODELO."""
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
     if not clave:
-        raise ErrorConfiguracion("El chat no está configurado: falta OPENAI_API_KEY en el .env.")
+        # Lo lee cualquier visitante: sin nombres de variables ni archivos del servidor.
+        raise ErrorConfiguracion(
+            "El asistente todavía no está configurado. Mientras tanto puedes usar "
+            "Horas baratas y Mi factura."
+        )
     return clave, MODELO
 
 

@@ -31,6 +31,18 @@ if not DEBUG and not ALLOWED_HOSTS:
         "Define DJANGO_ALLOWED_HOSTS cuando DJANGO_DEBUG sea false."
     )
 
+# Solo en el servidor publicado: la web va siempre por HTTPS. En local y en las
+# pruebas se queda apagado, porque runserver y el cliente de pruebas usan http.
+HTTPS = os.environ.get("DJANGO_HTTPS", "false").strip().lower() == "true"
+if HTTPS:
+    # Las cookies de sesión y CSRF solo viajan cifradas.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # El navegador recuerda un día que solo debe entrar por HTTPS.
+    SECURE_HSTS_SECONDS = 24 * 60 * 60
+    # Los formularios que llegan por https desde nuestros dominios son de confianza.
+    CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS]
+
 
 # Application definition
 
@@ -165,3 +177,12 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# Avisos de check --deploy que no aplican a esta web:
+# - mail.E001: no envía correos (tampoco para recuperar contraseña).
+# - security.W008: la redirección a HTTPS la hace el alojamiento («Force HTTPS»
+#   en PythonAnywhere), no Django.
+# - security.W005 y W021: vive en un subdominio de pythonanywhere.com, así que no
+#   puede incluir otros subdominios en HSTS ni pedir la lista de precarga.
+SILENCED_SYSTEM_CHECKS = ["mail.E001", "security.W008", "security.W005", "security.W021"]

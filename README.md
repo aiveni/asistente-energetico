@@ -157,6 +157,15 @@ Para detener el servidor, pulsa Ctrl+C. Las descargas y actualizaciones necesita
 internet; una copia vigente permite reutilizar los precios. Las pruebas automáticas
 utilizan respuestas simuladas.
 
+## Publicar en internet
+
+La web se publica gratis en PythonAnywhere con SQLite y un solo proceso. Los
+pasos (cuenta, `.env` del servidor, WSGI, renovación mensual) están en
+[docs/despliegue.md](docs/despliegue.md). En el servidor, `DJANGO_HTTPS=true`
+activa las cookies seguras, HSTS y los orígenes CSRF de `DJANGO_ALLOWED_HOSTS`.
+`requirements.txt` sale de `uv export --no-dev --no-hashes --format requirements-txt -o requirements.txt`;
+hay que regenerarlo cuando cambie `uv.lock`.
+
 ## Acceder con una cuenta
 
 El botón «Entrar» abre `/cuentas/login/`. Para crear tu primera cuenta de
