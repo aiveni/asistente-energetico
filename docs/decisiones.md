@@ -1000,3 +1000,26 @@ Paso 5 del alcance corto.
 - **Solo cuentan las respuestas correctas:** si OpenAI falla a mitad, no se
   apunta nada. Se pierde algún céntimo de registro a cambio de no restar
   preguntas por errores que no son del usuario.
+
+## Web más sencilla: la respuesta primero (23-12-2026)
+
+Se miraron webs actuales de precio de la luz y de energía. Las que se entienden
+antes dan la respuesta nada más entrar y la pintan en una tira de colores; piden
+datos después y de pocos en pocos.
+
+- La portada enseña los precios de hoy y lo más barato para 2 horas. Antes no
+  había ninguna cifra sin rellenar un formulario.
+- Barato, medio y caro son terciles del propio día (8 horas de cada). No hay
+  umbrales fijos en €/kWh: un día barato también tiene horas «caras» para ese día,
+  y eso es lo que sirve para decidir cuándo encender algo. Los empates van a la
+  hora más temprana, como en el motor.
+- El color nunca va solo: cada hora lleva su nivel en texto para lectores de
+  pantalla y la franja recomendada tiene borde.
+- Los botones de aparato solo fijan la duración, que se ve y se puede cambiar. No
+  suponen potencia: una lavadora puede gastar el doble que otra y el coste
+  saldría inventado.
+- «Mis consumos» sale del menú y cuelga de «Mi factura»: es para pocos (hace falta
+  el CSV de la distribuidora) y el menú corto se entiende mejor.
+- Las pruebas cortan la red en el runner. La portada pide precios al cargarse y
+  una prueba que olvidara simularlo saldría a internet sin avisar.
+
