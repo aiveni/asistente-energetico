@@ -10,7 +10,8 @@
     <nav class="site-nav" aria-label="Principal">
         <a href="{% url 'web:portada' %}"{% if actual == "web:portada" %} aria-current="page"{% endif %}>Inicio</a>
         <a href="{% url 'energia:planificador' %}"{% if actual == "energia:planificador" %} aria-current="page"{% endif %}>Horas baratas</a>
-        <a href="{% url 'energia:consumos' %}"{% if actual == "energia:consumos" %} aria-current="page"{% endif %}>Mis consumos</a>
+        {# «Mis consumos» (el archivo de la distribuidora) cuelga de «Mi factura»: se enlaza desde ella. #}
+        <a href="{% url 'energia:factura' %}"{% if actual == "energia:factura" or actual == "energia:consumos" %} aria-current="page"{% endif %}>Mi factura</a>
     </nav>
     <div class="account-actions">
         {# Sin JavaScript es un enlace normal a /asistente/; con Alpine abre el panel lateral. #}
