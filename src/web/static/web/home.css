@@ -1,18 +1,31 @@
-/* Portada: solo lo propio de esta página. Botones, tarjetas y avisos vienen de base.css. */
+/* Portada: solo lo propio de esta página. Botones, tarjetas, avisos y la tira vienen de base.css. */
 .home-page { font-size: 16px; }
 
-.home-hero { max-width: 760px; padding: var(--space-8) 0 var(--space-6); }
-.home-lead { max-width: 46ch; margin: var(--space-5) 0 0; font-size: 19px; line-height: 1.65; color: var(--muted); }
+.home-hero h1 { max-width: 12ch; }
+.home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: var(--space-7); padding: var(--space-8) 0 var(--space-7); }
+.home-lead { max-width: 34ch; margin: var(--space-5) 0 0; font-size: 20px; line-height: 1.6; color: var(--muted); }
 
-.home-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
-.home-path { display: flex; flex-direction: column; gap: var(--space-3); }
-.home-path h2 { margin: var(--space-2) 0 0; font-size: 23px; line-height: 1.3; letter-spacing: -.4px; }
-.home-path p { margin: 0; color: var(--muted); line-height: 1.7; }
-.home-path .home-question { color: var(--ink); font-family: var(--font-serif); font-size: 18px; font-style: italic; }
-.home-path-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
+.today-card { box-shadow: var(--shadow-md); }
+.today-card .eyebrow { margin-bottom: var(--space-2); }
+.today-title { margin-bottom: var(--space-5); font-size: 20px; font-weight: 600; line-height: 1.35; }
+.today-title span { display: block; font-family: var(--font-serif); font-size: 34px; font-weight: 400; letter-spacing: -.8px; color: var(--green-deep); }
+.today-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-5) 0 0; }
+.today-facts div { padding: var(--space-3); border-radius: var(--radius-md); background: var(--paper); }
+.today-facts dt { color: var(--muted); font-size: 13px; }
+.today-facts dd { margin: 2px 0 0; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.today-facts small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 500; }
+.today-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-5); }
+.today-footer p { flex: 1 1 200px; margin: 0; color: var(--muted); font-size: 13px; }
+.today-card--empty p { color: var(--muted); }
 
-.home-ask { margin: var(--space-5) 0 0; color: var(--muted); text-align: center; }
-.home-ask a { color: var(--green); font-weight: 600; text-underline-offset: 4px; }
+.home-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.home-path { display: flex; flex-direction: column; gap: var(--space-2); color: inherit; text-decoration: none; }
+.home-path h3 { margin: var(--space-3) 0 0; font-size: 20px; line-height: 1.3; letter-spacing: -.3px; }
+.home-path p { margin: 0; color: var(--muted); line-height: 1.6; }
+.home-path-cta { margin-top: auto; padding-top: var(--space-3); color: var(--green); font-weight: 650; }
+.home-path:hover .home-path-cta { text-decoration: underline; text-underline-offset: 4px; }
+.home-more { margin: var(--space-4) 0 0; color: var(--muted); text-align: center; }
+.home-more a { color: var(--green); font-weight: 600; text-underline-offset: 4px; }
 
 .home-check { margin-top: var(--space-7); }
 .home-check h2 { margin-bottom: var(--space-2); font-size: 18px; }
@@ -29,8 +42,19 @@
 .home-trust ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .home-trust strong { display: block; color: var(--ink); }
 
+@media (max-width: 960px) {
+    .home-hero { grid-template-columns: 1fr; gap: var(--space-5); padding: var(--space-6) 0 var(--space-6); }
+    .home-paths { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 800px) {
-    .home-hero { padding: var(--space-7) 0 var(--space-5); }
     .home-lead { font-size: 17px; }
-    .home-paths, .home-tips-grid, .home-trust ul { grid-template-columns: 1fr; }
+    .home-tips-grid, .home-trust ul { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 520px) {
+    .today-title span { font-size: 28px; }
+    .today-facts { grid-template-columns: 1fr; }
+    .price-strip-hours { gap: 2px; }
+    .price-hour { height: 28px; }
 }

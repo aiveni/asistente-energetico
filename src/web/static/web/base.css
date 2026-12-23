@@ -8,7 +8,7 @@
     --paper: #f6f5ef;          /* fondo de la página */
     --surface: #fffefa;        /* fondo de tarjetas */
     --ink: #173d32;            /* texto principal */
-    --muted: #5b6d62;          /* texto secundario */
+    --muted: #4f6157;          /* texto secundario (contraste AA sobre el fondo) */
     --line: #dce1d6;           /* bordes */
     --green: #245a43;          /* acción principal */
     --green-deep: #153f33;     /* acción principal al pasar el ratón */
@@ -141,6 +141,30 @@ h1 em { color: #57734e; font-weight: 400; }
 .chat-panel-body { flex: 1; overflow-y: auto; padding: 20px; }
 .chat-panel-enter { transition: transform .22s ease-out, opacity .22s; }
 .chat-panel-hidden { transform: translateX(24px); opacity: 0; }
+
+/* Tira de 24 horas (partials/_price_strip.html): barato, medio y caro.
+   El color nunca va solo: las horas marcadas llevan borde y el lector de pantalla oye el nivel. */
+:root { --barato: #7fbf7a; --medio: #edc95e; --caro: #df8a6f; }
+.price-strip-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.price-hour { position: relative; height: 34px; border-radius: 4px; }
+.price-hour--barato { background: var(--barato); }
+.price-hour--medio { background: var(--medio); }
+.price-hour--caro { background: var(--caro); }
+.price-hour.is-marked { box-shadow: inset 0 0 0 2px var(--green-deep); transform: scaleY(1.18); }
+.price-hour.is-now::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--ink); }
+.price-hour.is-dimmed { opacity: .35; }
+.price-strip-scale { display: flex; justify-content: space-between; margin-top: 12px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.price-strip-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+.price-strip-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.dot--barato { background: var(--barato); }
+.dot--medio { background: var(--medio); }
+.dot--caro { background: var(--caro); }
+.dot--marcada { background: transparent; box-shadow: inset 0 0 0 2px var(--green-deep); }
+.level { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; vertical-align: 2px; }
+.level--barato { background: #e3f2dc; color: #2c5a2a; }
+.level--medio { background: #fbf0cc; color: #6b5310; }
+.level--caro { background: #fbe3da; color: #8a3a22; }
 
 @media (max-width: 900px) {
     .page-width { width: calc(100% - 40px); }

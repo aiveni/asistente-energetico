@@ -1,7 +1,12 @@
 """Comprueba la portada, el menú y las páginas informativas sin usar la red."""
 
+from datetime import datetime
+from decimal import Decimal
 from html.parser import HTMLParser
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+import httpx
 
 from django.test import SimpleTestCase
 from django.urls import reverse
@@ -153,9 +158,13 @@ class TestPaginas(SimpleTestCase):
 
     @patch("energia.views.obtener_precios_con_cache")
     def test_menu_marca_la_pagina_actual_y_la_marca_lleva_a_portada(self, consulta):
-        """El menú enlaza tres secciones y marca la abierta; el asistente va en «Preguntar»."""
+        """El menú enlaza tres secciones y marca la abierta; el asistente va en «Preguntar».
+
+        «Mis consumos» no está en el menú: cuelga de «Mi factura», que se marca en su página.
+        """
         portada = reverse("web:portada")
         planificador = reverse("energia:planificador")
+        factura = reverse("energia:factura")
         consumos = reverse("energia:consumos")
         asistente = reverse("asistente:chat")
         self.assertEqual(portada, "/")
@@ -165,10 +174,10 @@ class TestPaginas(SimpleTestCase):
         enlaces_esperados = [
             ("Inicio", portada),
             ("Horas baratas", planificador),
-            ("Mis consumos", consumos),
+            ("Mi factura", factura),
         ]
 
-        for ruta in [portada, planificador, consumos, asistente]:
+        for ruta in [portada, planificador, factura, consumos, asistente]:
             with self.subTest(ruta=ruta):
                 respuesta = self.client.get(ruta)
                 self.assertEqual(respuesta.status_code, 200)
@@ -190,7 +199,8 @@ class TestPaginas(SimpleTestCase):
                 else:
                     self.assertEqual(len(enlaces_actuales), 1)
                     self.assertEqual(enlaces_actuales[0]["atributos"]["aria-current"], "page")
-                    self.assertEqual(enlaces_actuales[0]["atributos"]["href"], ruta)
+                    esperada = factura if ruta == consumos else ruta
+                    self.assertEqual(enlaces_actuales[0]["atributos"]["href"], esperada)
                 preguntar = [
                     enlace for enlace in pagina.enlaces
                     if not enlace["navegacion"] and not enlace["contenido"]
@@ -229,3 +239,53 @@ class TestPaginas(SimpleTestCase):
         ))
         self.assertIn("como-funciona", pagina.identificadores_contenido)
         consulta.assert_not_called()
+
+
+# Precio = (hora + 10) / 100: la hora 0 es la más barata y la 23 la más cara.
+PRECIOS_HOY = {h: Decimal(h + 10) / 100 for h in range(24)}
+LAS_DIEZ = datetime(2026, 12, 23, 10, 15, tzinfo=ZoneInfo("Europe/Madrid"))
+
+
+@patch("web.views.timezone.localtime", return_value=LAS_DIEZ)
+class TestPortadaHoy(SimpleTestCase):
+    """La portada da la respuesta de hoy sin pedir nada, con precios simulados."""
+
+    @patch("web.views.obtener_precios_con_cache", return_value=PRECIOS_HOY)
+    def test_muestra_la_franja_la_tira_y_los_datos_de_hoy(self, consulta, _):
+        """Lo más barato para 2 horas, la tira de 24 horas y ahora / más barata / más cara."""
+        respuesta = self.client.get(reverse("web:portada"))
+
+        consulta.assert_called_once_with("2026-12-23")
+        self.assertContains(respuesta, "de 00:00 a 02:00")
+        self.assertContains(respuesta, 'class="price-hour', count=24)
+        self.assertContains(respuesta, "is-marked", count=2)
+        self.assertContains(respuesta, "is-now", count=1)
+        self.assertContains(respuesta, "Ahora (10:00)")
+        self.assertContains(respuesta, "0,200 €/kWh")   # las 10:00
+        self.assertContains(respuesta, "23:00 <small>0,330 €/kWh</small>")
+        self.assertContains(respuesta, "Fuente: Red Eléctrica")
+
+    @patch("web.views.obtener_precios_con_cache", side_effect=httpx.ConnectError("sin red"))
+    def test_sin_red_ensena_la_portada_sin_cifras(self, consulta, _):
+        """Si Red Eléctrica falla, la portada sigue y no inventa precios."""
+        respuesta = self.client.get(reverse("web:portada"))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "no podemos enseñarte los precios de hoy")
+        self.assertNotContains(respuesta, "price-hour")
+        self.assertNotContains(respuesta, "€/kWh")
+
+    @patch("web.views.obtener_precios_con_cache", return_value={h: Decimal("0.1") for h in range(23)})
+    def test_dia_con_cambio_de_hora_no_se_resume(self, consulta, _):
+        """Un día de 23 horas no se pinta a medias."""
+        respuesta = self.client.get(reverse("web:portada"))
+        self.assertContains(respuesta, "no podemos enseñarte los precios de hoy")
+
+    @patch("web.views.obtener_precios_con_cache", return_value=PRECIOS_HOY)
+    def test_lleva_a_las_tres_tareas(self, consulta, _):
+        """Horas baratas, factura y asistente, más el archivo de consumos aparte."""
+        pagina = AnalizadorPagina(self.client.get(reverse("web:portada")).content.decode())
+        destinos = {e["atributos"].get("href") for e in pagina.enlaces if e["contenido"]}
+        for nombre in ["energia:planificador", "energia:factura", "asistente:chat", "energia:consumos"]:
+            with self.subTest(nombre):
+                self.assertIn(reverse(nombre), destinos)
