@@ -80,3 +80,48 @@ def calcular_ahorro(kwh_punta, porcentaje, precio_punta, precio_valle):
         # Si valle saliera más caro que punta, el ahorro es negativo y no se esconde.
         "ahorro": coste_antes - coste_despues,
     }
+
+
+TARIFAS = ("pvpc", "periodos", "unico", "no_se")
+
+
+def analizar_factura(kwh, tarifa, porcentaje, precios_periodo=None, precios_horarios=None):
+    """Reparto y ahorro de una factura: lo usan la página web y el chat.
+
+    kwh es {"punta", "llano", "valle"} en kWh y porcentaje (0–100) lo que se
+    movería de punta a valle. De dónde salen los precios depende de la tarifa:
+    - "pvpc": precios_horarios [(instante, €/kWh), ...] de Red Eléctrica; se usa
+      la media de cada periodo.
+    - "periodos": precios_periodo {"punta", "llano", "valle"} en €/kWh, los de
+      la factura.
+    - "unico" o "no_se": sin precios. Solo hay reparto de kWh, sin costes ni
+      ahorro, para que nadie lea un «0 €» que no es verdad.
+
+    Devuelve {"tarifa", "reparto", "precios", "porcentaje", "ahorro"}; precios
+    y ahorro son None cuando no hay precios. Lanza ValueError si faltan los
+    precios que pide la tarifa o si la tarifa no existe.
+    """
+    if tarifa == "pvpc":
+        if not precios_horarios:
+            raise ValueError("El PVPC necesita los precios de Red Eléctrica.")
+        precios = precios_medios_por_periodo(precios_horarios)
+    elif tarifa == "periodos":
+        if precios_periodo is None or any(precios_periodo.get(p) is None for p in PERIODOS):
+            raise ValueError("La tarifa por periodos necesita los tres precios.")
+        precios = {periodo: precios_periodo[periodo] for periodo in PERIODOS}
+    elif tarifa in ("unico", "no_se"):
+        reparto = repartir_consumo(kwh, dict.fromkeys(PERIODOS, Decimal("0")))
+        periodos = {periodo: {"kwh": datos["kwh"], "porcentaje": datos["porcentaje"]}
+                    for periodo, datos in reparto["periodos"].items()}
+        return {"tarifa": tarifa, "reparto": {"periodos": periodos, "kwh_total": reparto["kwh_total"]},
+                "precios": None, "porcentaje": porcentaje, "ahorro": None}
+    else:
+        raise ValueError(f"Tarifa desconocida: {tarifa}.")
+
+    return {
+        "tarifa": tarifa,
+        "reparto": repartir_consumo(kwh, precios),
+        "precios": precios,
+        "porcentaje": porcentaje,
+        "ahorro": calcular_ahorro(kwh[PUNTA], porcentaje, precios[PUNTA], precios[VALLE]),
+    }

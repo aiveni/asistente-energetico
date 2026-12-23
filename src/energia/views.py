@@ -13,7 +13,7 @@ from .cache_precios import obtener_precios_con_cache, obtener_precios_rango_con_
 from .consumption_prices import CambioHoraNoAdmitido, estimar_coste_pvpc
 from .forms import ConsumosForm, DesplazamientoForm, FacturaForm, FranjaForm
 from .scenario_context import crear_contexto_comparacion, recuperar_contexto_comparacion
-from .servicios.bill import calcular_ahorro, precios_medios_por_periodo, repartir_consumo
+from .servicios.bill import analizar_factura
 from .servicios.consumption import resumir_consumos
 from .servicios.costs import estimar_coste_energia
 from .servicios.motor import buscar_mejor_franja, comparar_con_hora
@@ -240,22 +240,17 @@ def _calcular_factura(datos):
     """Reúne los precios según la tarifa y devuelve reparto y ahorro para la plantilla."""
     tarifa = datos["tarifa"]
     kwh = {"punta": datos["kwh_punta"], "llano": datos["kwh_llano"], "valle": datos["kwh_valle"]}
-
+    precios_horarios = None
     if tarifa == "pvpc":
         precios_horarios = obtener_precios_rango_con_cache(datos["fecha_inicio"], datos["fecha_fin"])
-        precios = precios_medios_por_periodo(precios_horarios)
-    elif tarifa == "periodos":
-        precios = {"punta": datos["precio_punta"], "llano": datos["precio_llano"],
-                   "valle": datos["precio_valle"]}
-    else:
-        # Precio único: todas las horas cuestan igual. No pedimos el precio porque
-        # solo enseñamos el reparto; con 0 el coste no se muestra ni se usa.
-        precios = {"punta": Decimal("0"), "llano": Decimal("0"), "valle": Decimal("0")}
 
-    resultado = {"tarifa": tarifa, "reparto": repartir_consumo(kwh, precios), "precios": precios,
-                 "porcentaje": datos["porcentaje"], "fecha_inicio": datos["fecha_inicio"],
-                 "fecha_fin": datos["fecha_fin"]}
-    if tarifa != "unico":
-        resultado["ahorro"] = calcular_ahorro(kwh["punta"], datos["porcentaje"],
-                                              precios["punta"], precios["valle"])
+    # Las cuentas están en servicios/bill.py porque el chat usa las mismas.
+    resultado = analizar_factura(
+        kwh, tarifa, datos["porcentaje"],
+        precios_periodo={"punta": datos["precio_punta"], "llano": datos["precio_llano"],
+                         "valle": datos["precio_valle"]},
+        precios_horarios=precios_horarios,
+    )
+    resultado["fecha_inicio"] = datos["fecha_inicio"]
+    resultado["fecha_fin"] = datos["fecha_fin"]
     return resultado
