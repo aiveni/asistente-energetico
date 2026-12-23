@@ -17,7 +17,7 @@
 
 .workspace { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 24px; align-items: start; scroll-margin-top: 20px; }
 
-.search-card { padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; position: sticky; top: 24px; }
+.search-card { padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 
 .section-heading { display: flex; align-items: center; gap: 10px; }
 
@@ -33,7 +33,7 @@
 
 .field--fecha, .field--hora_elegida { grid-column: 1 / -1; }
 
-.field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
+.field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
 
 .field input, .field select { width: 100%; min-height: 47px; padding: 10px 11px; background: var(--surface); border: 1px solid #cdd6c8; border-radius: 7px; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
 
@@ -41,7 +41,7 @@
 
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--error); }
 
-.field-help { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.field-help { margin: 7px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 
 .search-button { width: 100%; margin-top: 26px; min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 8px; padding: 12px 16px; background: var(--green); color: white; cursor: pointer; text-align: left; font-size: 13px; font-weight: 600; transition: background .15s ease; }
 
@@ -63,7 +63,7 @@
 
 .form-alert ul, .field-errors { margin: 0; padding-left: 16px; }
 
-.field-errors { color: var(--error); margin-top: 7px; font-size: 11px; }
+.field-errors { color: var(--error); margin-top: 7px; font-size: 12.5px; }
 
 .results-column { min-width: 0; }
 
@@ -220,3 +220,23 @@ tbody th { font-weight: 500; white-space: nowrap; }
 .comparison p { margin: 0; }
 
 .comparison strong { color: #f7f7eb; font-weight: 600; }
+
+/* Formulario por pasos: qué vas a poner, cuándo y, plegado, lo opcional. */
+.form-step { margin: 0 0 26px; padding: 0; border: 0; min-width: 0; }
+.form-step legend { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 0; font-size: 17px; font-weight: 650; letter-spacing: -.3px; }
+.form-fields--one { grid-template-columns: 1fr; }
+.appliance-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px; border: 1px solid #cdd6c8; border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip span { color: var(--muted); font-weight: 500; }
+.chip:hover { border-color: var(--green); background: var(--selected); }
+.chip[aria-pressed="true"] { border-color: var(--green); background: var(--lime); }
+.chip[aria-pressed="true"] span { color: var(--green-deep); }
+.more-options { margin: 0 0 24px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.more-options summary { cursor: pointer; font-size: 14px; font-weight: 650; }
+.more-options[open] summary { margin-bottom: 18px; }
+.result-strip { margin: 18px 0 8px; }
+/* La tira sobre la tarjeta oscura del resultado: borde claro y textos legibles. */
+.result-card .price-hour.is-marked { box-shadow: inset 0 0 0 2px #fff; }
+.result-card .price-hour.is-dimmed { opacity: .28; }
+.result-card .price-strip-scale, .result-card .price-strip-legend { color: #c9d8c8; }
+.result-card .dot--marcada { box-shadow: inset 0 0 0 2px #fff; }

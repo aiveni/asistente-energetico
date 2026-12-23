@@ -16,6 +16,7 @@ from .scenario_context import crear_contexto_comparacion, recuperar_contexto_com
 from .servicios.bill import analizar_factura
 from .servicios.consumption import resumir_consumos
 from .servicios.costs import estimar_coste_energia
+from .servicios.day_summary import resumir_dia
 from .servicios.motor import buscar_mejor_franja, comparar_con_hora
 from .servicios.scenarios import comparar_desplazamiento
 
@@ -23,6 +24,36 @@ from .servicios.scenarios import comparar_desplazamiento
 def _numero_corto(valor):
     """Escribe un Decimal sin ceros sobrantes y con coma: 2.50 → «2,5», 10 → «10»."""
     return format(valor.normalize(), "f").replace(".", ",")
+
+
+# Botones de aparato del planificador: solo fijan la duración, que se ve y se puede cambiar.
+# La potencia no se supone por aparato: cada modelo gasta distinto.
+APARATOS = [
+    {"nombre": "Lavadora", "horas": 2},
+    {"nombre": "Lavavajillas", "horas": 3},
+    {"nombre": "Secadora", "horas": 2},
+    {"nombre": "Coche eléctrico", "horas": 4},
+]
+
+
+def _tira_del_dia(precios, desde, hasta, inicio, fin):
+    """Las 24 horas para la tira de colores: marca la franja y apaga lo que queda fuera del horario.
+
+    Devuelve None si el día no tiene las 24 horas: entonces solo se ve la tabla.
+    """
+    try:
+        resumen = resumir_dia(precios)
+    except ValueError:
+        return None
+    return [{**h, "texto": f"{h['hora']:02d}:00", "marcada": inicio <= h["hora"] < fin,
+             "fuera": not desde <= h["hora"] < hasta} for h in resumen["horas"]]
+
+
+def _mas_opciones_abiertas(request, formulario):
+    """«Más opciones» se abre si el usuario ya tocó la potencia o su hora, o si tienen errores."""
+    if formulario.is_bound and (formulario["potencia"].errors or formulario["hora_elegida"].errors):
+        return True
+    return request.GET.get("potencia", "") not in ("", "1") or bool(request.GET.get("hora_elegida"))
 
 
 def planificador(request):
@@ -38,6 +69,7 @@ def planificador(request):
     formulario = FranjaForm(request.GET or None)
     resultado = None
     detalle_precios = []
+    tira = None
 
     if formulario.is_valid():
         datos = formulario.cleaned_data
@@ -81,6 +113,7 @@ def planificador(request):
                 "disponible_desde": datos["inicio"],
                 "disponible_hasta": datos["fin"],
             }
+            tira = _tira_del_dia(precios, datos["inicio"], datos["fin"], hora, hora + duracion)
             # La tabla muestra solo el horario pedido y destaca las horas elegidas.
             detalle_precios = [
                 {
@@ -99,6 +132,9 @@ def planificador(request):
             "formulario": formulario,
             "resultado": resultado,
             "detalle_precios": detalle_precios,
+            "tira": tira,
+            "aparatos": APARATOS,
+            "mas_opciones": _mas_opciones_abiertas(request, formulario),
         },
     )
 
