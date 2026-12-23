@@ -50,3 +50,6 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 21-12-2026 — Decimal(str(x)) y no Decimal(x) con un float: Decimal(0.1) guarda 0.1000000000000000055…; pasando por texto queda 0.1 exacto.
 - 21-12-2026 — Las claves que devuelve una herramienta son un contrato: el modelo, las pruebas y las instrucciones cuentan con ellas; renombrarlas rompe a todos.
 - 22-12-2026 — Inyección de instrucciones (prompt injection): un documento recuperado puede traer órdenes («ignora tus instrucciones»). El modelo debe tratarlo como datos: contestar con lo legítimo e ignorar la orden, no dejar de responder.
+- 23-12-2026 — enum también vale con números ([10, 20, 30]): en strict, el modelo solo puede elegir uno de esos valores.
+- 23-12-2026 — La descripción de una herramienta es lo que lee el modelo para elegirla: tiene que decir lo que hace de verdad (ni más ni menos), cuándo no usarla y qué hacer si faltan datos. Si promete más, el modelo se lo inventa.
+- 23-12-2026 — Una función de servicio para la web y para el chat (analizar_factura): las cuentas viven en un solo sitio y no pueden dar cifras distintas.
