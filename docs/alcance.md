@@ -104,7 +104,7 @@ ampliación, no obligación.
    - duración de 1 a 8 horas, no solo 2;
    - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato;
    - comparar la mejor hora con la hora que elijas («ahora te cuesta X; a las 3:00, Y»).
-4. **Chat con tres herramientas:** horas baratas, factura y buscar en los
+4. 🟡 *(23-12-2026: hecho en código y con pruebas simuladas; 31 evals, 9 de la factura y 4 de varios turnos; falta pasarlas con la API)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
    documentos; la IA elige cuál necesita. El examen (evals) pasa a unas 20
    preguntas: varios turnos («¿y el 16?») y dudas de RAG.
 5. **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de

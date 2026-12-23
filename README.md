@@ -22,7 +22,7 @@ perfil comercial definido para avanzar.
 | --- | --- | --- |
 | Planificador | Elegir de 1 a 8 horas seguidas más baratas para un aparato de la potencia indicada y compararlas con tu hora. | Funcional en local. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Recorrido local comprobado por Aitor; contraste con otros datos e integración en CI pendientes. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y las herramientas del planificador (de 1 a 8 h, potencia y comparación con tu hora) y de los apuntes (RAG); 22 evals con precios ficticios. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y tres herramientas: planificador (de 1 a 8 h, potencia y comparación con tu hora), revisar tu factura y apuntes (RAG); 31 evals con precios ficticios, algunas de varios turnos. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 
@@ -462,6 +462,18 @@ El resultado indica 19:00–21:00 y 0.20 € para 1 kW durante dos horas (2 kWh)
 empezar a las 18:00 costaría 0.32 €, un ahorro de 0.12 €. Los precios de este ensayo son ficticios. El JSON
 es un contrato interno; el modelo recibe esos datos para explicarlos con lenguaje cotidiano.
 
+### Revisar la factura desde el chat
+
+`revisar_factura` recibe los kWh de punta, llano y valle, la tarifa (`pvpc`,
+`periodos`, `unico` o `no_se`), las fechas (solo PVPC), los tres precios (solo
+por periodos) y el porcentaje que se movería a valle (10, 20 o 30). El
+ejecutor comprueba lo que el esquema no puede impedir (PVPC sin fechas, precios
+a medias, fechas futuras o fuera de 7 a 70 días) y llama a
+`energia.servicios.bill.analizar_factura`, la misma función que usa
+`/factura/`. Con precio único o «no lo sé» devuelve solo el reparto, sin euros.
+Si el usuario no dice su tarifa, el chat se la pregunta; si no dice el
+porcentaje, usa 20 % y lo avisa.
+
 ## Probar function calling desde la consola
 
 Se utiliza el SDK oficial `openai`, declarado en `pyproject.toml` y fijado en
@@ -564,7 +576,13 @@ herramienta, con qué argumentos y qué debe o no debe aparecer en el texto.
 uv run python evals/ejecutar.py        # todos los casos
 uv run python evals/ejecutar.py rag    # solo los de los apuntes (RAG)
 uv run python evals/ejecutar.py horas  # solo los de horas baratas
+uv run python evals/ejecutar.py factura  # revisar la factura y elegir herramienta
 ```
+
+Algunos casos traen `historial`: los turnos anteriores ya escritos, para probar
+preguntas como «¿y si moviera un 30 %?» o «¿y qué es la punta?» sin pagar los
+turnos de antes. Las facturas PVPC usan precios fijos por periodo en vez de
+Red Eléctrica.
 
 Pide confirmación antes de empezar: usa la API de pago (hasta dos peticiones por
 caso). Los casos del RAG necesitan antes `crear_embeddings` y muestran la
@@ -581,10 +599,10 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 333 pruebas: dieciocho del motor, veintidós del adaptador, once de la
+Actualmente hay 366 pruebas: dieciocho del motor, veintidós del adaptador, once de la
 consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
-trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, veintiséis de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, ocho de cuentas de la factura, diez de la página «Mi factura» y doce de la nota de las evals y su trozo trampa. Las de autenticación y las de la vista del chat usan `TestCase` y
+trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, dieciséis de la herramienta de la factura, treinta y una de integración, consola, memoria, streaming e instrucciones del chat, diecisiete de la vista y el panel del chat, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, catorce de cuentas de la factura, diez de la página «Mi factura» y dieciocho de la nota de las evals, su trozo trampa y los casos de la factura. Las de autenticación y las de la vista del chat usan `TestCase` y
 una base temporal con usuarios ficticios; no crean cuentas en la base local. Las otras pruebas web
 usan `SimpleTestCase`. El comando prepara la configuración de Django para ejecutarlas.
 
@@ -649,7 +667,7 @@ src/
         templates/energia/     Plantillas de esta aplicación
         static/energia/planner.css Estilos propios del planificador
     asistente/
-        tools.py               Definición y ejecución de la herramienta del planificador
+        tools.py               Definición y ejecución de las herramientas del chat
         chat.py                Recorrido pregunta, herramienta y respuesta con OpenAI
         management/commands/chat_demo.py Demostración por consola
         tests/test_tools.py    Argumentos, cálculos, errores y nombres permitidos
@@ -834,7 +852,7 @@ no certifica la fecha de última publicación de los datos en la fuente.
 ## Próximos pasos
 
 1. Guardar los cambios revisados y comprobar la CI remota cuando se autorice su subida.
-2. Añadir a las evals casos de varios turnos («¿y mañana?») para medir la memoria.
+2. Pasar las evals con la API (`rag`, `horas` y `factura`) y ajustar el umbral del RAG.
 3. Mostrar la respuesta del chat poco a poco (streaming).
 4. Ampliar el chat hacia los consumos validados y contrastar el prototipo con otros datos; publicación y autoconsumo quedan para después.
 

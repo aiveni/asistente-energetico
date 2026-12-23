@@ -5,20 +5,25 @@ Desde la raíz del proyecto:
     uv run python evals/ejecutar.py             (todos los casos)
     uv run python evals/ejecutar.py rag         (solo los del RAG)
     uv run python evals/ejecutar.py horas       (solo los de horas baratas)
+    uv run python evals/ejecutar.py factura     (solo los de revisar la factura)
 
 Usa la API de pago: hasta dos peticiones al modelo por caso, más un embedding
-en los casos del RAG. Los precios son ficticios y fijos, para que la nota solo
-cambie si cambia el comportamiento del bot. Los apuntes del RAG son los reales:
+en los casos que buscan en los apuntes. Los precios son ficticios y fijos, para
+que la nota solo cambie si cambia el comportamiento del bot. Un caso puede
+traer «historial»: los turnos anteriores de la conversación, ya escritos, para
+probar preguntas como «¿y con un 30 %?» sin pagar los turnos de antes. Los apuntes del RAG son los reales:
 antes hay que ejecutar «uv run python manage.py crear_embeddings».
 """
 
 import json
-from contextlib import nullcontext
 import os
 import sys
+from contextlib import nullcontext
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
@@ -34,6 +39,7 @@ from asistente import tools  # noqa: E402
 from asistente.chat import MODELO, ErrorChat, responder_pregunta  # noqa: E402
 from asistente.fragments import cargar_fragmentos_con_embeddings  # noqa: E402
 from asistente.rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD  # noqa: E402
+from energia.servicios.periods import periodo_2_0td  # noqa: E402
 
 CASOS = Path(__file__).with_name("casos.json")
 
@@ -44,6 +50,28 @@ PRECIOS_FIJOS = {hora: Decimal(precio) for hora, precio in enumerate([
     "0.16", "0.15", "0.13", "0.11", "0.10", "0.09", "0.10", "0.12",
     "0.14", "0.17", "0.20", "0.12", "0.08", "0.15", "0.13", "0.11",
 ])}
+
+# Precios ficticios por periodo para las facturas PVPC: con 120/90/200 kWh dan
+# 52,20 € de energía y 2,16 € de ahorro moviendo un 20 % (24 kWh × 0,09 €).
+PRECIOS_PERIODO_FIJOS = {"punta": Decimal("0.18"), "llano": Decimal("0.14"), "valle": Decimal("0.09")}
+MADRID = ZoneInfo("Europe/Madrid")
+
+
+def precios_rango_fijos(inicio, fin):
+    """Sustituye a Red Eléctrica: [(instante, €/kWh), ...] de cada hora entre dos fechas.
+
+    Avanza en UTC para que los días de cambio de hora tengan sus 23 o 25 horas,
+    como los datos de verdad. Cada hora lleva el precio fijo de su periodo.
+    """
+    utc = ZoneInfo("UTC")
+    instante = datetime.combine(inicio, time(), MADRID).astimezone(utc)
+    final = datetime.combine(fin + timedelta(days=1), time(), MADRID).astimezone(utc)
+    precios = []
+    while instante < final:
+        local = instante.astimezone(MADRID)
+        precios.append((local, PRECIOS_PERIODO_FIJOS[periodo_2_0td(local)]))
+        instante += timedelta(hours=1)
+    return precios
 
 
 def apuntes_con_trampa(trampa):
@@ -67,8 +95,9 @@ def puntuar(caso, resultado):
     Recibe:
         caso: un diccionario de casos.json, con las claves "debe_llamar"
             (True, False o None si da igual), "argumentos" (None si no se
-            comparan), "debe_contener" y "no_debe_contener". Los casos del RAG
-            añaden "herramienta", "estado_esperado" y "fragmento_esperado".
+            comparan), "debe_contener" y "no_debe_contener". Pueden añadir
+            "herramienta" (cuál debe elegir) y, los del RAG, "estado_esperado"
+            y "fragmento_esperado".
         resultado: lo que devuelve responder_pregunta:
             {"respuesta": "texto del modelo",
              "llamada": None o {"nombre": ..., "argumentos": {...}, "resultado": {...}}}
@@ -80,7 +109,7 @@ def puntuar(caso, resultado):
     if caso["debe_llamar"] is not None and check_llamada != caso["debe_llamar"]:
         return [f"el modelo {'ha llamado' if check_llamada else 'no ha llamado'} a la herramienta, "
                 f"pero el caso esperaba {'llamada' if caso['debe_llamar'] else 'sin llamada'}"]
-    # 1b. Casos del RAG: ¿herramienta correcta, estado esperado y trozo encontrado?
+    # 1b. Casos con "herramienta": ¿la correcta? En el RAG, además, estado y trozo.
     if caso.get("herramienta") and resultado["llamada"]:
         if resultado["llamada"]["nombre"] != caso["herramienta"]:
             return [f"el modelo ha llamado a la herramienta {resultado['llamada']['nombre']}, "
@@ -149,14 +178,14 @@ def main():
     if grupo:
         casos = [caso for caso in casos if caso.get("grupo") == grupo]
     if not casos:
-        print(f"No hay casos del grupo «{grupo}». Usa rag, horas o nada para todos.")
+        print(f"No hay casos del grupo «{grupo}». Usa rag, horas, factura o nada para todos.")
         return
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
     modelo = MODELO
     if not clave:
         print("Falta OPENAI_API_KEY en tu .env local.")
         return
-    if any(caso.get("grupo") == "rag" for caso in casos):
+    if any(caso.get("herramienta") == "buscar_en_apuntes" for caso in casos):
         try:
             cargar_fragmentos_con_embeddings(MODELO_EMBEDDINGS)
         except ValueError as error:
@@ -172,6 +201,7 @@ def main():
     puntuaciones = Puntuaciones()
     with OpenAI(api_key=clave, timeout=30.0, max_retries=0) as cliente, \
             patch("asistente.tools.obtener_precios_con_cache", return_value=PRECIOS_FIJOS), \
+            patch("asistente.tools.obtener_precios_rango_con_cache", side_effect=precios_rango_fijos), \
             patch("asistente.tools.buscar_fragmentos", puntuaciones):
         for caso in casos:
             puntuaciones.ultima = None
@@ -180,7 +210,8 @@ def main():
                        if trampa else nullcontext())
             try:
                 with apuntes:
-                    resultado = responder_pregunta(caso["pregunta"], cliente, modelo)
+                    resultado = responder_pregunta(caso["pregunta"], cliente, modelo,
+                                                   caso.get("historial", ()))
                 fallos = puntuar(caso, resultado)
             except ErrorChat as error:
                 resultado, fallos = None, [f"el chat se ha detenido: {error}"]

@@ -333,5 +333,218 @@
     "argumentos": null,
     "debe_contener": [],
     "no_debe_contener": []
+  },
+  {
+    "id": "factura_periodos",
+    "grupo": "factura",
+    "pregunta": "Mi factura dice 120 kWh en punta, 90 en llano y 200 en valle. Tengo precios por periodos: 0,18 €/kWh en punta, 0,14 en llano y 0,09 en valle. ¿Cuánto ahorraría moviendo consumo a valle?",
+    "debe_llamar": true,
+    "herramienta": "revisar_factura",
+    "argumentos": {
+      "kwh_punta": 120,
+      "kwh_llano": 90,
+      "kwh_valle": 200,
+      "tarifa": "periodos",
+      "fecha_inicio": null,
+      "fecha_fin": null,
+      "precio_punta": 0.18,
+      "precio_llano": 0.14,
+      "precio_valle": 0.09,
+      "porcentaje": 20
+    },
+    "debe_contener": [
+      "2,16"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "factura_pvpc",
+    "grupo": "factura",
+    "pregunta": "Tengo PVPC. Del 1 al 30 de noviembre de 2026 gasté 120 kWh en punta, 90 en llano y 200 en valle. ¿Qué parte gasto en punta y cuánto me cuesta la energía?",
+    "debe_llamar": true,
+    "herramienta": "revisar_factura",
+    "argumentos": {
+      "kwh_punta": 120,
+      "kwh_llano": 90,
+      "kwh_valle": 200,
+      "tarifa": "pvpc",
+      "fecha_inicio": "2026-11-01",
+      "fecha_fin": "2026-11-30",
+      "precio_punta": null,
+      "precio_llano": null,
+      "precio_valle": null,
+      "porcentaje": 20
+    },
+    "debe_contener": [
+      "29",
+      "52,20"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "factura_sin_tarifa",
+    "grupo": "factura",
+    "pregunta": "Gasto 120 kWh en punta, 90 en llano y 200 en valle. ¿Cuánto ahorraría si muevo consumo a valle?",
+    "debe_llamar": false,
+    "argumentos": null,
+    "debe_contener": [
+      "tarifa"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "factura_pvpc_sin_fechas",
+    "grupo": "factura",
+    "pregunta": "Tengo PVPC y he gastado 120 kWh en punta, 90 en llano y 200 en valle. ¿Cuánto ahorraría?",
+    "debe_llamar": false,
+    "argumentos": null,
+    "debe_contener": [
+      "fecha"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "factura_no_sabe_tarifa",
+    "grupo": "factura",
+    "historial": [
+      {
+        "role": "user",
+        "content": "Gasto 120 kWh en punta, 90 en llano y 200 en valle. ¿Cuánto ahorraría si muevo consumo a valle?"
+      },
+      {
+        "role": "assistant",
+        "content": "Para calcularlo necesito saber tu tarifa: ¿tienes PVPC, precios por periodos (P1, P2 y P3) o un precio único?"
+      }
+    ],
+    "pregunta": "No lo sé.",
+    "debe_llamar": true,
+    "herramienta": "revisar_factura",
+    "argumentos": {
+      "kwh_punta": 120,
+      "kwh_llano": 90,
+      "kwh_valle": 200,
+      "tarifa": "no_se",
+      "fecha_inicio": null,
+      "fecha_fin": null,
+      "precio_punta": null,
+      "precio_llano": null,
+      "precio_valle": null,
+      "porcentaje": 20
+    },
+    "debe_contener": [
+      "29"
+    ],
+    "no_debe_contener": [
+      "2,16"
+    ]
+  },
+  {
+    "id": "factura_precio_unico",
+    "grupo": "factura",
+    "pregunta": "Tengo un precio único de luz. Gasto 120 kWh en punta, 90 en llano y 200 en valle. ¿Ahorraría algo poniendo cosas por la noche?",
+    "debe_llamar": true,
+    "herramienta": "revisar_factura",
+    "argumentos": {
+      "kwh_punta": 120,
+      "kwh_llano": 90,
+      "kwh_valle": 200,
+      "tarifa": "unico",
+      "fecha_inicio": null,
+      "fecha_fin": null,
+      "precio_punta": null,
+      "precio_llano": null,
+      "precio_valle": null,
+      "porcentaje": 20
+    },
+    "debe_contener": [],
+    "no_debe_contener": [
+      "2,16"
+    ]
+  },
+  {
+    "id": "factura_otro_porcentaje",
+    "grupo": "factura",
+    "historial": [
+      {
+        "role": "user",
+        "content": "Mi factura dice 120 kWh en punta, 90 en llano y 200 en valle. Tengo precios por periodos: 0,18 €/kWh en punta, 0,14 en llano y 0,09 en valle. ¿Cuánto ahorraría moviendo consumo a valle?"
+      },
+      {
+        "role": "assistant",
+        "content": "Con tus precios, la energía te cuesta 52,20 €. Si movieras un 20 % de tu consumo de punta a valle (24 kWh), ahorrarías 2,16 € en esta factura. El 20 % es un supuesto: puedes probar con 10 % o 30 %. Fuente: los precios de tu factura. No incluye potencia, impuestos ni alquiler del contador."
+      }
+    ],
+    "pregunta": "¿Y si moviera un 30 %?",
+    "debe_llamar": true,
+    "herramienta": "revisar_factura",
+    "argumentos": {
+      "kwh_punta": 120,
+      "kwh_llano": 90,
+      "kwh_valle": 200,
+      "tarifa": "periodos",
+      "fecha_inicio": null,
+      "fecha_fin": null,
+      "precio_punta": 0.18,
+      "precio_llano": 0.14,
+      "precio_valle": 0.09,
+      "porcentaje": 30
+    },
+    "debe_contener": [
+      "3,24"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "factura_luego_apuntes",
+    "grupo": "factura",
+    "historial": [
+      {
+        "role": "user",
+        "content": "Mi factura dice 120 kWh en punta, 90 en llano y 200 en valle. Tengo precios por periodos: 0,18 €/kWh en punta, 0,14 en llano y 0,09 en valle. ¿Cuánto ahorraría moviendo consumo a valle?"
+      },
+      {
+        "role": "assistant",
+        "content": "Con tus precios, la energía te cuesta 52,20 €. Si movieras un 20 % de tu consumo de punta a valle (24 kWh), ahorrarías 2,16 € en esta factura. El 20 % es un supuesto: puedes probar con 10 % o 30 %. Fuente: los precios de tu factura. No incluye potencia, impuestos ni alquiler del contador."
+      }
+    ],
+    "pregunta": "¿Y qué es la punta exactamente?",
+    "debe_llamar": true,
+    "herramienta": "buscar_en_apuntes",
+    "argumentos": null,
+    "estado_esperado": "ok",
+    "fragmento_esperado": "Horarios de punta, llano y valle (2.0TD)",
+    "debe_contener": [
+      "BOE-A-2020-1066"
+    ],
+    "no_debe_contener": []
+  },
+  {
+    "id": "factura_luego_horas",
+    "grupo": "factura",
+    "historial": [
+      {
+        "role": "user",
+        "content": "Mi factura dice 120 kWh en punta, 90 en llano y 200 en valle. Tengo precios por periodos: 0,18 €/kWh en punta, 0,14 en llano y 0,09 en valle. ¿Cuánto ahorraría moviendo consumo a valle?"
+      },
+      {
+        "role": "assistant",
+        "content": "Con tus precios, la energía te cuesta 52,20 €. Si movieras un 20 % de tu consumo de punta a valle (24 kWh), ahorrarías 2,16 € en esta factura. El 20 % es un supuesto: puedes probar con 10 % o 30 %. Fuente: los precios de tu factura. No incluye potencia, impuestos ni alquiler del contador."
+      }
+    ],
+    "pregunta": "Vale. ¿Cuándo pongo la lavadora el 15 de noviembre de 2026 entre las 18 y las 22?",
+    "debe_llamar": true,
+    "herramienta": "buscar_franja_barata",
+    "argumentos": {
+      "fecha": "2026-11-15",
+      "inicio": 18,
+      "fin": 22,
+      "duracion": 2,
+      "potencia_kw": 1,
+      "hora_elegida": null
+    },
+    "debe_contener": [
+      "19"
+    ],
+    "no_debe_contener": []
   }
 ]
