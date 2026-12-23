@@ -1,6 +1,6 @@
 {% comment %}
 Tira de 24 horas de colores: barato (verde), medio (amarillo) y caro (rojo).
-Recibe «horas»: lista de {"hora", "texto", "precio", "nivel", "marcada", "ahora"}
+Recibe «horas»: lista de {"hora", "texto", "precio", "nivel", "marcada", "ahora", "fuera"}
 y opcionalmente «titulo» para el lector de pantalla.
 El color no es la única pista: cada hora lleva su nivel en texto para lectores
 de pantalla y las horas marcadas tienen borde, no solo otro tono.
@@ -8,9 +8,9 @@ de pantalla y las horas marcadas tienen borde, no solo otro tono.
 <div class="price-strip">
     <ol class="price-strip-hours" aria-label="{{ titulo|default:'Precio de cada hora' }}">
         {% for h in horas %}
-        <li class="price-hour price-hour--{{ h.nivel }}{% if h.marcada %} is-marked{% endif %}{% if h.ahora %} is-now{% endif %}"
+        <li class="price-hour price-hour--{{ h.nivel }}{% if h.marcada %} is-marked{% endif %}{% if h.ahora %} is-now{% endif %}{% if h.fuera %} is-dimmed{% endif %}"
             title="{{ h.texto }} · {{ h.precio|floatformat:3 }} €/kWh">
-            <span class="sr-only">{{ h.texto }}: {{ h.precio|floatformat:3 }} €/kWh, {{ h.nivel }}{% if h.marcada %}, recomendada{% endif %}{% if h.ahora %}, ahora{% endif %}</span>
+            <span class="sr-only">{{ h.texto }}: {{ h.precio|floatformat:3 }} €/kWh, {{ h.nivel }}{% if h.marcada %}, recomendada{% endif %}{% if h.ahora %}, ahora{% endif %}{% if h.fuera %}, fuera de tu horario{% endif %}</span>
         </li>
         {% endfor %}
     </ol>

@@ -61,6 +61,9 @@ class FranjaForm(forms.Form):
         required=False,
         empty_value=None,
         help_text="Horas seguidas que funciona el aparato.",
+        # Los botones de aparato de la plantilla cambian este valor con Alpine.
+        # Si se cambia a mano, ya no hay aparato marcado.
+        widget=forms.Select(attrs={"x-model": "duracion", "@change": "aparato = ''"}),
     )
     potencia = forms.DecimalField(
         label="Potencia (kW)",

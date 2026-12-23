@@ -446,3 +446,49 @@ class TestPlanificador(SimpleTestCase):
         filas = respuesta.context["detalle_precios"]
         self.assertEqual([fila["fin"] for fila in filas], [23, 24])
         self.assertTrue(all(fila["seleccionada"] for fila in filas))
+
+
+# Un día completo: precio = (hora + 10) / 100, la hora 0 es la más barata.
+DIA_COMPLETO = {h: Decimal(h + 10) / 100 for h in range(24)}
+
+
+@patch("energia.views.obtener_precios_con_cache", return_value=DIA_COMPLETO)
+class TestPlanificadorSencillo(SimpleTestCase):
+    """El formulario por pasos, los atajos de aparato y la tira de 24 horas del resultado."""
+
+    def test_sin_buscar_muestra_los_aparatos_y_pliega_las_opciones(self, consulta):
+        """Los atajos solo fijan horas; potencia y hora pensada quedan en «Más opciones», cerrado."""
+        respuesta = self.client.get(reverse("energia:planificador"))
+
+        self.assertContains(respuesta, 'class="chip"', count=4)
+        self.assertContains(respuesta, "Lavavajillas <span>3 h</span>")
+        self.assertContains(respuesta, '<details class="more-options">')
+        self.assertNotContains(respuesta, "price-hour")
+        consulta.assert_not_called()
+
+    def test_el_resultado_pinta_la_tira_con_la_franja_y_el_horario(self, consulta):
+        """De 18 a 22, 2 horas: se marcan 18 y 19 y quedan apagadas las 20 horas fuera del horario."""
+        respuesta = self.client.get(reverse("energia:planificador"),
+                                    {"fecha": "2026-11-15", "inicio": "18", "fin": "22"})
+
+        self.assertContains(respuesta, 'class="price-hour', count=24)
+        self.assertContains(respuesta, "is-marked", count=2)
+        self.assertContains(respuesta, "is-dimmed", count=20)
+        self.assertContains(respuesta, "18:00: 0,280 €/kWh, caro, recomendada")
+
+    def test_dia_incompleto_sin_tira_pero_con_resultado(self, consulta):
+        """Si faltan horas del día, se ve la franja y la tabla, sin tira a medias."""
+        consulta.return_value = {h: DIA_COMPLETO[h] for h in range(18, 22)}
+        respuesta = self.client.get(reverse("energia:planificador"),
+                                    {"fecha": "2026-11-15", "inicio": "18", "fin": "22"})
+
+        self.assertContains(respuesta, "Franja recomendada")
+        self.assertNotContains(respuesta, "price-hour")
+
+    def test_mas_opciones_se_abre_si_ya_las_usaste(self, consulta):
+        """Con una hora pensada o una potencia distinta de 1, el usuario las ve al volver."""
+        for extra in ({"hora_elegida": "19"}, {"potencia": "2,5"}):
+            with self.subTest(extra=extra):
+                respuesta = self.client.get(reverse("energia:planificador"),
+                                            {"fecha": "2026-11-15", "inicio": "18", "fin": "22", **extra})
+                self.assertContains(respuesta, '<details class="more-options" open>')

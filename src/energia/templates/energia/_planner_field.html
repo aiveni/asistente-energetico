@@ -1,0 +1,11 @@
+{# Un campo del planificador con su etiqueta, errores y ayuda. Recibe «campo». #}
+<div class="field field--{{ campo.name }}">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.errors %}
+        <ul class="field-errors" id="{{ campo.auto_id }}_error" role="alert">
+            {% for error in campo.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+    {% if campo.help_text %}<p class="field-help" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>{% endif %}
+</div>
