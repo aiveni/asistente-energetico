@@ -212,6 +212,7 @@ def _recorrido(pregunta, cliente, modelo, historial_previo, en_stream):
     llamadas = [elemento for elemento in respuesta.output if elemento.type == "function_call"]
     if len(llamadas) > 1:
         raise ErrorChat("Esta versión permite una sola llamada a la herramienta por pregunta.")
+    resultado_uso = {"peticiones": 0, "tokens_entrada": 0, "tokens_salida": 0}
 
     llamada_realizada = None
     if llamadas:
@@ -225,6 +226,7 @@ def _recorrido(pregunta, cliente, modelo, historial_previo, en_stream):
         llamada_realizada = {
             "nombre": llamada.name, "argumentos": argumentos, "resultado": resultado,
         }
+        _actualizar_uso(resultado_uso, respuesta.usage)
 
         # Se conservan también los elementos de razonamiento del SDK. El call_id
         # relaciona el resultado de Python con la llamada que lo solicitó.
@@ -237,7 +239,16 @@ def _recorrido(pregunta, cliente, modelo, historial_previo, en_stream):
         respuesta = yield from _pedir(cliente, modelo, historial, instrucciones, False, en_stream)
         if any(elemento.type == "function_call" for elemento in respuesta.output):
             raise ErrorChat("El modelo ha solicitado más herramientas de las permitidas.")
-
+    _actualizar_uso(resultado_uso, respuesta.usage)
     if not respuesta.output_text.strip():
         raise ErrorChat("El modelo no ha devuelto una respuesta de texto.")
-    return {"respuesta": respuesta.output_text, "llamada": llamada_realizada}
+    return {"respuesta": respuesta.output_text, "llamada": llamada_realizada, "uso": resultado_uso}
+
+
+def _actualizar_uso(uso, usage):
+    """Suma una petición a uso y, si la API mandó usage, también sus tokens."""
+    # La petición se ha hecho (y pagado) aunque no venga usage: se cuenta siempre.
+    uso["peticiones"] += 1
+    if usage is not None:
+        uso["tokens_entrada"] += usage.input_tokens
+        uso["tokens_salida"] += usage.output_tokens

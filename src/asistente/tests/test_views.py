@@ -2,19 +2,33 @@
 
 import json
 import os
+from datetime import timedelta
 from unittest.mock import patch
 
 import httpx2
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from openai import APIConnectionError, APIStatusError
 
 from asistente.chat import ErrorChat
-from asistente.views import CLAVE_HISTORIAL, CLAVE_PREGUNTAS, MAXIMO_PREGUNTAS
+from asistente.models import UsoChat
+from asistente.uso import MAXIMO_PREGUNTAS_DIA
+from asistente.views import CLAVE_HISTORIAL
 
 PREGUNTA = "Dos horas baratas el 15 de noviembre de 2026 entre las 18 y las 22."
-RESPUESTA = {"respuesta": "La franja más barata es de 19:00 a 21:00.", "llamada": None}
+USO = {"peticiones": 1, "tokens_entrada": 1000, "tokens_salida": 100}
+RESPUESTA = {"respuesta": "La franja más barata es de 19:00 a 21:00.", "llamada": None, "uso": USO}
+
+
+def gastar_preguntas(usuario, cuantas=MAXIMO_PREGUNTAS_DIA):
+    """Apunta preguntas de hoy en la base de datos de pruebas, como si ya las hubiera hecho."""
+    UsoChat.objects.bulk_create([
+        UsoChat(usuario=usuario, modelo="gpt-4o-mini", peticiones=1,
+                tokens_entrada=1, tokens_salida=1, coste_usd=0)
+        for _ in range(cuantas)
+    ])
 
 
 class TestVistaChat(TestCase):
@@ -57,7 +71,7 @@ class TestVistaChat(TestCase):
         respuesta = self.client.get(self.url)
         self.assertTemplateUsed(respuesta, "asistente/conversation.html")
         self.assertContains(respuesta, 'name="pregunta"')
-        self.assertContains(respuesta, f"Te quedan {MAXIMO_PREGUNTAS} preguntas")
+        self.assertContains(respuesta, f"Te quedan {MAXIMO_PREGUNTAS_DIA} preguntas hoy")
         consultar.assert_not_called()
 
     @patch("asistente.views._consultar_modelo", return_value=RESPUESTA)
@@ -72,7 +86,8 @@ class TestVistaChat(TestCase):
             {"role": "assistant", "content": RESPUESTA["respuesta"]},
         ]
         self.assertEqual(self.client.session[CLAVE_HISTORIAL], turno)
-        self.assertEqual(self.client.session[CLAVE_PREGUNTAS], 1)
+        uso = UsoChat.objects.get(usuario=self.usuario)
+        self.assertEqual((uso.tokens_entrada, uso.tokens_salida, uso.herramienta), (1000, 100, ""))
 
         pagina = self.client.get(self.url)
         self.assertContains(pagina, "19:00 a 21:00")
@@ -85,7 +100,7 @@ class TestVistaChat(TestCase):
     def test_los_errores_se_explican_sin_tocar_la_memoria(self, consultar):
         """Un fallo muestra un mensaje, conserva la pregunta y no guarda medio turno."""
         previo = [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}]
-        self._con_sesion(**{CLAVE_HISTORIAL: previo, CLAVE_PREGUNTAS: 1})
+        self._con_sesion(**{CLAVE_HISTORIAL: previo})
         peticion = httpx2.Request("POST", "https://example.test")
         casos = [
             (ErrorChat("El modelo no ha terminado la respuesta."), "no ha terminado"),
@@ -102,7 +117,7 @@ class TestVistaChat(TestCase):
                 self.assertNotContains(respuesta, "detalle-interno")
                 self.assertContains(respuesta, PREGUNTA)
                 self.assertEqual(self.client.session[CLAVE_HISTORIAL], previo)
-                self.assertEqual(self.client.session[CLAVE_PREGUNTAS], 1)
+                self.assertFalse(UsoChat.objects.exists())
 
     @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
     @patch("asistente.views.OpenAI")
@@ -115,26 +130,47 @@ class TestVistaChat(TestCase):
 
     @patch("asistente.views._consultar_modelo")
     def test_limite_de_preguntas_y_preguntas_vacias_no_consultan(self, consultar):
-        """Ni una pregunta vacía ni una conversación agotada generan gasto."""
+        """Ni una pregunta vacía ni el tope de hoy agotado generan gasto."""
         self._con_sesion()
         respuesta = self.client.post(self.url, {"pregunta": "   "})
         self.assertContains(respuesta, "Escribe una pregunta")
 
-        self._con_sesion(**{CLAVE_PREGUNTAS: MAXIMO_PREGUNTAS})
+        gastar_preguntas(self.usuario)
         respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
-        self.assertContains(respuesta, "máximo de preguntas")
+        self.assertContains(respuesta, f"máximo de {MAXIMO_PREGUNTAS_DIA} preguntas de hoy")
+        self.assertContains(respuesta, "Te quedan 0 preguntas hoy")
         consultar.assert_not_called()
 
-    def test_nueva_conversacion_borra_la_memoria(self):
-        """El botón de nueva conversación vacía la memoria y el contador."""
+    def test_nueva_conversacion_borra_la_memoria_pero_no_el_tope(self):
+        """Empezar de nuevo vacía la conversación; las preguntas de hoy siguen contadas."""
         self._con_sesion(**{
             CLAVE_HISTORIAL: [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}],
-            CLAVE_PREGUNTAS: 3,
         })
+        gastar_preguntas(self.usuario, 3)
         respuesta = self.client.post(self.url, {"reiniciar": "1"})
         self.assertRedirects(respuesta, self.url, fetch_redirect_response=False)
         self.assertNotIn(CLAVE_HISTORIAL, self.client.session)
-        self.assertNotIn(CLAVE_PREGUNTAS, self.client.session)
+        pagina = self.client.get(self.url)
+        self.assertContains(pagina, f"Te quedan {MAXIMO_PREGUNTAS_DIA - 3} preguntas hoy")
+
+    def test_salir_y_volver_a_entrar_no_reinicia_el_tope(self):
+        """El contador vive en la base de datos, no en la sesión que borra el logout."""
+        self._con_sesion()
+        gastar_preguntas(self.usuario)
+        self.client.logout()
+        self._con_sesion()
+        respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        self.assertContains(respuesta, "máximo de")
+
+    @patch("asistente.views._consultar_modelo", return_value=RESPUESTA)
+    def test_las_preguntas_de_ayer_no_cuentan(self, consultar):
+        """El tope es por día en Madrid: lo de ayer ya no resta."""
+        self._con_sesion()
+        gastar_preguntas(self.usuario)
+        UsoChat.objects.update(creado=timezone.now() - timedelta(days=1))
+        respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
+        self.assertRedirects(respuesta, self.url, fetch_redirect_response=False)
+        consultar.assert_called_once()
 
 
 @patch.dict(os.environ, {"OPENAI_API_KEY": "clave-ficticia"})
@@ -169,7 +205,8 @@ class TestVistaChatEnStream(TestCase):
     @patch("asistente.views.responder_pregunta_en_stream")
     def test_envia_los_trozos_y_guarda_el_turno_al_final(self, stream, cliente):
         """El texto sale línea a línea y el turno se guarda solo tras la última parte."""
-        stream.return_value = iter(["De 19:00 ", "a 21:00.", {"respuesta": "De 19:00 a 21:00.", "llamada": None}])
+        stream.return_value = iter(["De 19:00 ", "a 21:00.",
+                                    {"respuesta": "De 19:00 a 21:00.", "llamada": None, "uso": USO}])
         self.client.force_login(self.usuario)
 
         respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
@@ -183,7 +220,7 @@ class TestVistaChatEnStream(TestCase):
             {"role": "user", "content": PREGUNTA},
             {"role": "assistant", "content": "De 19:00 a 21:00."},
         ])
-        self.assertEqual(self.client.session[CLAVE_PREGUNTAS], 1)
+        self.assertEqual(UsoChat.objects.filter(usuario=self.usuario).count(), 1)
 
     @patch("asistente.views.responder_pregunta_en_stream")
     def test_un_fallo_a_mitad_se_explica_y_no_guarda(self, stream, cliente):
@@ -198,6 +235,7 @@ class TestVistaChatEnStream(TestCase):
         lineas = self._lineas(respuesta)
         self.assertEqual(lineas[-1], {"tipo": "error", "mensaje": "El modelo no ha terminado la respuesta."})
         self.assertNotIn(CLAVE_HISTORIAL, self.client.session)
+        self.assertFalse(UsoChat.objects.exists())
 
     @patch("asistente.views.responder_pregunta_en_stream")
     def test_errores_previos_no_abren_el_stream(self, stream, cliente):
@@ -211,11 +249,9 @@ class TestVistaChatEnStream(TestCase):
             respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
         self.assertIn("no está configurado", respuesta.json()["mensaje"])
 
-        sesion = self.client.session
-        sesion[CLAVE_PREGUNTAS] = MAXIMO_PREGUNTAS
-        sesion.save()
+        gastar_preguntas(self.usuario)
         respuesta = self.client.post(self.url, {"pregunta": PREGUNTA})
-        self.assertIn("máximo de preguntas", respuesta.json()["mensaje"])
+        self.assertIn("preguntas de hoy", respuesta.json()["mensaje"])
         stream.assert_not_called()
         cliente.assert_not_called()
 
@@ -259,14 +295,14 @@ class TestPanelChat(TestCase):
             {"role": "user", "content": PREGUNTA},
             {"role": "assistant", "content": RESPUESTA["respuesta"]},
         ]
-        sesion[CLAVE_PREGUNTAS] = 1
         sesion.save()
+        gastar_preguntas(self.usuario, 1)
 
         respuesta = self.client.get(self.url)
         self.assertTemplateNotUsed(respuesta, "base.html")
         self.assertContains(respuesta, RESPUESTA["respuesta"])
         self.assertContains(respuesta, f'data-stream="{reverse("asistente:chat_stream")}"')
-        self.assertContains(respuesta, f"Te quedan {MAXIMO_PREGUNTAS - 1} preguntas")
+        self.assertContains(respuesta, f"Te quedan {MAXIMO_PREGUNTAS_DIA - 1} preguntas hoy")
         self.assertContains(respuesta, "Empezar una conversación nueva")
         self.assertNotContains(respuesta, "data-chat-page")
         self.assertIn("no-store", respuesta["Cache-Control"])  # Es privada: no se guarda en caché.
