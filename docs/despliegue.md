@@ -152,6 +152,6 @@ mirarla antes: la base ya está cambiada.
 ## El día que actives el chat
 
 1. Añade `OPENAI_API_KEY=...` al `.env` del servidor.
-2. Crea los embeddings de los apuntes allí mismo:
-   `python manage.py crear_embeddings` (coste de céntimos).
+2. Los embeddings ya vienen en el repositorio (`src/asistente/data/embeddings.json`).
+   Solo si cambias algún apunte: `python manage.py crear_embeddings` (céntimos).
 3. **Reload**. Cada usuario tiene un tope de 20 preguntas al día.
