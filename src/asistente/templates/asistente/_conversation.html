@@ -1,21 +1,22 @@
 {# Conversación del chat. La usan la página /asistente/ (en_pagina) y el panel lateral. #}
+{% load chat_format %}
 <div class="chat-card{% if en_pagina %} card{% endif %}"{% if en_pagina %} data-chat-page{% endif %}>
     {% if historial %}
     <ol class="chat-messages">
         {% for mensaje in historial %}
         <li class="chat-message chat-message--{% if mensaje.role == 'user' %}user{% else %}assistant{% endif %}">
             <p class="chat-author">{% if mensaje.role == "user" %}Tú{% else %}Asistente{% endif %}</p>
-            <p class="chat-text">{{ mensaje.content }}</p>
+            <p class="chat-text">{% if mensaje.role == "user" %}{{ mensaje.content }}{% else %}{{ mensaje.content|formato_chat }}{% endif %}</p>
         </li>
         {% endfor %}
     </ol>
     {% else %}
     <div class="chat-empty">
-        <p>Pregunta cuándo te sale más barato encender un aparato. Por ejemplo:</p>
+        <p>Pregunta por las horas baratas, por tu factura o por cualquier duda sobre la luz. Por ejemplo:</p>
         <ul class="chat-suggestions">
             <li><button type="button" class="chat-suggestion">¿Cuáles son las dos horas más baratas hoy entre las 18 y las 23?</button></li>
             <li><button type="button" class="chat-suggestion">Quiero poner la lavadora mañana entre las 8 y las 14. ¿Cuándo me conviene?</button></li>
-            <li><button type="button" class="chat-suggestion">¿Qué dos horas son más baratas esta noche, entre las 0 y las 8?</button></li>
+            <li><button type="button" class="chat-suggestion">¿Qué es el término de potencia?</button></li>
         </ul>
     </div>
     {% endif %}
