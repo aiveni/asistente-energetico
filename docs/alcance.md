@@ -88,6 +88,8 @@ El proyecto tiene dos objetivos a la vez:
 
 ## Alcance corto: versión 1, «terminado y publicado»
 
+✅ **Terminado el 28-12-2026.** Recorrido completo comprobado en la web publicada: planificador con comparación de costes, factura, análisis del CSV y una duda respondida con los apuntes.
+
 Cuando esto esté hecho, **el proyecto está terminado**. Lo que venga después es
 ampliación, no obligación.
 
@@ -123,7 +125,7 @@ ampliación, no obligación.
 
 ### Está terminado cuando…
 
-- [ ] Planificar con comparación de costes, factura, dudas con RAG y análisis del archivo funcionan de principio a fin.
+- [x] Planificar con comparación de costes, factura, dudas con RAG y análisis del archivo funcionan de principio a fin. *(probado en la web publicada, 28-12-2026)*
 - [x] Toda cifra sale de Python con pruebas, nunca de la IA.
 - [x] El chat saca al menos 18 de 20 en el examen (evals). *(30/31 dos veces, 28-12-2026)*
 - [x] Al menos 2 personas han usado la web sin ayuda.
