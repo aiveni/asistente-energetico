@@ -104,21 +104,21 @@ ampliación, no obligación.
    - duración de 1 a 8 horas, no solo 2;
    - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato;
    - comparar la mejor hora con la hora que elijas («ahora te cuesta X; a las 3:00, Y»).
-4. 🟡 *(28-12-2026: 28/31 con gpt-4o-mini tras corregir instrucciones (primera pasada 24/31); falta confirmar con una segunda pasada)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
+4. 🟡 *(28-12-2026: 28/31 y luego 26/31 con gpt-4o-mini tras corregir instrucciones (primera pasada 24/31); el modelo no responde igual cada vez y queda por debajo de 18/20)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
    documentos; la IA elige cuál necesita. El examen (evals) pasa a unas 20
    preguntas: varios turnos («¿y el 16?») y dudas de RAG.
-5. 🟡 *(23-12-2026: tokens, coste y tope de 20 al día hechos con pruebas simuladas; falta ver el coste real tras pasar las evals)* **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
+5. 🟡 *(28-12-2026: tokens, coste y tope de 20 al día funcionando; coste estimado de unos 5 céntimos por pasada de evals, falta compararlo con la página Usage de OpenAI)* **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
    uso por usuario y día, tiempo máximo y respuestas claras cuando algo esté
    fuera de alcance.
-6. **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
+6. ✅ *(28-12-2026: probada por otra persona además de Aitor)* **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
    ayuda. Se apunta en qué se atascan y se arregla lo importante.
-7. 🟡 *(28-12-2026: publicada en https://aiveni.pythonanywhere.com/ con PythonAnywhere gratis, SQLite y sin Gunicorn ni PostgreSQL; comprobada desde fuera salvo el chat, que espera la clave de OpenAI; condiciones de Red Eléctrica revisadas el 28-12-2026: fuente con enlace y fecha de actualización en cada página; falta probar desde el móvil)* **Publicar en internet:**
+7. ✅ *(28-12-2026: publicada en https://aiveni.pythonanywhere.com/ con PythonAnywhere gratis, SQLite y sin Gunicorn ni PostgreSQL; comprobada desde fuera, también desde el móvil; chat activo con clave de OpenAI; condiciones de Red Eléctrica revisadas el 28-12-2026: fuente con enlace y fecha de actualización en cada página)* **Publicar en internet:**
    - configuración de producción (secretos, DEBUG, hosts, HTTPS);
    - elegir alojamiento y coste;
    - Gunicorn, PostgreSQL y caché compartida;
    - revisar las condiciones de uso y la atribución de los datos de Red Eléctrica;
    - comprobar que funciona desde fuera del ordenador.
-8. **Portfolio:** README con capturas, enlace, diagrama de cómo funciona el
+8. ✅ *(28-12-2026: README nuevo con capturas, diagrama del chat y lo aprendido; el detalle pasa a `docs/manual.md`)* **Portfolio:** README con capturas, enlace, diagrama de cómo funciona el
    chat (herramientas y RAG) y decisiones principales.
 
 ### Está terminado cuando…
@@ -126,9 +126,9 @@ ampliación, no obligación.
 - [ ] Planificar con comparación de costes, factura, dudas con RAG y análisis del archivo funcionan de principio a fin.
 - [ ] Toda cifra sale de Python con pruebas, nunca de la IA.
 - [ ] El chat saca al menos 18 de 20 en el examen (evals).
-- [ ] Al menos 2 personas han usado la web sin ayuda.
+- [x] Al menos 2 personas han usado la web sin ayuda.
 - [ ] Aitor ha escrito el núcleo de IA: llamada, memoria, streaming, herramientas, RAG y evals.
-- [ ] La web está publicada y el README sirve como pieza de portfolio.
+- [x] La web está publicada y el README sirve como pieza de portfolio.
 
 ### Tareas de oficio que se hacen por el camino
 

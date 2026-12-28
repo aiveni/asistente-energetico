@@ -256,7 +256,7 @@ ni se redondean los importes a céntimos. Se controlan errores de rango decimal.
 El servicio calcula consumo por precio aportado, sin obtener datos por red ni
 añadir conceptos de factura. El conector tendrá que identificar el modelo y
 la fuente de precios. En este paso solo se comprueba con precios ficticios:
-la muestra de cuatro horas cuesta 0,3480 €. README contiene la cuenta manual
+la muestra de cuatro horas cuesta 0,3480 €. El manual (`docs/manual.md`) contiene la cuenta manual
 y el comando para repetirla. La conexión PVPC y la interfaz de costes siguen
 pendientes. Nueve pruebas cubren la cuenta, cobertura, fechas, horas repetidas,
 precios inválidos, cero/negativos, entrada vacía, conservación y rango decimal.
@@ -339,7 +339,7 @@ Nueve pruebas cubren cambios parciales/totales, empeoramiento o empate,
 cantidades y horas inválidas, energía insuficiente, horas repetidas de otoño,
 precios incompletos, entrada vacía, precisión y conservación de las entradas.
 Pasan collectstatic y 148 pruebas con DEBUG desactivado, sin red ni dependencias
-nuevas. README incluye la cuenta y el ejemplo ejecutable.
+nuevas. El manual (`docs/manual.md`) incluye la cuenta y el ejemplo ejecutable.
 
 ## Comparación web sin historial de consumos
 

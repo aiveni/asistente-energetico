@@ -25,6 +25,7 @@ través de `CLAUDE.md`. Las reglas son las mismas para los dos.
 - `docs/estructura-web.md`: bloque 4b completo, incluidas cuentas; el siguiente hito es el análisis de CSV.
 - `docs/revision-2026-11-20.md`: revisión del proyecto y recomendaciones.
 - `README.md`: qué hace el proyecto, cómo prepararlo y cómo arrancarlo.
+- `docs/manual.md`: el detalle de cada parte, con ejemplos desde la terminal.
 
 ## Reglas de arquitectura
 
