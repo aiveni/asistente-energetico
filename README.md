@@ -66,10 +66,18 @@ flowchart LR
 Para las dudas hay 15 apuntes cortos escritos a partir de la CNMC, el BOE y el
 Ministerio para la Transición Ecológica, cada uno con su fuente y la fecha en
 que se revisó. Están convertidos en vectores con `text-embedding-3-small` y
-guardados en un JSON. La pregunta también se convierte en vector y se compara
-con cada apunte por similitud coseno, en Python y sin librerías de RAG. El
-modelo recibe los 3 más parecidos que pasen de 0,3. Si ninguno llega, el chat
-dice que no lo sabe en lugar de inventar.
+guardados en un JSON. La búsqueda es híbrida y está hecha en Python, sin
+librerías de RAG:
+
+- **Por sentido:** la pregunta también se convierte en vector y se compara con
+  cada apunte por similitud coseno.
+- **Por palabras:** se puntúa cada apunte con BM25, la fórmula clásica de los
+  buscadores, según las palabras de la pregunta que contiene.
+- **Mezcla:** las dos listas se combinan por puestos (Reciprocal Rank Fusion) y
+  el modelo recibe los 3 primeros. Un apunte que no se parece nada a la
+  pregunta (coseno por debajo de 0,3) se descarta aunque comparta alguna
+  palabra; si no queda ninguno, el chat dice que no lo sabe en lugar de
+  inventar.
 
 Para que el gasto no se dispare, cada usuario tiene 20 preguntas al día y cada
 respuesta guarda en la base de datos los tokens que usó y lo que costó.
@@ -82,8 +90,8 @@ respuesta guarda en la base de datos los tokens que usó y lo que costó.
   algo a `development` o `main`.
 - **Un examen para el chat** (`evals/`): 31 preguntas con precios ficticios
   fijos. Comprueba qué herramienta elige el modelo, con qué datos y si la
-  respuesta trae las cifras correctas. Con gpt-4o-mini saca entre 26 y 28 de
-  31, y cada pasada cuesta unos 5 céntimos. Lo que falla y por qué está en
+  respuesta trae las cifras correctas. Con gpt-4o-mini saca 30 de 31, y cada
+  pasada cuesta unos 5 céntimos. Cómo se llegó ahí (empezó en 24) está en
   [docs/decisiones.md](docs/decisiones.md).
 
 ## Cosas que aprendí por el camino
@@ -91,11 +99,14 @@ respuesta guarda en la base de datos los tokens que usó y lo que costó.
 - Casi todos los fallos del chat se arreglaban cambiando texto (las
   instrucciones o la descripción de una herramienta), no código. Ver qué
   herramienta llamó el modelo y con qué datos ayuda más que la nota final.
-- gpt-4o-mini no contesta igual dos veces: el mismo examen dio 28 en una pasada
-  y 26 en la siguiente. Una nota solo vale si se repite.
+- gpt-4o-mini no contestaba igual dos veces: el mismo examen dio 28 en una
+  pasada y 26 en la siguiente. La API usa temperatura 1 si no le dices nada;
+  con 0 el modelo es más estable (no más listo).
 - Los embeddings no lo entienden todo. «¿Por qué me cobran si no he estado en
-  casa?» no encuentra el apunte del término de potencia. Lo siguiente que
-  probaría es la búsqueda híbrida, con palabras clave además de vectores.
+  casa?» no encontraba el apunte del término de potencia, ni «ayudas para pagar
+  la luz» el del bono social. Añadir la búsqueda por palabras subió el examen
+  de 27 a 30 de 31. A veces el fallo era del apunte: el del bono social no
+  decía en ningún sitio que es una ayuda para pagar la luz.
 - La API de Red Eléctrica dice que admite 744 horas por petición, pero rechaza
   cualquier bloque que llegue a un mes. Las facturas largas se piden en trozos.
 

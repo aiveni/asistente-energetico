@@ -90,7 +90,7 @@ class TestBuscarEnApuntes(SimpleTestCase):
     def test_el_umbral_es_el_de_rag(self):
         """Justo en el umbral cuenta; justo por debajo, no."""
         cliente = _cliente([1.0, 0.0])
-        with patch("asistente.tools.buscar_fragmentos",
+        with patch("asistente.tools.buscar_fragmentos_hibrida",
                    return_value=[(_fragmento("a"), UMBRAL_SIMILITUD),
                                  (_fragmento("b"), UMBRAL_SIMILITUD - 0.01)]):
             resultado = tools.buscar_en_apuntes(cliente, {"pregunta": "x"}, APUNTES)

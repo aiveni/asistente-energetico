@@ -1123,3 +1123,34 @@ traen el apunte esperado: término de potencia, bono social y horarios) y 1 es
 que no busca antes de decir «no tengo información». Lo que queda apunta a la
 búsqueda híbrida más que al modelo del chat.
 
+## Búsqueda híbrida en los apuntes (28-12-2026)
+
+Con temperatura 0, 3 de los 4 fallos de las evals eran de búsqueda: el chat
+llamaba bien a buscar_en_apuntes, pero los embeddings no traían el apunte. Se
+añadió `buscar_fragmentos_hibrida` en `rag.py`, en Python y sin dependencias:
+
+- **BM25** puntúa cada apunte (título y texto) por las palabras de la pregunta.
+  Las palabras se pasan a minúsculas, sin tildes, sin palabras vacías y
+  recortadas a 5 letras («ayudas» = «ayuda»). «factura» y «luz» cuentan como
+  vacías: salen en casi todos los apuntes y empujaban hacia potencia y energía.
+- **Reciprocal Rank Fusion** mezcla el puesto por vectores y el puesto por
+  palabras (1 / (60 + puesto) cada uno). Se mezclan puestos y no puntuaciones
+  porque coseno y BM25 miden en escalas distintas.
+- La puntuación que se devuelve sigue siendo el coseno, así que el umbral 0,3
+  sigue descartando lo que no tiene que ver aunque comparta una palabra
+  (la Champions no trae apuntes).
+
+Se probó también a quitar terminaciones («llamo» = «llamar»): acertaba lo mismo
+pero juntaba «punta» con «punto» (del apunte del CUPS), así que se dejó el
+recorte simple. Con 21 búsquedas de prueba: 18 aciertos solo con vectores y 20
+con la híbrida.
+
+El apunte del bono social no decía que es una ayuda para pagar la luz; se
+añadió esa frase («la principal ayuda para pagar la luz si tienes pocos
+ingresos»), que es cierta, y se rehízo su embedding. No es la expansión con
+preguntas que se descartó antes: es una frase del propio contenido.
+
+Resultado: **30/31**. Falla solo `rag_no_esta_en_apuntes` (dice que no tiene
+información del cargador sin buscar antes), que es de comportamiento del
+modelo, no de búsqueda.
+

@@ -20,7 +20,7 @@ perfil comercial definido para avanzar.
 | --- | --- | --- |
 | Planificador | Elegir de 1 a 8 horas seguidas más baratas para un aparato de la potencia indicada y compararlas con tu hora. | Publicado. |
 | Análisis de consumos | Subir un archivo admitido, revisar consumos y costes, y comparar un escenario. | Publicado y comprobado por Aitor con la muestra ficticia; falta contrastarlo con datos reales. |
-| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y tres herramientas: planificador (de 1 a 8 h, potencia y comparación con tu hora), revisar tu factura y apuntes (RAG); 31 evals con precios ficticios, algunas de varios turnos (26 y 28 de 31 en las dos últimas pasadas con gpt-4o-mini). Publicado. |
+| Chat sobre los datos | Preguntar por los resultados y solicitar comparaciones mediante herramientas Python. | Chat web en `/asistente/` con sesión iniciada, memoria de los últimos turnos y tres herramientas: planificador (de 1 a 8 h, potencia y comparación con tu hora), revisar tu factura y apuntes (RAG); 31 evals con precios ficticios, algunas de varios turnos (30 de 31 con gpt-4o-mini, temperatura 0 y búsqueda híbrida). Publicado. |
 | Autoconsumo | Resolver dudas con fuentes oficiales y estudiar consumo y producción cuando haya datos compatibles. | Ampliación posterior. |
 | Simulación solar | Estimar producción y comparar escenarios de instalación y consumo. | Idea por concretar. |
 

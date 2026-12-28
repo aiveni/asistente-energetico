@@ -149,13 +149,13 @@ def puntuar(caso, resultado):
 class Puntuaciones:
     """Apunta las similitudes de cada búsqueda en los apuntes, para calibrar el umbral.
 
-    Envuelve buscar_fragmentos sin cambiarla: la llama igual y guarda lo que devuelve.
+    Envuelve buscar_fragmentos_hibrida sin cambiarla: la llama igual y guarda lo que devuelve.
     """
 
     def __init__(self):
         """Empieza sin ninguna búsqueda apuntada."""
         self.ultima = None
-        self._original = tools.buscar_fragmentos
+        self._original = tools.buscar_fragmentos_hibrida
 
     def __call__(self, *args, **kwargs):
         """Hace la búsqueda real y se queda con las puntuaciones."""
@@ -212,7 +212,7 @@ def main():
     with OpenAI(api_key=clave, timeout=30.0, max_retries=0) as cliente, \
             patch("asistente.tools.obtener_precios_con_cache", return_value=PRECIOS_FIJOS), \
             patch("asistente.tools.obtener_precios_rango_con_cache", side_effect=precios_rango_fijos), \
-            patch("asistente.tools.buscar_fragmentos", puntuaciones):
+            patch("asistente.tools.buscar_fragmentos_hibrida", puntuaciones):
         for caso in casos:
             puntuaciones.ultima = None
             trampa = caso.get("fragmento_trampa")

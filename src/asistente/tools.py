@@ -18,7 +18,7 @@ from energia.servicios.bill import PERIODOS, TARIFAS, analizar_factura
 from energia.servicios.motor import buscar_mejor_franja, comparar_con_hora
 
 from .fragments import cargar_fragmentos_con_embeddings
-from .rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD, buscar_fragmentos
+from .rag import MODELO_EMBEDDINGS, UMBRAL_SIMILITUD, buscar_fragmentos_hibrida
 
 
 HERRAMIENTA_PLANIFICADOR = {
@@ -193,7 +193,7 @@ def buscar_en_apuntes(cliente, argumentos, fragmentos_con_vectores):
     if not isinstance(argumentos["pregunta"], str) or not argumentos["pregunta"].strip():
         return _error("argumentos_invalidos", "La pregunta debe ser un texto no vacío.")
 
-    fragmentos = buscar_fragmentos(cliente, argumentos["pregunta"], fragmentos_con_vectores, k=3)
+    fragmentos = buscar_fragmentos_hibrida(cliente, argumentos["pregunta"], fragmentos_con_vectores, k=3)
 
     fragmentos = [(f, puntuacion) for f, puntuacion in fragmentos if puntuacion >= UMBRAL_SIMILITUD]
 
