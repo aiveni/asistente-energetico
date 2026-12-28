@@ -90,6 +90,9 @@ class TestChat(SimpleTestCase):
         self.assertTrue(primera["tools"][0]["strict"])
         self.assertEqual(primera["tools"][0]["type"], "function")
         self.assertFalse(primera["store"])
+        # Temperatura 0 en las dos llamadas: respuestas estables, no creativas.
+        self.assertEqual(primera["temperature"], 0)
+        self.assertEqual(segunda["temperature"], 0)
         self.assertFalse(primera["parallel_tool_calls"])
         self.assertEqual(primera["tool_choice"], "auto")
         self.assertEqual(segunda["tool_choice"], "none")

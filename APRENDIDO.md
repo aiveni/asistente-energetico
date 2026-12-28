@@ -69,4 +69,4 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 28-12-2026 — gpt-4o-mini obedece más a las instrucciones del sistema que a la descripción de un parámetro: la regla de cómo buscar funcionó al pasarla al system prompt.
 - 28-12-2026 — Los embeddings no entienden todo: «me cobran sin estar en casa» no se acerca a «término de potencia». Añadir preguntas a los apuntes (document expansion) no lo arregló; lo siguiente es la búsqueda híbrida (palabras clave + vectores).
 - 28-12-2026 — Las evals no son deterministas: el mismo caso puede pasar y fallar. Una nota se confirma con varias pasadas.
-
+- 28-12-2026 — Temperatura: sin fijarla vale 1 y el modelo responde distinto cada vez. Para elegir herramientas y escribir búsquedas conviene 0 (la respuesta más probable); no hace al modelo más listo, solo más estable.

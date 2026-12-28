@@ -1112,3 +1112,14 @@ Fallos que quedan, con su causa:
 Coste: unos 5 céntimos por pasada completa (estimado). `evals/ejecutar.py <id>`
 repite un solo caso y la salida enseña la llamada que hizo el modelo.
 
+## Temperatura 0 en el chat (28-12-2026)
+
+La llamada no fijaba `temperature`, así que valía 1 y el modelo variaba entre
+pasadas (28/31 y luego 26/31 con las mismas instrucciones). Con 0 elige siempre
+la respuesta más probable, que es lo que conviene para elegir herramientas y
+escribir búsquedas. Primera pasada con 0: **27/31**. De los 4 fallos, 3 son de
+la búsqueda (el chat llama bien a buscar_en_apuntes, pero los embeddings no
+traen el apunte esperado: término de potencia, bono social y horarios) y 1 es
+que no busca antes de decir «no tengo información». Lo que queda apunta a la
+búsqueda híbrida más que al modelo del chat.
+

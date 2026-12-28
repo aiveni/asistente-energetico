@@ -18,6 +18,10 @@ MODELO = "gpt-4o-mini"
 
 MAXIMO_CARACTERES_PREGUNTA = 4_000
 MAXIMO_TOKENS_RESPUESTA = 1_500
+# Temperatura 0: ante la misma pregunta, la respuesta más probable. Sin fijarla
+# vale 1 y el modelo varía: elegía herramienta o escribía la búsqueda de forma
+# distinta en cada pasada de las evals (28/31 y luego 26/31 el 28-12-2026).
+TEMPERATURA = 0
 # Ventana de memoria: los últimos 5 turnos (pregunta + respuesta).
 MAXIMO_MENSAJES_HISTORIAL = 10
 
@@ -116,6 +120,7 @@ def _solicitar_respuesta(cliente, modelo, historial, instrucciones, permitir_her
         tool_choice="auto" if permitir_herramienta else "none",
         parallel_tool_calls=False,
         max_output_tokens=MAXIMO_TOKENS_RESPUESTA,
+        temperature=TEMPERATURA,
         store=False,
         **({"stream": True} if en_stream else {}),
     )
