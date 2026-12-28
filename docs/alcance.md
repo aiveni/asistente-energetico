@@ -124,10 +124,10 @@ ampliación, no obligación.
 ### Está terminado cuando…
 
 - [ ] Planificar con comparación de costes, factura, dudas con RAG y análisis del archivo funcionan de principio a fin.
-- [ ] Toda cifra sale de Python con pruebas, nunca de la IA.
+- [x] Toda cifra sale de Python con pruebas, nunca de la IA.
 - [x] El chat saca al menos 18 de 20 en el examen (evals). *(30/31 dos veces, 28-12-2026)*
 - [x] Al menos 2 personas han usado la web sin ayuda.
-- [ ] Aitor ha escrito el núcleo de IA: llamada, memoria, streaming, herramientas, RAG y evals.
+- [x] Aitor ha escrito el núcleo de IA: llamada, memoria, streaming, herramientas, RAG y evals.
 - [x] La web está publicada y el README sirve como pieza de portfolio.
 
 ### Tareas de oficio que se hacen por el camino
