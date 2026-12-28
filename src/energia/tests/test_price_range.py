@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from energia.servicios.adaptador_precios import convertir_precios_rango
-from energia.servicios.consultar_precios import URL, obtener_precios_rango
+from energia.servicios.consultar_precios import URL, _ultimo_dia_del_bloque, obtener_precios_rango
 
 MADRID = ZoneInfo("Europe/Madrid")
 
@@ -110,6 +110,29 @@ class TestObtenerPreciosRango(unittest.TestCase):
         self.assertEqual(len(precios), 60 * 24 + 1)
         instantes = [instante for instante, _ in precios]
         self.assertEqual(len(set(instantes)), len(instantes))
+
+    def test_ningun_bloque_llega_a_un_mes(self):
+        """Los bloques que REData acepta, comprobados contra la API real el 28-12-2026."""
+        casos = [
+            (date(2026, 11, 1), date(2026, 11, 30)),   # 1-dic ya da 400
+            (date(2026, 11, 15), date(2026, 12, 14)),  # 15-dic ya da 400
+            (date(2026, 2, 1), date(2026, 2, 28)),     # 1-mar ya da 400, con solo 29 días
+            (date(2026, 1, 31), date(2026, 2, 27)),    # febrero es más corto
+            (date(2026, 12, 20), date(2027, 1, 19)),   # cambia de año
+        ]
+        for inicio, ultimo in casos:
+            with self.subTest(inicio=inicio):
+                self.assertEqual(_ultimo_dia_del_bloque(inicio), ultimo)
+
+    def test_una_factura_de_febrero_a_marzo_son_dos_peticiones(self):
+        """Del 1-feb al 2-mar son 30 días, pero no caben en una petición."""
+        with patch("energia.servicios.consultar_precios.httpx.get",
+                   side_effect=lambda url, params, **kw: self._simular(params)) as get:
+            precios = obtener_precios_rango(date(2026, 2, 1), date(2026, 3, 2))
+
+        fines = [llamada.kwargs["params"]["end_date"] for llamada in get.call_args_list]
+        self.assertEqual(fines, ["2026-02-28T23:59", "2026-03-02T23:59"])
+        self.assertEqual(len(precios), 30 * 24)
 
     def test_propaga_errores_http(self):
         """Si REE falla, el error llega a la vista para avisar al usuario."""

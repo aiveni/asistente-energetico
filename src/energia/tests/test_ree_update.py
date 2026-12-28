@@ -104,7 +104,7 @@ class TestConsultaConFecha(SimpleTestCase):
         self.assertIsNone(precios.actualizado)
 
     def test_un_rango_en_dos_bloques_usa_la_fecha_mas_reciente(self):
-        """Con más de 31 días hay dos peticiones: vale la actualización más nueva."""
+        """Con más de un mes hay dos peticiones: vale la actualización más nueva."""
         inicio, fin = date(2026, 10, 1), date(2026, 11, 5)
         corte = inicio + timedelta(days=30)
         respuestas = [

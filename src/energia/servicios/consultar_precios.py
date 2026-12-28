@@ -8,7 +8,8 @@ al lanzar el archivo directamente.
 Desde la raíz: uv run --directory src python -m energia.servicios.consultar_precios.
 """
 
-from datetime import timedelta
+import calendar
+from datetime import date, timedelta
 
 import httpx
 
@@ -23,9 +24,20 @@ from .motor import buscar_mejor_franja
 
 URL = "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real"
 
-# Con datos por horas, REData limita cuántos días caben en una petición.
-# Partimos los rangos largos en bloques de un mes como mucho.
-MAXIMO_DIAS_POR_PETICION = 31
+
+
+def _ultimo_dia_del_bloque(inicio):
+    """Último día que cabe en una petición a REData que empieza en inicio.
+
+    REData dice «Límite a nivel horario: 744» (31 días), pero en la práctica
+    rechaza también rangos más cortos que llegan a un mes de calendario: del
+    1-feb al 1-mar (29 días) da error 400. Comprobado el 28-12-2026: el bloque
+    termina el día antes de que pase un mes, y si el mes siguiente es más corto,
+    se ajusta a su último día. Así una factura de noviembre es una petición.
+    """
+    anio, mes = (inicio.year + 1, 1) if inicio.month == 12 else (inicio.year, inicio.month + 1)
+    dia = min(inicio.day, calendar.monthrange(anio, mes)[1])
+    return date(anio, mes, dia) - timedelta(days=1)
 
 
 def obtener_precios(fecha):
@@ -55,9 +67,7 @@ def obtener_precios_rango(inicio, fin):
     actualizaciones = []
     bloque_inicio = inicio
     while bloque_inicio <= fin:
-        bloque_fin = min(
-            bloque_inicio + timedelta(days=MAXIMO_DIAS_POR_PETICION - 1), fin
-        )
+        bloque_fin = min(_ultimo_dia_del_bloque(bloque_inicio), fin)
         registros, actualizado = _pedir_serie_pvpc(
             f"{bloque_inicio.isoformat()}T00:00", f"{bloque_fin.isoformat()}T23:59"
         )

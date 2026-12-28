@@ -64,4 +64,5 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 23-12-2026 — WSGI: el servidor web no usa manage.py; importa `application` de config/wsgi.py, por eso hay que añadir src/ a sys.path a mano.
 - 28-12-2026 — Subclase de dict o list con un atributo (PreciosDia.actualizado): añade un dato sin cambiar quién usa el dict. pickle (y por tanto la caché de Django) conserva el atributo.
 - 28-12-2026 — Licencia de los datos: que una API sea pública no quiere decir que se pueda reutilizar como quieras. Hay que leer el aviso legal; el de REE pide fuente, fecha de actualización, no alterar los datos y uso no comercial.
+- 28-12-2026 — Las pruebas con la API simulada no conocen sus límites reales: hay que probar contra la API de verdad de vez en cuando. REData dice «744 horas» pero corta en un mes de calendario.
 

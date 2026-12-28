@@ -890,7 +890,9 @@ potencia (P1 y P2 en kW) no cambia al mover consumo de hora.
   Santo queda fuera porque su fecha cambia cada año.
 - **Precios de un rango:** una lista `[(instante UTC, €/kWh)]` en vez de
   `{hora: precio}`, porque así caben los días de 23 y 25 horas. Se piden bloques
-  de hasta 31 días (comprobado con REE: 60 días en 2 peticiones). Se rechazan
+  de menos de un mes de calendario. *(Corregido el 28-12-2026: eran 31 días y
+  REE rechaza con 400 cualquier bloque que llegue a un mes, aunque tenga 29
+  días, como del 1-feb al 1-mar. Una factura de 30 días fallaba.)* Se rechazan
   huecos: una factura no se calcula con precios a medias.
 - **Precios medios por periodo:** la factura no dice a qué hora exacta se gastó
   cada kWh; la media del periodo es la mejor estimación y la página lo avisa.
