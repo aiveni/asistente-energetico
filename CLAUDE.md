@@ -22,7 +22,8 @@ choquen.
    comprobado, sin pedir permiso cada vez. Usa Conventional Commits en
    español: `tipo(ámbito): descripción en imperativo` (feat, fix, docs, test,
    refactor, chore), con un cuerpo que explique el porqué. Nunca hace push sin
-   que Aitor lo pida.
+   que Aitor lo pida. Los commits van solo a nombre de Aitor: sin línea
+   `Co-Authored-By` ni otra mención a Claude (pedido por Aitor el 28-12-2026).
 5. Cada concepto nuevo se apunta en `APRENDIDO.md`: una línea por concepto,
    con fecha.
 6. Respuestas cortas y en español. Nada de soltar 300 líneas de golpe: pasos
