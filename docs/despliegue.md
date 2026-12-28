@@ -113,8 +113,9 @@ Desde el móvil con datos (no con el wifi de casa):
 
 - La portada muestra los precios de hoy y la tira de colores.
 - Horas baratas y Mi factura dan resultado.
-- Entrar y crear una cuenta funcionan; «Mis consumos» acepta un CSV.
-- El chat dice que aún no está configurado (hasta que haya clave).
+- Entrar funciona; «Mis consumos» acepta un CSV. No hay registro público: las
+  cuentas se crean con `python manage.py createsuperuser` o desde `/admin/`.
+- Sin clave, el chat dice que aún no está configurado; con clave, responde.
 
 Si algo falla, mira el *Error log* de la pestaña *Web*.
 
@@ -150,6 +151,8 @@ python manage.py collectstatic --noinput
 mirarla antes: la base ya está cambiada.
 
 ## El día que actives el chat
+
+*(Hecho el 28-12-2026: el chat funciona en la web publicada.)*
 
 1. Añade `OPENAI_API_KEY=...` al `.env` del servidor.
 2. Los embeddings ya vienen en el repositorio (`src/asistente/data/embeddings.json`).
