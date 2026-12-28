@@ -171,14 +171,24 @@ def _mostrar_puntuaciones(puntuaciones):
         print(f"      {puntuacion:.3f} ({marca}) {titulo}")
 
 
+def elegir_casos(casos, filtro=None):
+    """Sin filtro, todos; con filtro, los de ese grupo (rag, horas, factura) o el caso con ese id.
+
+    Repetir un solo caso cuesta céntimos; una pasada entera, unos 5.
+    """
+    if filtro is None:
+        return list(casos)
+    return [caso for caso in casos if filtro in (caso.get("grupo"), caso["id"])]
+
+
 def main():
     """Carga los casos, pide confirmación por el coste y muestra la nota."""
     grupo = sys.argv[1] if len(sys.argv) > 1 else None
     casos = json.loads(CASOS.read_text(encoding="utf-8"))
-    if grupo:
-        casos = [caso for caso in casos if caso.get("grupo") == grupo]
+    casos = elegir_casos(casos, grupo)
     if not casos:
-        print(f"No hay casos del grupo «{grupo}». Usa rag, horas, factura o nada para todos.")
+        print(f"No hay casos del grupo o id «{grupo}». Usa rag, horas, factura, "
+              "el id de un caso o nada para todos.")
         return
     clave = os.environ.get("OPENAI_API_KEY", "").strip()
     modelo = MODELO
@@ -224,6 +234,10 @@ def main():
                 for fallo in fallos:
                     print(f"    - {fallo}")
                 if resultado:
+                    # Qué pidió el modelo: sirve para ver, por ejemplo, con qué consulta buscó.
+                    if resultado.get("llamada"):
+                        llamada = resultado["llamada"]
+                        print(f"    llamada: {llamada['nombre']} {llamada['argumentos']}")
                     print(f"    respuesta: {resultado['respuesta'][:200]!r}")
             else:
                 aprobados += 1

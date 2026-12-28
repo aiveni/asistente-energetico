@@ -595,6 +595,7 @@ herramienta, con qué argumentos y qué debe o no debe aparecer en el texto.
 ```powershell
 uv run python evals/ejecutar.py        # todos los casos
 uv run python evals/ejecutar.py rag    # solo los de los apuntes (RAG)
+uv run python evals/ejecutar.py rag_averia   # un solo caso, por su id (céntimos)
 uv run python evals/ejecutar.py horas  # solo los de horas baratas
 uv run python evals/ejecutar.py factura  # revisar la factura y elegir herramienta
 ```

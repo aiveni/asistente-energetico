@@ -65,4 +65,8 @@ Una línea por concepto: `fecha — concepto: qué es, en una frase`.
 - 28-12-2026 — Subclase de dict o list con un atributo (PreciosDia.actualizado): añade un dato sin cambiar quién usa el dict. pickle (y por tanto la caché de Django) conserva el atributo.
 - 28-12-2026 — Licencia de los datos: que una API sea pública no quiere decir que se pueda reutilizar como quieras. Hay que leer el aviso legal; el de REE pide fuente, fecha de actualización, no alterar los datos y uso no comercial.
 - 28-12-2026 — Las pruebas con la API simulada no conocen sus límites reales: hay que probar contra la API de verdad de vez en cuando. REData dice «744 horas» pero corta en un mes de calendario.
+- 28-12-2026 — Evals con el modelo real: los fallos se arreglan con texto (instrucciones y descripciones), no con código. Leer qué llamada hizo el modelo dice más que la nota.
+- 28-12-2026 — gpt-4o-mini obedece más a las instrucciones del sistema que a la descripción de un parámetro: la regla de cómo buscar funcionó al pasarla al system prompt.
+- 28-12-2026 — Los embeddings no entienden todo: «me cobran sin estar en casa» no se acerca a «término de potencia». Añadir preguntas a los apuntes (document expansion) no lo arregló; lo siguiente es la búsqueda híbrida (palabras clave + vectores).
+- 28-12-2026 — Las evals no son deterministas: el mismo caso puede pasar y fallar. Una nota se confirma con varias pasadas.
 

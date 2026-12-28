@@ -47,7 +47,13 @@ HERRAMIENTA_PLANIFICADOR = {
             "potencia_kw": {"type": "number", "exclusiveMinimum": 0, "maximum": 10,
                             "description": "Potencia en kW que se quiere usar durante la franja."},
             "hora_elegida": {"type": ["integer", "null"], "minimum": 0, "maximum": 23,
-                             "description": "Hora a la que el usuario pensaba empezar, para comparar; null si no la dice."},
+                             "description": (
+                                 "Hora concreta a la que el usuario dice que pensaba empezar "
+                                 "(«iba a ponerla a las 20»), para comparar con la mejor. El "
+                                 "horario en que puede usarlo («de 18 a 22», «entre las 18 y "
+                                 "las 22») va en inicio y fin, no aquí. null si no dice una "
+                                 "hora pensada."
+                             )},
         },
         "required": ["fecha", "inicio", "fin", "duracion", "potencia_kw", "hora_elegida"],
         "additionalProperties": False,
@@ -60,17 +66,26 @@ HERRAMIENTA_APUNTES = {
     "description": (
         "Busca en apuntes con fuentes oficiales (BOE, CNMC) sobre la factura de luz "
         "en España: términos de potencia y energía, periodos, peajes, PVPC y mercado "
-        "libre, impuestos, contador, bono social, CUPS, cambio de compañía y "
-        "autoconsumo. Devuelve los fragmentos que responden, con su fuente y enlace. "
-        "No la uses para buscar horas baratas (para eso está buscar_franja_barata) "
-        "ni para temas que no sean la luz."
+        "libre, impuestos, contador, bono social, CUPS, cambio de compañía, a quién "
+        "llamar en un corte o avería, y autoconsumo. Devuelve los fragmentos que "
+        "responden, con su fuente y enlace, o sin_resultados si no hay nada: úsala "
+        "también cuando creas que no estará. No la uses para buscar horas baratas "
+        "(para eso está buscar_franja_barata) ni para temas que no sean la luz."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "pregunta": {
                 "type": "string",
-                "description": "La duda del usuario, en una frase completa en español.",
+                "description": (
+                    "La duda del usuario en una frase completa en español, que se "
+                    "entienda sin la conversación. Nombra el concepto que crees que la "
+                    "responde, con las palabras de los apuntes (por ejemplo, «me cobran "
+                    "aunque tengo placas» → autoconsumo y compensación de excedentes; "
+                    "«¿y el fin de semana?» tras hablar de horarios → «¿Qué periodo es "
+                    "el fin de semana: punta, llano o valle?»). No añadas relleno como "
+                    "«en la factura de luz»: aleja la búsqueda del tema."
+                ),
             },
         },
         "required": ["pregunta"],

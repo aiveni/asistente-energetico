@@ -1079,3 +1079,36 @@ añade condiciones propias (revisado el 28-12-2026).
   pero aún no pasan la fecha. Se añade cuando se active el chat, junto a sus
   instrucciones.
 
+## Primeras evals con la API (28-12-2026)
+
+Con gpt-4o-mini, la primera pasada dio **24/31**. Se corrigieron instrucciones y
+descripciones (no código Python) y quedó en **28/31** (90 %, el aprobado es 18
+de 20). Lo que se cambió y por qué:
+
+- **Dudas sobre «la luz», no solo «la factura».** Con «dudas sobre la factura»,
+  una avería o un cargador quedaban fuera y el modelo contestaba de memoria.
+- **Precio único también llama a revisar_factura,** que devuelve el reparto.
+- **Coma decimal.** Copiaba «52.20 €» de la herramienta.
+- **hora_elegida no es el horario.** «De 18 a 22» va en inicio y fin; antes se
+  inventaba que pensaba empezar a las 18.
+- **Cómo escribir la consulta de búsqueda, en las instrucciones del sistema.**
+  En la descripción del parámetro gpt-4o-mini no le hacía caso y copiaba la
+  pregunta o añadía «en la factura de luz», que acerca la búsqueda a los
+  apuntes de potencia y energía (los que más repiten «factura»).
+
+Fallos que quedan, con su causa:
+
+- `rag_pago_sin_gastar`: «¿por qué me cobran si no he estado en casa?» no se
+  parece, para text-embedding-3-small, al apunte que dice «aunque la casa esté
+  vacía». Se probó a añadir preguntas típicas a cada apunte (en el mismo vector
+  y en vectores aparte) y a reescribir apuntes: arreglaba unos casos y rompía
+  otros, así que se descartó. La solución buena es la **búsqueda híbrida**
+  (palabras clave + embeddings), que encaja con el RAG del alcance medio.
+- `rag_no_esta_en_apuntes`: no busca antes de decir «no tengo información». El
+  usuario no recibe datos inventados, pero el caso pide buscar.
+- gpt-4o-mini no responde igual cada vez: un caso de horas falla en unas
+  pasadas y en otras no. La nota se da por buena con dos pasadas.
+
+Coste: unos 5 céntimos por pasada completa (estimado). `evals/ejecutar.py <id>`
+repite un solo caso y la salida enseña la llamada que hizo el modelo.
+

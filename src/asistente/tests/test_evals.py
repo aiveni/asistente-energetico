@@ -208,3 +208,26 @@ class TestCasosFactura(SimpleTestCase):
         fallos = puntuar(caso, resultado)
         self.assertEqual(len(fallos), 1)
         self.assertIn("buscar_en_apuntes", fallos[0])
+
+
+class TestElegirCasos(SimpleTestCase):
+    """Se puede pasar todo el examen, un grupo o un solo caso por su id."""
+
+    CASOS = [{"id": "rag_a", "grupo": "rag"}, {"id": "rag_b", "grupo": "rag"},
+             {"id": "horas_a", "grupo": "horas"}]
+
+    def test_sin_filtro_son_todos(self):
+        """Sin argumento se pasan todos los casos."""
+        self.assertEqual(ejecutar.elegir_casos(self.CASOS), self.CASOS)
+
+    def test_un_grupo(self):
+        """Con el nombre del grupo, solo los suyos."""
+        self.assertEqual([c["id"] for c in ejecutar.elegir_casos(self.CASOS, "rag")], ["rag_a", "rag_b"])
+
+    def test_un_caso_por_su_id(self):
+        """Con un id, solo ese caso: repetirlo cuesta céntimos y no una pasada entera."""
+        self.assertEqual(ejecutar.elegir_casos(self.CASOS, "horas_a"), [self.CASOS[2]])
+
+    def test_filtro_desconocido_no_elige_nada(self):
+        """Un nombre que no existe no pasa nada (y main avisa)."""
+        self.assertEqual(ejecutar.elegir_casos(self.CASOS, "otro"), [])

@@ -95,7 +95,7 @@ ampliación, no obligación.
    web dice qué parte gastas en horas caras y cuánto ahorrarías pasando una
    parte a valle. Incluye formulario, cálculo en Python con pruebas y página de
    resultado.
-2. 🟡 *(22-12-2026: hecho en código y con pruebas simuladas; falta pasar `evals/ejecutar.py rag` con la API y ajustar el umbral)* **RAG hecho a mano, dudas de la factura:** «¿qué es el término de potencia?»,
+2. 🟡 *(28-12-2026: embeddings creados y evals pasadas con la API; el umbral 0,3 deja pasar los buenos; queda un fallo de búsqueda que pide búsqueda híbrida)* **RAG hecho a mano, dudas de la factura:** «¿qué es el término de potencia?»,
    «¿qué son los peajes?». Usa unos pocos documentos oficiales (CNMC, IDAE,
    MITECO) troceados y convertidos en embeddings, con búsqueda por similitud sin
    frameworks. Responde con cita y fecha, dice «no lo sé» si no hay información
@@ -104,7 +104,7 @@ ampliación, no obligación.
    - duración de 1 a 8 horas, no solo 2;
    - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato;
    - comparar la mejor hora con la hora que elijas («ahora te cuesta X; a las 3:00, Y»).
-4. 🟡 *(23-12-2026: hecho en código y con pruebas simuladas; 31 evals, 9 de la factura y 4 de varios turnos; falta pasarlas con la API)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
+4. 🟡 *(28-12-2026: 28/31 con gpt-4o-mini tras corregir instrucciones (primera pasada 24/31); falta confirmar con una segunda pasada)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
    documentos; la IA elige cuál necesita. El examen (evals) pasa a unas 20
    preguntas: varios turnos («¿y el 16?») y dudas de RAG.
 5. 🟡 *(23-12-2026: tokens, coste y tope de 20 al día hechos con pruebas simuladas; falta ver el coste real tras pasar las evals)* **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
