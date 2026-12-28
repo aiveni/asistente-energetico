@@ -104,7 +104,7 @@ ampliación, no obligación.
    - duración de 1 a 8 horas, no solo 2;
    - potencia del aparato (1 kW por defecto), para que el coste sea el del aparato;
    - comparar la mejor hora con la hora que elijas («ahora te cuesta X; a las 3:00, Y»).
-4. 🟡 *(28-12-2026: 30/31 con temperatura 0 y búsqueda híbrida (empezó en 24/31); falta una segunda pasada para confirmar la nota)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
+4. ✅ *(28-12-2026: 30/31 en dos pasadas seguidas con temperatura 0 y búsqueda híbrida; empezó en 24/31)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
    documentos; la IA elige cuál necesita. El examen (evals) pasa a unas 20
    preguntas: varios turnos («¿y el 16?») y dudas de RAG.
 5. 🟡 *(28-12-2026: tokens, coste y tope de 20 al día funcionando; coste estimado de unos 5 céntimos por pasada de evals, falta compararlo con la página Usage de OpenAI)* **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
@@ -125,7 +125,7 @@ ampliación, no obligación.
 
 - [ ] Planificar con comparación de costes, factura, dudas con RAG y análisis del archivo funcionan de principio a fin.
 - [ ] Toda cifra sale de Python con pruebas, nunca de la IA.
-- [ ] El chat saca al menos 18 de 20 en el examen (evals).
+- [x] El chat saca al menos 18 de 20 en el examen (evals). *(30/31 dos veces, 28-12-2026)*
 - [x] Al menos 2 personas han usado la web sin ayuda.
 - [ ] Aitor ha escrito el núcleo de IA: llamada, memoria, streaming, herramientas, RAG y evals.
 - [x] La web está publicada y el README sirve como pieza de portfolio.

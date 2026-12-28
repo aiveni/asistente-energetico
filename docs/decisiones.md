@@ -1150,7 +1150,7 @@ añadió esa frase («la principal ayuda para pagar la luz si tienes pocos
 ingresos»), que es cierta, y se rehízo su embedding. No es la expansión con
 preguntas que se descartó antes: es una frase del propio contenido.
 
-Resultado: **30/31**. Falla solo `rag_no_esta_en_apuntes` (dice que no tiene
+Resultado: **30/31**, igual en una segunda pasada. Falla solo `rag_no_esta_en_apuntes` (dice que no tiene
 información del cargador sin buscar antes), que es de comportamiento del
 modelo, no de búsqueda.
 
