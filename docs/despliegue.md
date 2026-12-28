@@ -136,6 +136,19 @@ python manage.py collectstatic --noinput
 
 Y **Reload** en la pestaña *Web*.
 
+## Volver a la versión anterior si algo falla
+
+```bash
+cd ~/asistente-energetico
+git log --oneline -5          # busca el último commit que funcionaba
+git checkout <commit>         # la web queda en esa versión
+python manage.py collectstatic --noinput
+```
+
+**Reload** en la pestaña *Web*. Cuando esté arreglado, `git checkout main` y
+`git pull`. Si el commit malo traía una migración, no vuelvas atrás sin
+mirarla antes: la base ya está cambiada.
+
 ## El día que actives el chat
 
 1. Añade `OPENAI_API_KEY=...` al `.env` del servidor.
