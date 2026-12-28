@@ -1051,3 +1051,29 @@ Se elige PythonAnywhere gratis. Su lista de webs permitidas incluye
 - **`requirements.txt` generado por uv.** PythonAnywhere instala con pip; el
   archivo sale de `uv.lock`, así que no es otra lista de dependencias.
 
+## Condiciones de uso de Red Eléctrica (28-12-2026)
+
+El aviso legal de ree.es (punto 5.1) prohíbe por defecto reutilizar sus
+contenidos, pero permite publicarlos en una web **con fines informativos y no
+comerciales** si se cumplen cuatro condiciones. La página de la API REData no
+añade condiciones propias (revisado el 28-12-2026).
+
+| Condición | Cómo se cumple |
+| --- | --- |
+| I. Citar a Red Eléctrica como fuente | Portada, Horas baratas, Mi factura y Mis consumos dicen «Fuente: Red Eléctrica» con enlace a ree.es |
+| II. No alterar el sentido de los datos | Se enseñan los precios tal cual (en €/kWh); lo calculado se llama «estimación» |
+| III. Decir la fecha de la última actualización | Se lee el «last-update» de REData y se muestra junto a la fuente |
+| IV. No usar sus logotipos ni marcas | No se usa ninguno |
+
+- **Uso no comercial.** El proyecto es personal y de portfolio. Si algún día se
+  cobra o se pone publicidad, antes hay que pedir permiso por escrito a REE.
+- **La fecha viaja con los precios.** `obtener_precios` devuelve un
+  `PreciosDia` (un dict con `.actualizado`) y el rango, un `PreciosRango` (una
+  lista con lo mismo). El motor, la caché y las 80 pruebas que simulan precios
+  con un dict normal siguen igual; donde no hay fecha, la web no inventa una.
+- **Si REE no manda la fecha,** los precios se usan igual: es un dato
+  informativo, no una validación.
+- **Pendiente en el chat:** sus herramientas ya dicen «Red Eléctrica (REData)»,
+  pero aún no pasan la fecha. Se añade cuando se active el chat, junto a sus
+  instrucciones.
+

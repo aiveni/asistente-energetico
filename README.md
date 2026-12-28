@@ -159,7 +159,7 @@ utilizan respuestas simuladas.
 
 ## Publicar en internet
 
-La web está publicada en https://aiveni.pythonanywhere.com/, gratis en PythonAnywhere con SQLite y un solo proceso. Los
+La web está publicada en https://aiveni.pythonanywhere.com/, gratis en PythonAnywhere con SQLite y un solo proceso. Cumple las condiciones de uso de Red Eléctrica: cita la fuente con enlace y la fecha de última actualización de los datos («last-update» de REData), con uso informativo y no comercial. Los
 pasos (cuenta, `.env` del servidor, WSGI, renovación mensual) están en
 [docs/despliegue.md](docs/despliegue.md). En el servidor, `DJANGO_HTTPS=true`
 activa las cookies seguras, HSTS y los orígenes CSRF de `DJANGO_ALLOWED_HOSTS`.
@@ -619,7 +619,7 @@ uv run python manage.py test -v 2
 `collectstatic` prepara los archivos y el manifiesto que utilizan las plantillas
 con DEBUG desactivado, también durante las pruebas web.
 
-Actualmente hay 390 pruebas: dieciocho del motor, cinco del resumen del día, cuatro de la portada con precios, cuatro del planificador por pasos, veintidós del adaptador, once de la
+Actualmente hay 403 pruebas: trece de la fecha de actualización de Red Eléctrica, dieciocho del motor, cinco del resumen del día, cuatro de la portada con precios, cuatro del planificador por pasos, veintidós del adaptador, once de la
 consulta HTTP simulada, diecinueve del planificador, seis de caché, nueve del
 formulario, seis de portada, navegación y páginas informativas, tres de errores,
 trece del lector CSV, ocho del resumen, once de subida, nueve de costes, trece de conexión PVPC, nueve de escenarios, dieciocho de comparación web, diecinueve de herramientas del chat, dieciséis de la herramienta de la factura, treinta y cinco de integración, consola, memoria, streaming, instrucciones y tokens del chat, diecinueve de la vista y el panel del chat, cinco del uso y el coste, doce de autenticación, ocho de periodos 2.0TD, siete de precios de un rango, catorce de cuentas de la factura, diez de la página «Mi factura» y dieciocho de la nota de las evals, su trozo trampa y los casos de la factura. Las de autenticación y las de la vista del chat usan `TestCase` y

@@ -38,7 +38,7 @@
             </dl>
             <div class="today-footer">
                 <a class="btn btn--primary" href="{% url 'energia:planificador' %}">Elegir aparato y horario</a>
-                <p>PVPC peninsular, solo energía y sin impuestos. Fuente: Red Eléctrica.</p>
+                <p>PVPC peninsular, solo energía y sin impuestos. Fuente: <a href="https://www.ree.es/es/datos/mercados">Red Eléctrica</a>{% if hoy.actualizado %} · datos actualizados el {{ hoy.actualizado|date:"d/m/Y" }} a las {{ hoy.actualizado|date:"H:i" }}{% endif %}.</p>
             </div>
         </section>
         {% else %}

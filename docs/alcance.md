@@ -112,7 +112,7 @@ ampliación, no obligación.
    fuera de alcance.
 6. **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
    ayuda. Se apunta en qué se atascan y se arregla lo importante.
-7. 🟡 *(28-12-2026: publicada en https://aiveni.pythonanywhere.com/ con PythonAnywhere gratis, SQLite y sin Gunicorn ni PostgreSQL; comprobada desde fuera salvo el chat, que espera la clave de OpenAI; faltan las condiciones de uso de Red Eléctrica)* **Publicar en internet:**
+7. 🟡 *(28-12-2026: publicada en https://aiveni.pythonanywhere.com/ con PythonAnywhere gratis, SQLite y sin Gunicorn ni PostgreSQL; comprobada desde fuera salvo el chat, que espera la clave de OpenAI; condiciones de Red Eléctrica revisadas el 28-12-2026: fuente con enlace y fecha de actualización en cada página; falta probar desde el móvil)* **Publicar en internet:**
    - configuración de producción (secretos, DEBUG, hosts, HTTPS);
    - elegir alojamiento y coste;
    - Gunicorn, PostgreSQL y caché compartida;

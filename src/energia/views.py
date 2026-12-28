@@ -112,6 +112,7 @@ def planificador(request):
                 "comparacion": comparacion,
                 "disponible_desde": datos["inicio"],
                 "disponible_hasta": datos["fin"],
+                "actualizado": getattr(precios, "actualizado", None),
             }
             tira = _tira_del_dia(precios, datos["inicio"], datos["fin"], hora, hora + duracion)
             # La tabla muestra solo el horario pedido y destaca las horas elegidas.
@@ -289,4 +290,5 @@ def _calcular_factura(datos):
     )
     resultado["fecha_inicio"] = datos["fecha_inicio"]
     resultado["fecha_fin"] = datos["fecha_fin"]
+    resultado["precios_actualizados"] = getattr(precios_horarios, "actualizado", None)
     return resultado

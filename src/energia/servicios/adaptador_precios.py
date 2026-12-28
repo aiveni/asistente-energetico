@@ -12,6 +12,44 @@ from zoneinfo import ZoneInfo
 ZONA_PENINSULAR = ZoneInfo("Europe/Madrid")
 
 
+class PreciosDia(dict):
+    """{hora: €/kWh} de un día que además recuerda cuándo publicó REE esos datos.
+
+    Se usa como cualquier dict. actualizado es la fecha y hora de Madrid de la
+    última actualización según REE, o None si no la envió. Las condiciones de
+    uso de Red Eléctrica piden mostrarla junto a sus datos.
+    """
+
+    def __init__(self, precios=(), actualizado=None):
+        """Copia los precios y guarda la fecha de actualización."""
+        super().__init__(precios)
+        self.actualizado = actualizado
+
+
+class PreciosRango(list):
+    """[(instante, €/kWh), ...] de varios días con la última actualización de REE.
+
+    Se usa como cualquier lista; actualizado funciona igual que en PreciosDia.
+    """
+
+    def __init__(self, precios=(), actualizado=None):
+        """Copia los precios y guarda la fecha de actualización."""
+        super().__init__(precios)
+        self.actualizado = actualizado
+
+
+def leer_actualizacion(texto):
+    """Lee el «last-update» de REData y lo pasa a la hora de Madrid.
+
+    Devuelve None si falta o no se entiende: es un dato informativo y no debe
+    impedir usar unos precios que sí son válidos.
+    """
+    try:
+        return _normalizar_fecha_hora(texto)
+    except ValueError:
+        return None
+
+
 def _normalizar_fecha_hora(fecha_texto):
     """Lee una fecha y hora escrita como texto y la pasa a la hora de Madrid.
 

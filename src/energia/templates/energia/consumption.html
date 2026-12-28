@@ -86,7 +86,7 @@
             <p>Para las {{ resumen.numero_intervalos }} horas de tu archivo, usando los precios de esas mismas fechas de la tarifa regulada PVPC de la Península.</p>
             <p><strong>No es una factura completa.</strong> Incluye la energía consumida con los peajes y cargos asociados a ese consumo. Quedan fuera la potencia contratada, el alquiler del contador y los impuestos.</p>
             <p>Si tu contrato tiene otra tarifa, este importe sirve como referencia y puede ser diferente de lo que pagas.</p>
-            <p><a href="https://www.esios.ree.es/">Fuente de los precios: Red Eléctrica (www.esios.ree.es)</a></p>
+            <p>Fuente de los precios: <a href="https://www.ree.es/es/datos/mercados">Red Eléctrica</a>{% if estimacion.precios_actualizados %} · datos actualizados el {{ estimacion.precios_actualizados|date:"d/m/Y" }} a las {{ estimacion.precios_actualizados|date:"H:i" }}{% endif %}.</p>
             <details class="consumption-detail">
                 <summary>Ver cómo se ha calculado por horas</summary>
                 <p>Multiplicamos la energía consumida en cada hora por su precio y sumamos los resultados. El total se redondea a céntimos; el detalle conserva los decimales del cálculo.</p>

@@ -44,6 +44,8 @@ def _precios_de_hoy():
         "mas_barata": horas[resumen["mas_barata"]],
         "mas_cara": horas[resumen["mas_cara"]],
         "franja": {"inicio": _hora(inicio), "fin": _hora(fin), "duracion": DURACION_PORTADA},
+        # Cuándo publicó REE estos precios; None si no lo dijo.
+        "actualizado": getattr(precios, "actualizado", None),
     }
 
 

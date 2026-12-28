@@ -12,7 +12,13 @@ from datetime import timedelta
 
 import httpx
 
-from .adaptador_precios import convertir_precios, convertir_precios_rango
+from .adaptador_precios import (
+    PreciosDia,
+    PreciosRango,
+    convertir_precios,
+    convertir_precios_rango,
+    leer_actualizacion,
+)
 from .motor import buscar_mejor_franja
 
 URL = "https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real"
@@ -27,10 +33,11 @@ def obtener_precios(fecha):
 
     Recibe la fecha en formato YYYY-MM-DD. Propaga los errores de conexión,
     de estado HTTP y de validación para que quien la llame pueda tratarlos.
+    El resultado es un PreciosDia: lleva también cuándo los actualizó REE.
     """
-    registros = _pedir_registros_pvpc(f"{fecha}T00:00", f"{fecha}T23:59")
+    registros, actualizado = _pedir_serie_pvpc(f"{fecha}T00:00", f"{fecha}T23:59")
     # El motor recibe {hora_de_inicio: precio_en_euros_por_kWh}.
-    return convertir_precios(registros, fecha_esperada=fecha)
+    return PreciosDia(convertir_precios(registros, fecha_esperada=fecha), actualizado)
 
 
 def obtener_precios_rango(inicio, fin):
@@ -45,26 +52,31 @@ def obtener_precios_rango(inicio, fin):
         raise ValueError("La fecha final no puede ser anterior a la inicial.")
 
     precios = []
+    actualizaciones = []
     bloque_inicio = inicio
     while bloque_inicio <= fin:
         bloque_fin = min(
             bloque_inicio + timedelta(days=MAXIMO_DIAS_POR_PETICION - 1), fin
         )
-        registros = _pedir_registros_pvpc(
+        registros, actualizado = _pedir_serie_pvpc(
             f"{bloque_inicio.isoformat()}T00:00", f"{bloque_fin.isoformat()}T23:59"
         )
         precios += convertir_precios_rango(registros, bloque_inicio, bloque_fin)
+        if actualizado is not None:
+            actualizaciones.append(actualizado)
         bloque_inicio = bloque_fin + timedelta(days=1)
 
-    return precios
+    # Con varios bloques, la fecha que vale es la del más reciente.
+    return PreciosRango(precios, max(actualizaciones, default=None))
 
 
-def _pedir_registros_pvpc(desde, hasta):
-    """Hace la petición a REData y devuelve los registros de la serie PVPC.
+def _pedir_serie_pvpc(desde, hasta):
+    """Hace la petición a REData y devuelve (registros, actualizado) de la serie PVPC.
 
     desde y hasta son textos YYYY-MM-DDTHH:MM en hora de Madrid. Exige un
     objeto JSON con una lista included y una serie PVPC identificable; los
-    atributos necesarios se validan antes de utilizarlos.
+    atributos necesarios se validan antes de utilizarlos. actualizado es el
+    «last-update» de la serie en hora de Madrid, o None si no viene.
     """
     parametros = {
         "start_date": desde,
@@ -106,7 +118,7 @@ def _pedir_registros_pvpc(desde, hasta):
                 raise ValueError("La serie PVPC debe contener un objeto de atributos.")
 
             # El adaptador comprueba que values sea una lista no vacía de registros.
-            return atributos.get("values")
+            return atributos.get("values"), leer_actualizacion(atributos.get("last-update"))
 
     raise ValueError("La respuesta no contiene la serie PVPC.")
 

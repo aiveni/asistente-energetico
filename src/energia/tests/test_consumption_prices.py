@@ -143,7 +143,7 @@ class TestCosteConsumosWeb(TestCase):
         self.assertContains(respuesta, "0,1440")
         self.assertContains(respuesta, "No es una factura completa.")
         self.assertContains(respuesta, "el alquiler del contador y los impuestos")
-        self.assertContains(respuesta, "www.esios.ree.es")
+        self.assertContains(respuesta, "https://www.ree.es/es/datos/mercados")
         self.assertContains(respuesta, "Ver cómo se ha calculado por horas")
         self.assertEqual(respuesta.context["estimacion"]["coste_total_eur"], Decimal("0.3480"))
         self.assertEqual(respuesta.context["resumen"]["consumo_total_kwh"], Decimal("2.80"))

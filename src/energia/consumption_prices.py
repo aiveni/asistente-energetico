@@ -44,4 +44,9 @@ def estimar_coste_pvpc(consumos):
             raise ValueError("Faltan precios para las horas del archivo.")
         precios_utc[inicio.astimezone(timezone.utc)] = precios_del_dia[inicio.hour]
 
-    return estimar_coste_energia(consumos, precios_utc)
+    estimacion = estimar_coste_energia(consumos, precios_utc)
+    # Para citar a Red Eléctrica con su fecha: la actualización más reciente de esos días.
+    actualizaciones = [p.actualizado for p in precios_por_fecha.values()
+                       if getattr(p, "actualizado", None) is not None]
+    estimacion["precios_actualizados"] = max(actualizaciones, default=None)
+    return estimacion

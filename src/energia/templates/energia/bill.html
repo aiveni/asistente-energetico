@@ -142,7 +142,7 @@
 
             <p class="info-note bill-disclaimer">
                 Solo energía: la potencia, los impuestos y el alquiler del contador no cambian por usar la luz a otra hora.
-                {% if resultado.tarifa == "pvpc" %}Estimación con el precio medio de cada periodo entre el {{ resultado.fecha_inicio|date:"d/m/Y" }} y el {{ resultado.fecha_fin|date:"d/m/Y" }} (fuente: Red Eléctrica). Tu factura puede variar algo porque no sabemos a qué hora exacta gastaste cada kWh.{% endif %}
+                {% if resultado.tarifa == "pvpc" %}Estimación con el precio medio de cada periodo entre el {{ resultado.fecha_inicio|date:"d/m/Y" }} y el {{ resultado.fecha_fin|date:"d/m/Y" }} (fuente: <a href="https://www.ree.es/es/datos/mercados">Red Eléctrica</a>{% if resultado.precios_actualizados %} · datos actualizados el {{ resultado.precios_actualizados|date:"d/m/Y" }} a las {{ resultado.precios_actualizados|date:"H:i" }}{% endif %}). Tu factura puede variar algo porque no sabemos a qué hora exacta gastaste cada kWh.{% endif %}
             </p>
             {% endwith %}
 

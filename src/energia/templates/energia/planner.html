@@ -123,7 +123,7 @@
                             </table>
                         </div>
                         <p class="table-note">La suma de los precios destacados, multiplicada por la potencia del aparato, da el coste. Mostramos cinco decimales; el cálculo conserva la precisión original.</p>
-                        <p class="source-note">Fuente: Red Eléctrica, REData. PVPC peninsular.</p>
+                        <p class="source-note">Fuente: <a href="https://www.ree.es/es/datos/mercados">Red Eléctrica, REData</a>. PVPC peninsular{% if resultado.actualizado %} · datos actualizados el {{ resultado.actualizado|date:"d/m/Y" }} a las {{ resultado.actualizado|date:"H:i" }}{% endif %}.</p>
                     </section>
                 {% else %}
                     <section class="empty-result" aria-labelledby="titulo-espera">

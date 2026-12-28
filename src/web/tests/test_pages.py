@@ -263,7 +263,7 @@ class TestPortadaHoy(SimpleTestCase):
         self.assertContains(respuesta, "Ahora (10:00)")
         self.assertContains(respuesta, "0,200 €/kWh")   # las 10:00
         self.assertContains(respuesta, "23:00 <small>0,330 €/kWh</small>")
-        self.assertContains(respuesta, "Fuente: Red Eléctrica")
+        self.assertContains(respuesta, "Fuente: <a href=\"https://www.ree.es/es/datos/mercados\">Red Eléctrica</a>", html=False)
 
     @patch("web.views.obtener_precios_con_cache", side_effect=httpx.ConnectError("sin red"))
     def test_sin_red_ensena_la_portada_sin_cifras(self, consulta, _):
