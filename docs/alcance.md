@@ -107,7 +107,7 @@ ampliación, no obligación.
 4. ✅ *(28-12-2026: 30/31 en dos pasadas seguidas con temperatura 0 y búsqueda híbrida; empezó en 24/31)* **Chat con tres herramientas:** horas baratas, factura y buscar en los
    documentos; la IA elige cuál necesita. El examen (evals) pasa a unas 20
    preguntas: varios turnos («¿y el 16?») y dudas de RAG.
-5. 🟡 *(28-12-2026: tokens, coste y tope de 20 al día funcionando; coste estimado de unos 5 céntimos por pasada de evals, falta compararlo con la página Usage de OpenAI)* **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
+5. ✅ *(28-12-2026: tokens, coste y tope de 20 al día funcionando; coste real en la página de gastos de OpenAI: 0,10 $ en todo diciembre con gpt-4o-mini y embeddings, por debajo de lo estimado)* **Coste y límites:** guardar tokens y coste de cada respuesta, con tope de
    uso por usuario y día, tiempo máximo y respuestas claras cuando algo esté
    fuera de alcance.
 6. ✅ *(28-12-2026: probada por otra persona además de Aitor)* **Probar con personas:** 2 o 3 personas (familia o amigos) usan la web sin
